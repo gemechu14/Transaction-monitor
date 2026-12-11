@@ -6,6 +6,7 @@ import { FiltersBar } from "@/components/overview/filters-bar";
 import type { FlowDirection } from "@/components/overview/flow-chart-card";
 import { PerChannelReconciliationTable } from "@/components/reconciliation/per-channel-reconciliation-table";
 import { SettlementSummaryCards } from "@/components/reconciliation/settlement-summary-cards";
+import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { getLastNDays, type DateRange } from "@/lib/date";
 import { useReconciliationSummary } from "@/hooks";
@@ -40,6 +41,7 @@ export default function ReconciliationPage() {
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
               {channelLabel} &middot; {DIRECTION_LABELS[direction]}
             </span>
+            <SampleDataBadge />
           </div>
         </div>
 
