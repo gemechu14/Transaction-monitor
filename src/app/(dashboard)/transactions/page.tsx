@@ -6,6 +6,7 @@ import { FiltersBar } from "@/components/overview/filters-bar";
 import type { FlowDirection } from "@/components/overview/flow-chart-card";
 import { KpiCard } from "@/components/overview/kpi-card";
 import { TransactionLedgerCard } from "@/components/transactions/transaction-ledger-card";
+import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { getLastNDays, type DateRange } from "@/lib/date";
 import { useKpis } from "@/hooks";
@@ -40,6 +41,7 @@ export default function TransactionsPage() {
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
               {channelLabel} &middot; {DIRECTION_LABELS[direction]}
             </span>
+            <SampleDataBadge />
           </div>
         </div>
 
