@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ByPlatformTableCard, type PlatformRow } from "@/components/reports/by-platform-table-card";
 import { ChannelMixCard, type ChannelMixRow } from "@/components/reports/channel-mix-card";
@@ -245,6 +246,7 @@ export default function ReportsPage() {
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
               {channelLabel}
             </span>
+            <SampleDataBadge />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Executive briefings on platform movement, impact and emerging risk
