@@ -1,5 +1,6 @@
 "use client";
 
+import { FullValueTooltip } from "@/components/ui/compact-number";
 import type { OverviewKpi } from "@/lib/overview";
 
 const CARD_CLASS =
@@ -8,7 +9,7 @@ const CARD_CLASS =
 const LABEL_CLASS = "text-base font-semibold text-foreground max-[1640px]:hidden";
 const SHORT_LABEL_CLASS =
   "hidden font-semibold text-foreground max-[1640px]:block max-[1640px]:text-sm max-[620px]:text-[13px]";
-// Full numbers are long ("ETB 2,232,593,350.43"), so the size follows the card width (up to 32px) and always fits.
+// Values are shortened ("26.9B"), but the size still follows the card width (up to 32px) so they always fit.
 const VALUE_CLASS =
   "text-[length:min(32px,8cqi)] leading-tight font-bold whitespace-nowrap text-primary tabular-nums";
 const DETAIL_CLASS = "text-[15px] text-muted-foreground tabular-nums max-[620px]:text-[13px]";
@@ -95,7 +96,9 @@ export function OverviewKpiGrid({
             ) : (
               <div key={kpi.id} className={CARD_CLASS}>
                 <KpiLabel kpi={kpi} />
-                <p className={`kpi-reveal ${VALUE_CLASS}`}>{kpi.value}</p>
+                <p className={`kpi-reveal ${VALUE_CLASS}`}>
+                  <FullValueTooltip full={kpi.fullValue}>{kpi.value}</FullValueTooltip>
+                </p>
                 <p className={`kpi-reveal ${DETAIL_CLASS}`} style={{ animationDelay: "60ms" }}>
                   {kpi.detail}
                 </p>

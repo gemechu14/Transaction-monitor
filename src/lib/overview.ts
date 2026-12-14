@@ -5,7 +5,14 @@ import {
   type Wso2Source,
 } from "@/config/wso2-sources";
 import { addDays, eachDay, toISODate, type DateRange } from "@/lib/date";
-import { formatAmountValue, formatNumber, formatCurrency } from "@/lib/format";
+import {
+  COMPACT_FROM,
+  formatAmountValue,
+  formatCompact,
+  formatCompactCurrency,
+  formatNumber,
+  formatCurrency,
+} from "@/lib/format";
 import { seededRandom } from "@/lib/mock/rng";
 import type {
   AllAdvancedTotals,
@@ -134,8 +141,18 @@ export interface OverviewKpi {
   id: "total-value" | "total-volume" | "success-rate" | "failed-reversed" | "avg-value" | "avg-latency";
   label: string;
   shortLabel: string;
+  /** Shortened figure for the card, e.g. "26.9B". */
   value: string;
+  /** The exact figure shown on hover; undefined when `value` wasn't shortened. */
+  fullValue?: string;
   detail: string;
+}
+
+/** Card value shortened to 3 significant digits, with the exact figure kept for the hover. */
+function cardValue(n: number, full: (n: number) => string): Pick<OverviewKpi, "value" | "fullValue"> {
+  return Math.abs(n) < COMPACT_FROM
+    ? { value: full(n), fullValue: undefined }
+    : { value: formatCompact(n), fullValue: full(n) };
 }
 
 export interface OverviewView {
@@ -228,15 +245,15 @@ export function computeOverview(
       id: "total-value",
       label: "Total transaction amount (ETB)",
       shortLabel: "Total amount",
-      value: formatAmountValue(value),
-      detail: `Avg ${formatEtb(avgTicket)} per transaction`,
+      ...cardValue(value, formatAmountValue),
+      detail: `Avg ${formatCompactCurrency(avgTicket)} per transaction`,
     },
     {
       id: "total-volume",
       label: "Total transaction volume",
       shortLabel: "Transactions",
-      value: formatNumber(count),
-      detail: `≈ ${formatNumber(dataDays ? count / dataDays : 0)} per day`,
+      ...cardValue(count, formatNumber),
+      detail: `≈ ${formatCompact(dataDays ? count / dataDays : 0)} per day`,
     },
     // Success rate and Failed / reversed cards are hidden for now.
     // {
@@ -261,8 +278,8 @@ export function computeOverview(
       id: "avg-value",
       label: "Average transaction amount (ETB)",
       shortLabel: "Avg amount",
-      value: formatAmountValue(avgTicket),
-      detail: row ? `${name} average amount` : `Median ${formatEtb(avgTicket * 0.89)}`,
+      ...cardValue(avgTicket, formatAmountValue),
+      detail: row ? `${name} average amount` : `Median ${formatCompactCurrency(avgTicket * 0.89)}`,
     },
     // Average latency card is hidden for now.
     // {
@@ -349,18 +366,26 @@ export function applyLiveTotals(
 
   return kpis.map((kpi) => {
     if (!LIVE_KPI_IDS.has(kpi.id)) return kpi;
-    if (!totals) return { ...kpi, value: "—", detail: unavailable };
+    if (!totals) return { ...kpi, value: "—", fullValue: undefined, detail: unavailable };
     if (kpi.id === "total-value") {
-      return { ...kpi, value: formatAmountValue(totals.totalAmount), detail: `Avg ${formatEtb(avgTicket)} per transaction` };
+      return {
+        ...kpi,
+        ...cardValue(totals.totalAmount, formatAmountValue),
+        detail: `Avg ${formatCompactCurrency(avgTicket)} per transaction`,
+      };
     }
     if (kpi.id === "total-volume") {
       return {
         ...kpi,
-        value: formatNumber(count),
-        detail: `≈ ${formatNumber(count / countDays(range))} per day`,
+        ...cardValue(count, formatNumber),
+        detail: `≈ ${formatCompact(count / countDays(range))} per day`,
       };
     }
-    return { ...kpi, value: formatAmountValue(avgTicket), detail: `Across ${formatNumber(count)} transactions` };
+    return {
+      ...kpi,
+      ...cardValue(avgTicket, formatAmountValue),
+      detail: `Across ${formatCompact(count)} transactions`,
+    };
   });
 }
 
