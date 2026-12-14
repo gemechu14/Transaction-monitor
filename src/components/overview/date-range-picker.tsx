@@ -4,6 +4,8 @@ import { useState } from "react";
 import { CalendarDays, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDateRangeLabel, getLastNDays, type DateRange } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -81,18 +83,19 @@ export function DateRangePicker({
             Period
           </p>
           {PERIOD_PRESETS.map((preset) => (
-            <button
+            <Button
               key={preset.label}
-              type="button"
+              variant="ghost"
+              aria-pressed={preset.days === activePresetDays}
               onClick={() => handlePresetSelect(preset.days)}
               className={cn(
-                "flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-accent",
-                preset.days === activePresetDays && "text-primary",
+                "w-full justify-between rounded-none px-3 text-left font-normal",
+                preset.days === activePresetDays && "text-primary hover:text-primary",
               )}
             >
               {preset.label}
-              {preset.days === activePresetDays && <Check className="size-3.5 shrink-0" />}
-            </button>
+              {preset.days === activePresetDays && <Check className="size-3.5" />}
+            </Button>
           ))}
         </div>
 
@@ -102,20 +105,23 @@ export function DateRangePicker({
           </p>
           <div className="space-y-2 px-1">
             {[
-              { label: "Start date", value: draftFrom, onChange: setDraftFrom, min: undefined, max: draftTo || undefined },
-              { label: "End date", value: draftTo, onChange: setDraftTo, min: draftFrom || undefined, max: undefined },
+              { id: "range-from", label: "Start date", value: draftFrom, onChange: setDraftFrom, min: undefined, max: draftTo || undefined },
+              { id: "range-to", label: "End date", value: draftTo, onChange: setDraftTo, min: draftFrom || undefined, max: undefined },
             ].map((field) => (
-              <label key={field.label} className="block">
-                <span className="mb-1 block text-xs text-muted-foreground">{field.label}</span>
-                <input
+              <div key={field.id}>
+                <Label htmlFor={field.id} className="mb-1 text-xs font-normal text-muted-foreground">
+                  {field.label}
+                </Label>
+                <Input
+                  id={field.id}
                   type="date"
                   value={field.value}
                   min={field.min}
                   max={field.max}
                   onChange={(e) => field.onChange(e.target.value)}
-                  className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground tabular-nums focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+                  className="px-2 text-xs tabular-nums focus-visible:text-xs md:text-xs"
                 />
-              </label>
+              </div>
             ))}
             {reversed && (
               <p className="text-[11px] text-destructive">End date must be on or after the start date</p>
