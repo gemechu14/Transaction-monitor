@@ -6,8 +6,8 @@ import {
   type SourceRanks,
   type SourceStat,
 } from "@/lib/channels";
-import { CompactNumber } from "@/components/ui/compact-number";
-import { formatCompact, formatCompactCurrency } from "@/lib/format";
+import { formatAmountValue, formatNumber } from "@/lib/format";
+import { formatEtb } from "@/lib/overview";
 import { cn } from "@/lib/utils";
 
 const TOP_COUNT = 5;
@@ -17,7 +17,7 @@ const CARD_CLASS =
   "@container min-w-0 row-span-3 grid grid-rows-subgrid gap-y-1.5 rounded-2xl border border-border bg-card px-[22px] pt-5 pb-[22px] max-[620px]:p-[18px]";
 
 const TITLE_CLASS = "text-base font-semibold text-foreground";
-// Values are shortened ("26.9B"), but the size still follows the card width (up to 32px) so they always fit.
+// Full numbers are long ("ETB 2,232,593,350.43"), so the size follows the card width (up to 32px) and always fits.
 const VALUE_CLASS =
   "text-[length:min(32px,8cqi)] leading-tight font-bold whitespace-nowrap text-primary tabular-nums";
 const DETAIL_CLASS = "text-[15px] text-muted-foreground tabular-nums max-[620px]:text-[13px]";
@@ -137,11 +137,11 @@ export function ChannelRankingGrid({ stats, rankBy }: { stats: SourceStat[]; ran
             key={s.source}
             title={s.name}
             unit="ETB"
-            value={<CompactNumber amount value={rankBy === "avgTicket" ? s.avgTicket : s.value} />}
+            value={formatAmountValue(rankBy === "avgTicket" ? s.avgTicket : s.value)}
             detail={
               rankBy === "avgTicket"
-                ? `per transaction, ${formatCompact(s.count)} transactions`
-                : `${formatCompact(s.count)} transactions`
+                ? `per transaction, ${formatNumber(s.count)} transactions`
+                : `${formatNumber(s.count)} transactions`
             }
           />
         ))}
@@ -164,13 +164,13 @@ export function ChannelFocusGrid({
     <div className={GRID_CLASS}>
       <StatCard
         title="Total amount (ETB)"
-        value={<CompactNumber amount value={selected.value} />}
+        value={formatAmountValue(selected.value)}
         detail={`${(selected.valueShare * 100).toFixed(1)}% of the total amount`}
       />
       <StatCard
         title="Transactions"
-        value={<CompactNumber value={selected.count} />}
-        detail={`≈ ${formatCompact(periodDays ? selected.count / periodDays : 0)} per day`}
+        value={formatNumber(selected.count)}
+        detail={`≈ ${formatNumber(periodDays ? selected.count / periodDays : 0)} per day`}
       />
       {/* Success rate and latency need figures the API doesn't return yet.
       <StatCard
@@ -185,8 +185,8 @@ export function ChannelFocusGrid({
       />
       <StatCard
         title="Average per transaction (ETB)"
-        value={<CompactNumber amount value={selected.avgTicket} />}
-        detail={`${formatCompactCurrency(platform.avgTicket)} across all sources`}
+        value={formatAmountValue(selected.avgTicket)}
+        detail={`${formatEtb(platform.avgTicket)} across all sources`}
       />
       {/* <StatCard
         title="Avg latency"
