@@ -12,6 +12,9 @@ import { SITE_CONFIG } from "@/config/site";
 import { useLogin, useMe } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
+import { validateLogin, type LoginField, type LoginFieldErrors } from "@/lib/validation/login";
+
+const FIELD_ERROR_CLASS = "mt-1.5 text-[12.5px] text-[var(--l-bad)]";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,6 +25,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [retryAfter, setRetryAfter] = useState<number | null>(null);
 
@@ -40,17 +44,17 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!identifier.trim() || !password) {
-      setError("Enter your username and password to continue.");
-      setNotice(null);
-      return;
-    }
-
+    const result = validateLogin({ identifier, password });
     setError(null);
     setNotice(null);
+    if (!result.success) {
+      setFieldErrors(result.errors);
+      return;
+    }
+    setFieldErrors({});
 
     try {
-      await loginMutation.mutateAsync({ identifier: identifier.trim(), password });
+      await loginMutation.mutateAsync(result.data);
       router.push("/overview");
     } catch (err) {
       if (err instanceof AuthApiError) {
@@ -71,8 +75,11 @@ export default function LoginPage() {
 
   const isLocked = retryAfter !== null && retryAfter > 0;
   const isSubmitting = loginMutation.isPending;
-  const identifierInvalid = Boolean(error) && !identifier.trim();
-  const passwordInvalid = Boolean(error) && !password;
+
+  /** Clears a field's message as soon as the user edits it. */
+  function clearFieldError(field: LoginField) {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  }
 
   return (
     <div className="login-scope flex min-h-svh flex-col items-center justify-center bg-[var(--l-bg)] px-6 py-12 font-sans">
@@ -132,10 +139,19 @@ export default function LoginPage() {
                 autoFocus
                 placeholder="name@coopbankoromiasc.com"
                 className="login-input"
-                aria-invalid={identifierInvalid || undefined}
+                aria-invalid={Boolean(fieldErrors.identifier) || undefined}
+                aria-describedby={fieldErrors.identifier ? "identifier-error" : undefined}
                 value={identifier}
-                onChange={(event) => setIdentifier(event.target.value)}
+                onChange={(event) => {
+                  setIdentifier(event.target.value);
+                  clearFieldError("identifier");
+                }}
               />
+              {fieldErrors.identifier && (
+                <p id="identifier-error" className={FIELD_ERROR_CLASS}>
+                  {fieldErrors.identifier}
+                </p>
+              )}
             </div>
 
             <div>
@@ -149,9 +165,13 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   className="login-input pr-12"
-                  aria-invalid={passwordInvalid || undefined}
+                  aria-invalid={Boolean(fieldErrors.password) || undefined}
+                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    clearFieldError("password");
+                  }}
                 />
                 <Button
                   variant="ghost"
@@ -169,6 +189,11 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
                 </Button>
               </div>
+              {fieldErrors.password && (
+                <p id="password-error" className={FIELD_ERROR_CLASS}>
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <Button
