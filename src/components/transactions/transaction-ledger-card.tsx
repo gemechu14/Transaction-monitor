@@ -7,6 +7,7 @@ import { DataTable, type DataTableColumn } from "@/components/data-table/data-ta
 import { DebouncedInput } from "@/components/shared/debounced-input";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { TransactionDetailPanel } from "@/components/transactions/transaction-detail-panel";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -34,6 +35,7 @@ import {
 } from "@/lib/validation/transaction-filters";
 import {
   useSearchParamsState,
+  useTransaction,
   useTransactions,
   useTransactionStatusCounts,
   type SearchParamChanges,
@@ -227,6 +229,11 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
   const rows = transactionsQuery.data?.data ?? [];
   const total = transactionsQuery.data?.total ?? 0;
 
+  // The open transaction: taken from the current page when it is there, fetched otherwise.
+  const selectedOnPage = filters.tx ? rows.find((t) => t.id === filters.tx) : undefined;
+  const selectedQuery = useTransaction(selectedOnPage ? undefined : filters.tx, range);
+  const selected = selectedOnPage ?? selectedQuery.data;
+
   const statusCounts = useTransactionStatusCounts(baseParams);
   const countTotal = STATUS_LIST.reduce((sum, s) => sum + (statusCounts.counts[s.id] ?? 0), 0);
   const statusCards: FilterCardItem<TransactionStatus>[] = STATUS_LIST.map((s) => {
@@ -411,6 +418,8 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
             isLoading={transactionsQuery.isLoading}
             loadingRows={filters.size}
             empty="No transactions match the current filters."
+            onRowClick={(t) => updateParams({ tx: t.id })}
+            rowClassName={(t) => (t.id === filters.tx ? "bg-muted" : undefined)}
             paging={{
               page: filters.page,
               pageSize: filters.size,
@@ -422,6 +431,24 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
           />
         </div>
       </CardContent>
+
+      <TransactionDetailPanel
+        transactionId={filters.tx}
+        transaction={selected}
+        isLoading={!selectedOnPage && selectedQuery.isLoading}
+        onClose={() => updateParams({ tx: null })}
+        onShowSimilar={(t) =>
+          setFilters({
+            status: t.status,
+            channel: t.channel,
+            direction: null,
+            q: null,
+            min: null,
+            max: null,
+            tx: null,
+          })
+        }
+      />
     </Card>
   );
 }
