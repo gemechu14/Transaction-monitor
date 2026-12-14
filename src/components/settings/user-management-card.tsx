@@ -43,6 +43,7 @@ import {
 import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
+import { validateUserEmail } from "@/lib/validation/settings";
 import type { AdminUser, UserRole, UserStatus } from "@/types/auth";
 
 const ROLE_FILTER_ITEMS: Record<string, string> = {
@@ -140,13 +141,14 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!email.trim()) {
-      setError("Enter the user's email address.");
+    const check = validateUserEmail(email);
+    if (!check.success) {
+      setError(check.error);
       return;
     }
     setError(null);
     try {
-      await createUserMutation.mutateAsync({ email: email.trim(), role });
+      await createUserMutation.mutateAsync({ email: check.email, role });
       reset();
       setOpen(false);
       onCreated();
@@ -247,11 +249,12 @@ function EditUserDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setError("Enter the user's email address.");
+    const check = validateUserEmail(email);
+    if (!check.success) {
+      setError(check.error);
       return;
     }
+    const trimmedEmail = check.email;
     setError(null);
     const emailChanged = trimmedEmail.toLowerCase() !== user.email.toLowerCase();
     try {
