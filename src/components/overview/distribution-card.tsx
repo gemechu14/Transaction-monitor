@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { SectionCard } from "@/components/overview/section-card";
+import { Button } from "@/components/ui/button";
 import {
   WSO2_SOURCE_LABELS,
   type Wso2ChannelSource,
@@ -209,8 +210,8 @@ export function DistributionByChannelCard({
               const isSelected = selectedKey === slice.key;
               return (
                 <li key={slice.key}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     aria-pressed={isOthers ? undefined : isSelected}
                     title={isOthers ? slice.sources.map((s) => WSO2_SOURCE_LABELS[s]).join(", ") : undefined}
                     onClick={() => toggle(slice.key)}
@@ -220,7 +221,7 @@ export function DistributionByChannelCard({
                     onBlur={() => setHovered(null)}
                     className={cn(
                       ROW_CLASS,
-                      "hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary",
+                      "h-auto justify-start font-normal",
                       isOthers && "cursor-default",
                       isSelected && "bg-primary-soft hover:bg-primary-soft",
                     )}
@@ -238,7 +239,7 @@ export function DistributionByChannelCard({
                       )}
                     </span>
                     <span className="font-semibold text-foreground tabular-nums">{formatShare(share(slice))}</span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}
