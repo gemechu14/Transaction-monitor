@@ -10,14 +10,21 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { UserRole } from "@/types/auth";
+
 export interface NavItem {
   title: string;
   href: string;
   icon: LucideIcon;
   description: string;
-  /** Hidden from the sidebar for non-admin users. */
-  adminOnly?: boolean;
+  /** Who can see and open this page. */
+  roles: readonly UserRole[];
 }
+
+/** The monitoring dashboard: admins and regular users. */
+const MONITORING: readonly UserRole[] = ["ADMIN", "USER"];
+/** Pages the reconciliation team shares with the monitoring dashboard. */
+const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -25,48 +32,79 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/overview",
     icon: LayoutDashboard,
     description: "Health of every channel routed through the WSO2 API gateway",
+    roles: MONITORING,
   },
   {
     title: "Channels",
     href: "/channels",
     icon: Network,
     description: "Per-channel throughput, reliability and gateway response times",
+    roles: MONITORING,
   },
   {
     title: "Comparison",
     href: "/comparison",
     icon: GitCompareArrows,
     description: "Compare two channels, or one channel across two periods",
+    roles: MONITORING,
   },
   {
     title: "Transactions",
     href: "/transactions",
     icon: Receipt,
     description: "Searchable, paginated log of individual transactions.",
+    roles: SHARED,
   },
   {
     title: "Reconciliation",
     href: "/reconciliation",
     icon: Scale,
     description: "Inflow against outflow per channel, with exception and reversal exposure",
+    roles: SHARED,
   },
   {
     title: "Anomalies",
     href: "/anomalies",
     icon: ShieldAlert,
     description: "Detected outliers and suspicious activity across channels.",
+    roles: MONITORING,
   },
   {
     title: "Reports",
     href: "/reports",
     icon: FileBarChart,
     description: "Scheduled and on-demand exports for stakeholders.",
+    roles: SHARED,
   },
   {
     title: "Settings",
     href: "/settings",
     icon: Settings,
     description: "Manage who can access the workspace and what they can do",
-    adminOnly: true,
+    roles: ["ADMIN"],
   },
 ];
+
+/** Where a role lands after login, and where it is sent from pages it can't open. */
+export function homePathFor(role: UserRole | undefined): string {
+  return role === "RECONCILIATION" ? "/reconciliation" : "/overview";
+}
+
+/** The nav item for a path, if the path belongs to one. */
+export function navItemFor(pathname: string | null): NavItem | undefined {
+  return NAV_ITEMS.find((item) => pathname?.startsWith(item.href));
+}
+
+/** Pages outside the nav (e.g. Profile) are open to every signed-in user. */
+export function canOpenPath(role: UserRole | undefined, pathname: string | null): boolean {
+  const item = navItemFor(pathname);
+  return !item || (role !== undefined && item.roles.includes(role));
+}
+
+/** The sidebar for a role: the pages it can open, with its home page first. */
+export function navItemsFor(role: UserRole | undefined): NavItem[] {
+  if (!role) return [];
+  const home = homePathFor(role);
+  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  return [...items.filter((i) => i.href === home), ...items.filter((i) => i.href !== home)];
+}
