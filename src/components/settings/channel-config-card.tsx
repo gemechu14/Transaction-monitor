@@ -10,12 +10,10 @@ import {
   Trash2,
 } from "lucide-react";
 
-import {
-  CONTROL,
-  DialogIcon,
-  OUTLINE_BUTTON,
-  PRIMARY_BUTTON,
-} from "@/components/settings/user-management-card";
+import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -25,6 +23,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -38,6 +38,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   CHANNEL_TYPES,
   CHANNEL_TYPE_HINTS,
@@ -93,8 +103,6 @@ function newOwnerRow(owner?: ChannelOwner): OwnerRow {
     email: owner?.email ?? "",
   };
 }
-
-const LABEL = "text-[13px] font-medium text-foreground-2";
 
 function EditChannelDialog({
   source,
@@ -215,9 +223,9 @@ function EditChannelDialog({
           noValidate
         >
           <div className="space-y-1.5">
-            <label htmlFor={`channel-type-${source}`} className={LABEL}>
+            <Label htmlFor={`channel-type-${source}`} className={FIELD_LABEL}>
               Type
-            </label>
+            </Label>
             <Select
               items={CHANNEL_TYPE_LABELS}
               value={type}
@@ -226,10 +234,7 @@ function EditChannelDialog({
                 setError(null);
               }}
             >
-              <SelectTrigger
-                id={`channel-type-${source}`}
-                className={cn(CONTROL, "w-full px-3 data-[size=default]:h-10")}
-              >
+              <SelectTrigger id={`channel-type-${source}`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -248,64 +253,50 @@ function EditChannelDialog({
           {type === "seasonal" && (
             <fieldset className="space-y-1.5">
               <div className="flex items-baseline justify-between gap-2">
-                <legend className={LABEL}>Active months</legend>
+                <legend className={cn(FIELD_LABEL, "font-medium")}>Active months</legend>
                 <span className="text-xs text-muted-foreground">
                   {formatActiveMonths(months) || "None selected"}
                 </span>
               </div>
-              <div className="grid grid-cols-6 gap-1.5 max-[420px]:grid-cols-4">
-                {MONTH_NAMES.map((name, i) => {
-                  const month = i + 1;
-                  const selected = months.includes(month);
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setMonths((prev) =>
-                          selected
-                            ? prev.filter((m) => m !== month)
-                            : [...prev, month],
-                        );
-                        setError(null);
-                      }}
-                      className={cn(
-                        "h-9 rounded-[10px] border text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-                        selected
-                          ? "border-primary bg-primary-soft text-primary-strong"
-                          : "border-border bg-card text-foreground-2 hover:border-foreground-2",
-                      )}
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
+              <ToggleGroup
+                multiple
+                variant="outline"
+                aria-label="Active months"
+                value={months.map(String)}
+                onValueChange={(value) => {
+                  setMonths(value.map(Number));
+                  setError(null);
+                }}
+                className="grid grid-cols-6 gap-1.5 max-[420px]:grid-cols-4"
+              >
+                {MONTH_NAMES.map((name, i) => (
+                  <ToggleGroupItem
+                    key={name}
+                    value={String(i + 1)}
+                    className="w-full aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
+                  >
+                    {name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
             </fieldset>
           )}
 
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <label
-                htmlFor={`channel-description-${source}`}
-                className={LABEL}
-              >
+              <Label htmlFor={`channel-description-${source}`} className={FIELD_LABEL}>
                 Description
-              </label>
+              </Label>
               <span className="text-xs text-muted-foreground tabular-nums">
                 {description.length}/{MAX_DESCRIPTION}
               </span>
             </div>
-            <textarea
+            <Textarea
               id={`channel-description-${source}`}
               rows={3}
               maxLength={MAX_DESCRIPTION}
               placeholder={WSO2_SOURCE_DESCRIPTIONS[source]}
-              className={cn(
-                CONTROL,
-                "h-auto w-full resize-none px-3 py-2.5 leading-5",
-              )}
+              className="resize-none"
               // The dialog focuses this on open: put the cursor after the text, ready to add to it.
               onFocus={(event) => {
                 if (caretPlaced.current) return;
@@ -323,7 +314,7 @@ function EditChannelDialog({
 
           <fieldset className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">
-              <legend className={LABEL}>Owners</legend>
+              <legend className={cn(FIELD_LABEL, "font-medium")}>Owners</legend>
               <span className="text-xs text-muted-foreground tabular-nums">
                 {owners.length}/{MAX_OWNERS}
               </span>
@@ -338,37 +329,32 @@ function EditChannelDialog({
               return (
                 <div key={row.id} className="flex items-start gap-2">
                   <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 max-[480px]:grid-cols-1">
-                    <input
+                    <Input
                       aria-label={`Owner ${index + 1} name`}
                       autoComplete="off"
                       maxLength={MAX_OWNER_NAME}
                       placeholder="Full name"
-                      className={cn(CONTROL, "w-full min-w-0 px-3")}
                       value={row.name}
                       onChange={(event) =>
                         updateOwner(row.id, "name", event.target.value)
                       }
                     />
-                    <input
+                    <Input
                       aria-label={`Owner ${index + 1} email`}
                       type="email"
                       autoComplete="off"
                       maxLength={MAX_OWNER_EMAIL}
                       placeholder="name@coopbankoromiasc.com"
                       aria-invalid={bad}
-                      className={cn(
-                        CONTROL,
-                        "w-full min-w-0 px-3",
-                        bad && "border-bad hover:border-bad",
-                      )}
                       value={row.email}
                       onChange={(event) =>
                         updateOwner(row.id, "email", event.target.value)
                       }
                     />
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     aria-label={`Remove owner ${index + 1}`}
                     title="Remove owner"
                     onClick={() => {
@@ -377,24 +363,24 @@ function EditChannelDialog({
                         (ids) => new Set([...ids].filter((x) => x !== row.id)),
                       );
                     }}
-                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-bad-soft hover:text-bad focus-visible:outline-2 focus-visible:outline-primary"
+                    className="text-muted-foreground hover:bg-bad-soft hover:text-bad"
                   >
-                    <Trash2 className="size-4" />
-                  </button>
+                    <Trash2 />
+                  </Button>
                 </div>
               );
             })}
-            <button
-              type="button"
+            <Button
+              variant="outline"
               disabled={owners.length >= MAX_OWNERS}
               onClick={() => setOwners((rows) => [...rows, newOwnerRow()])}
-              className={cn(OUTLINE_BUTTON, "h-9 w-full border-dashed")}
+              className="w-full border-dashed"
             >
-              <Plus className="size-4" />
+              <Plus data-icon="inline-start" />
               {owners.length >= MAX_OWNERS
                 ? `Up to ${MAX_OWNERS} owners`
                 : "Add owner"}
-            </button>
+            </Button>
           </fieldset>
           {error && (
             <p role="alert" className="-mt-2 text-[13px] font-medium text-bad">
@@ -403,21 +389,13 @@ function EditChannelDialog({
           )}
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
-            <DialogClose
-              render={<button type="button" className={OUTLINE_BUTTON} />}
-            >
-              Cancel
-            </DialogClose>
-            <button
-              type="submit"
-              className={PRIMARY_BUTTON}
-              disabled={updateMutation.isPending}
-            >
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={updateMutation.isPending}>
               {updateMutation.isPending && (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 data-icon="inline-start" className="animate-spin" />
               )}
               Save
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -438,16 +416,12 @@ function TypePill({
     type === "seasonal" ? formatActiveMonths(info?.activeMonths) : "";
   return (
     <div className={className}>
-      <span
-        className={cn(
-          "inline-flex rounded-full px-2 py-px text-[11px] font-medium whitespace-nowrap",
-          type === "normal"
-            ? "border border-border text-muted-foreground"
-            : "bg-primary-soft text-primary-strong",
-        )}
+      <Badge
+        variant={type === "normal" ? "outline" : "info"}
+        className={type === "normal" ? "text-muted-foreground" : undefined}
       >
         {CHANNEL_TYPE_LABELS[type]}
-      </span>
+      </Badge>
       {months && (
         <p className="mt-0.5 text-[11px] text-muted-foreground">{months}</p>
       )}
@@ -580,8 +554,8 @@ function ChannelRow({
   const owners = namedOwners(info?.owners);
 
   return (
-    <tr className="h-16 transition-colors hover:bg-muted">
-      <td className="py-2.5 pr-4 pl-6 max-[640px]:pl-[18px]">
+    <TableRow className="h-16">
+      <TableCell className="py-2.5 pr-4 pl-6 whitespace-normal max-[640px]:pl-[18px]">
         <div className="flex items-center gap-3 max-[640px]:items-start">
           <span
             className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-bold text-primary-strong"
@@ -593,9 +567,9 @@ function ChannelRow({
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <span className="truncate">{label}</span>
               {isPlaceholderSource(source) && (
-                <span className="shrink-0 rounded-full border border-border px-1.5 py-px text-[11px] font-medium text-muted-foreground">
+                <Badge variant="outline" className="text-muted-foreground">
                   Not reported yet
-                </span>
+                </Badge>
               )}
             </p>
             {/* Type, description and owner, shown here when their columns are hidden. */}
@@ -613,11 +587,11 @@ function ChannelRow({
             )}
           </div>
         </div>
-      </td>
-      <td className="px-4 max-[640px]:hidden">
+      </TableCell>
+      <TableCell className="px-4 max-[640px]:hidden">
         <TypePill info={info} />
-      </td>
-      <td className="px-4 max-[640px]:hidden">
+      </TableCell>
+      <TableCell className="px-4 whitespace-normal max-[640px]:hidden">
         <p
           className={cn(
             "line-clamp-2 text-[13px]",
@@ -629,8 +603,8 @@ function ChannelRow({
         {!custom && (
           <p className="text-[11px] text-muted-foreground/80">Default</p>
         )}
-      </td>
-      <td className="px-4 max-[640px]:hidden">
+      </TableCell>
+      <TableCell className="px-4 whitespace-normal max-[640px]:hidden">
         {owners.length ? (
           <OwnerList
             owners={owners}
@@ -640,20 +614,21 @@ function ChannelRow({
         ) : (
           <span className="text-[13px] text-muted-foreground">—</span>
         )}
-      </td>
-      <td className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
-        <button
-          type="button"
+      </TableCell>
+      <TableCell className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label={`Edit ${label}`}
           title={`Edit ${label}`}
           onClick={() => {
             setOpenCount((count) => count + 1);
             setEditing(true);
           }}
-          className="inline-flex size-9 items-center justify-center rounded-[10px] text-foreground-2 transition-colors hover:bg-card hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
+          className="text-foreground-2 hover:text-primary-strong"
         >
-          <Pencil className="size-4" />
-        </button>
+          <Pencil />
+        </Button>
         <EditChannelDialog
           key={openCount}
           source={source}
@@ -661,8 +636,8 @@ function ChannelRow({
           open={editing}
           onOpenChange={setEditing}
         />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -700,13 +675,13 @@ export function ChannelConfigCard() {
       <div className="flex flex-wrap items-center gap-3 px-6 pt-5 pb-4 max-[620px]:px-[18px]">
         <div className="relative max-w-md min-w-0 flex-1 basis-60">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             aria-label="Search channels"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by channel, type, description or owner"
-            className={cn(CONTROL, "w-full pr-3 pl-9")}
+            className="pl-9"
           />
         </div>
         <Select
@@ -714,14 +689,8 @@ export function ChannelConfigCard() {
           value={typeFilter}
           onValueChange={(value) => setTypeFilter(value as TypeFilter)}
         >
-          <SelectTrigger
-            aria-label="Filter by type"
-            className={cn(
-              CONTROL,
-              "w-56 px-3 data-[size=default]:h-10 max-[620px]:w-full",
-            )}
-          >
-            <CalendarClock className="size-4 text-primary-strong" />
+          <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
+            <CalendarClock className="text-primary-strong" />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -735,90 +704,75 @@ export function ChannelConfigCard() {
       </div>
 
       {infoQuery.isError && (
-        <p
-          role="alert"
-          className="mx-6 mb-4 rounded-[10px] bg-bad-soft px-3 py-2 text-[13px] text-bad max-[620px]:mx-[18px]"
-        >
-          Couldn&apos;t load saved channel details; showing defaults.
-        </p>
+        <Alert variant="destructive" className="mx-6 mb-4 w-auto max-[620px]:mx-[18px]">
+          <AlertDescription>
+            Couldn&apos;t load saved channel details; showing defaults.
+          </AlertDescription>
+        </Alert>
       )}
 
-      <div className="relative overflow-x-auto">
-        <table className="w-full border-collapse text-sm max-[640px]:table-fixed">
-          <thead>
-            <tr className="border-y border-line-soft text-left text-xs font-semibold text-muted-foreground">
-              <th
-                scope="col"
-                className="w-[30%] py-2.5 pr-4 pl-6 font-semibold max-[640px]:w-auto max-[640px]:pl-[18px]"
-              >
-                Channel
-              </th>
-              <th
-                scope="col"
-                className="w-[16%] px-4 py-2.5 font-semibold max-[640px]:hidden"
-              >
-                Type
-              </th>
-              <th
-                scope="col"
-                className="px-4 py-2.5 font-semibold max-[640px]:hidden"
-              >
-                Description
-              </th>
-              <th
-                scope="col"
-                className="w-[24%] px-4 py-2.5 font-semibold max-[640px]:hidden"
-              >
-                Owners
-              </th>
-              <th
-                scope="col"
-                className="w-16 py-2.5 pr-6 pl-4 max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0"
-              >
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line-soft">
-            {infoQuery.isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => (
-                <tr key={index} className="h-16">
-                  <td className="pr-4 pl-6 max-[640px]:pl-[18px]">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="size-[38px] shrink-0 rounded-full" />
-                      <Skeleton className="h-3.5 w-32 max-w-full" />
-                    </div>
-                  </td>
-                  <td className="px-4 max-[640px]:hidden">
-                    <Skeleton className="h-5 w-24 rounded-full" />
-                  </td>
-                  <td className="px-4 max-[640px]:hidden">
-                    <Skeleton className="h-3.5 w-64 max-w-full" />
-                  </td>
-                  <td className="px-4 max-[640px]:hidden">
-                    <Skeleton className="h-3.5 w-28" />
-                  </td>
-                  <td />
-                </tr>
-              ))
-            ) : channels.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={5}
-                  className="h-28 text-center text-sm text-muted-foreground"
-                >
-                  No channels match this search
-                  {typeFilter !== "all" ? " and type" : ""}.
-                </td>
-              </tr>
-            ) : (
-              channels.map((source) => (
-                <ChannelRow key={source} source={source} info={info[source]} />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table className="max-[640px]:table-fixed">
+        <TableHeader>
+          <TableRow className="border-t border-line-soft hover:bg-transparent">
+            <TableHead
+              scope="col"
+              className="w-[30%] pr-4 pl-6 text-xs text-muted-foreground max-[640px]:w-auto max-[640px]:pl-[18px]"
+            >
+              Channel
+            </TableHead>
+            <TableHead scope="col" className="w-[16%] px-4 text-xs text-muted-foreground max-[640px]:hidden">
+              Type
+            </TableHead>
+            <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">
+              Description
+            </TableHead>
+            <TableHead scope="col" className="w-[24%] px-4 text-xs text-muted-foreground max-[640px]:hidden">
+              Owners
+            </TableHead>
+            <TableHead
+              scope="col"
+              className="w-16 pr-6 pl-4 max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0"
+            >
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {infoQuery.isLoading ? (
+            Array.from({ length: 5 }).map((_, index) => (
+              <TableRow key={index} className="h-16 hover:bg-transparent">
+                <TableCell className="pr-4 pl-6 max-[640px]:pl-[18px]">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-[38px] shrink-0 rounded-full" />
+                    <Skeleton className="h-3.5 w-32 max-w-full" />
+                  </div>
+                </TableCell>
+                <TableCell className="px-4 max-[640px]:hidden">
+                  <Skeleton className="h-5 w-24 rounded-full" />
+                </TableCell>
+                <TableCell className="px-4 max-[640px]:hidden">
+                  <Skeleton className="h-3.5 w-64 max-w-full" />
+                </TableCell>
+                <TableCell className="px-4 max-[640px]:hidden">
+                  <Skeleton className="h-3.5 w-28" />
+                </TableCell>
+                <TableCell />
+              </TableRow>
+            ))
+          ) : channels.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={5} className="h-28 text-center text-sm text-muted-foreground">
+                No channels match this search
+                {typeFilter !== "all" ? " and type" : ""}.
+              </TableCell>
+            </TableRow>
+          ) : (
+            channels.map((source) => (
+              <ChannelRow key={source} source={source} info={info[source]} />
+            ))
+          )}
+        </TableBody>
+      </Table>
 
       <footer className="border-t border-line-soft px-6 py-3.5 text-[13px] text-muted-foreground max-[620px]:px-[18px]">
         {infoQuery.isLoading
