@@ -93,7 +93,7 @@ export interface KeyFigure {
 
 export interface ReportSpec {
   /** Goes into the reference number, e.g. "OVERVIEW" → CBO-TMS-OVERVIEW-20261008-120821. */
-  code: "OVERVIEW" | "CHANNELS" | "COMPARISON";
+  code: "OVERVIEW" | "CHANNELS" | "COMPARISON" | "REPORTS";
   /** Small caps line above the title, e.g. "Overview report". */
   eyebrow: string;
   title: string;
