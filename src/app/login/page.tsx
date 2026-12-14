@@ -5,9 +5,13 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SITE_CONFIG } from "@/config/site";
 import { useLogin, useMe } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
+import { cn } from "@/lib/utils";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -118,10 +122,10 @@ export default function LoginPage() {
             )}
 
             <div>
-              <label htmlFor="identifier" className="mb-[7px] block text-[13px] font-semibold text-[var(--l-text-2)]">
+              <Label htmlFor="identifier" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]">
                 Username or email
-              </label>
-              <input
+              </Label>
+              <Input
                 id="identifier"
                 autoComplete="username"
                 spellCheck={false}
@@ -135,11 +139,11 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-[7px] block text-[13px] font-semibold text-[var(--l-text-2)]">
+              <Label htmlFor="password" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]">
                 Password
-              </label>
+              </Label>
               <div className="relative">
-                <input
+                <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
@@ -149,23 +153,27 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className={`absolute top-1/2 right-[5px] flex size-9 -translate-y-1/2 items-center justify-center rounded-[9px] bg-transparent outline-none transition-colors hover:bg-[var(--l-surface-2)] focus-visible:ring-[3px] focus-visible:ring-[var(--l-primary-soft)] ${
-                    showPassword ? "text-[var(--l-primary-strong)]" : "text-[var(--l-muted)]"
-                  }`}
+                  className={cn(
+                    "absolute top-1/2 right-[5px] size-9 -translate-y-1/2 rounded-[9px] hover:bg-[var(--l-surface-2)] focus-visible:border-transparent focus-visible:ring-[var(--l-primary-soft)] active:not-aria-[haspopup]:-translate-y-1/2",
+                    showPassword
+                      ? "text-[var(--l-primary-strong)] hover:text-[var(--l-primary-strong)]"
+                      : "text-[var(--l-muted)] hover:text-[var(--l-muted)]",
+                  )}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
                 >
                   {showPassword ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
-                </button>
+                </Button>
               </div>
             </div>
 
-            <button
+            <Button
               type="submit"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--l-primary)] text-[15px] font-bold text-white outline-none transition-[filter,box-shadow] hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-[var(--l-primary-soft)] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:brightness-100"
+              className="h-12 w-full gap-2 rounded-[12px] bg-[var(--l-primary)] text-[15px] font-bold hover:bg-[var(--l-primary)] hover:brightness-95 focus-visible:border-transparent focus-visible:ring-[var(--l-primary-soft)] disabled:opacity-70"
               disabled={isSubmitting || isLocked}
             >
               {isSubmitting ? (
@@ -178,7 +186,7 @@ export default function LoginPage() {
               ) : (
                 "Sign in"
               )}
-            </button>
+            </Button>
 
             <p className="border-t border-[var(--l-line-soft)] pt-[18px] text-center text-[13px] text-[var(--l-muted)]">
               Not seeing your account? Ask an administrator to pre-approve your email before signing in.
