@@ -26,10 +26,19 @@ import { ImpactNotesRow, type ImpactNote } from "@/components/reports/impact-not
 import { ReportStatTile } from "@/components/reports/report-stat-tile";
 import { ResponseBriefCard } from "@/components/reports/response-brief-card";
 import { SpikeAlertBanner } from "@/components/reports/spike-alert-banner";
+import { SpikeDaysTableCard } from "@/components/reports/spike-days-table-card";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { CHANNELS } from "@/config/channels";
 import { WSO2_SOURCE_LABELS, WSO2_SOURCES, type Wso2Source } from "@/config/wso2-sources";
-import { eachDay, formatDateRangeLabel, getLastNDays, shiftRangeBack, type DateRange } from "@/lib/date";
+import {
+  eachDay,
+  formatDateLabel,
+  formatDateRangeLabel,
+  getLastNDays,
+  shiftRangeBack,
+  toISODate,
+  type DateRange,
+} from "@/lib/date";
 import {
   formatAmountValue,
   formatNumber,
@@ -37,9 +46,10 @@ import {
   formatPercent,
   formatSignedPercent,
 } from "@/lib/format";
-import { useAllAdvanced, useChannelSummary, useKpis } from "@/hooks";
-import { pickSourceTotals } from "@/lib/overview";
+import { useAllAdvanced, useChannelSummary, useDailyTransaction, useKpis } from "@/hooks";
+import { dailySeries, pickSourceTotals } from "@/lib/overview";
 import { buildLiveSourceRows, fractionChange, type LiveSourceRow } from "@/lib/reports-live";
+import { detectSpikes, MIN_DAYS_FOR_SPIKES } from "@/lib/spikes";
 import type { ChannelSummary, Kpi } from "@/types/api";
 
 type ReportTab = "pulse" | "impact" | "spikes";
@@ -108,6 +118,23 @@ export default function ReportsPage() {
     : null;
   const platformRows = buildLiveSourceRows(liveQuery.data, previousLiveQuery.data, source);
   const sourceLabel = WSO2_SOURCE_LABELS[source];
+
+  // Unusual days: real daily counts for the source, full days only (today is still filling up).
+  const dailyQuery = useDailyTransaction({ startDate: range.from, endDate: range.to, source });
+  const spikes = useMemo(() => {
+    const today = toISODate(new Date());
+    return detectSpikes(dailySeries(dailyQuery.data, range).filter((day) => day.date < today));
+  }, [dailyQuery.data, range]);
+  const biggestSpike = [...spikes.days].sort(
+    (a, b) => Math.abs(b.deviation) - Math.abs(a.deviation),
+  )[0];
+  const spikeTitle = !spikes.enoughData
+    ? `Pick at least ${MIN_DAYS_FOR_SPIKES} full days to check ${sourceLabel} for unusual days`
+    : biggestSpike
+      ? `${spikes.days.length} unusual ${spikes.days.length === 1 ? "day" : "days"} for ${sourceLabel}, biggest on ${formatDateLabel(
+          biggestSpike.date,
+        )} (${formatSignedPercent(biggestSpike.deviation)} vs a typical day)`
+      : `No unusual days for ${sourceLabel}`;
 
   // Sample figures (success, latency, flows, movements): all sample platforms.
   const kpisQuery = useKpis({ ...range });
@@ -308,15 +335,16 @@ export default function ReportsPage() {
           {formatDateRangeLabel(range)} &middot; {daysSelected} days selected
         </p>
 
-        {liveError && (
+        {(liveError || dailyQuery.error) && (
           <QueryErrorAlert
             className="mb-4"
             title="Live figures couldn't load"
-            error={liveError}
-            isRetrying={liveQuery.isFetching || previousLiveQuery.isFetching}
+            error={liveError ?? dailyQuery.error}
+            isRetrying={liveQuery.isFetching || previousLiveQuery.isFetching || dailyQuery.isFetching}
             onRetry={() => {
               if (liveQuery.error) void liveQuery.refetch();
               if (previousLiveQuery.error) void previousLiveQuery.refetch();
+              if (dailyQuery.error) void dailyQuery.refetch();
             }}
           />
         )}
@@ -429,11 +457,29 @@ export default function ReportsPage() {
 
         <TabsContent value="spikes" className="space-y-4">
           <SpikeAlertBanner
-            title={alertTitle}
-            description="Automated comparison against the immediately preceding period for the current platform and direction selection."
-            isLoading={isLoading}
+            title={spikeTitle}
+            description="Each full day's transaction count is compared with the period's typical day (the median). Days far outside the usual day-to-day spread, and at least 20% off, are flagged."
+            calm={spikes.enoughData && spikes.days.length === 0}
+            isLoading={dailyQuery.isPending}
           />
 
+          <SpikeDaysTableCard
+            days={spikes.days}
+            sourceLabel={sourceLabel}
+            isLoading={dailyQuery.isPending}
+            emptyMessage={
+              spikes.enoughData
+                ? "No unusual days in this period."
+                : `Pick at least ${MIN_DAYS_FOR_SPIKES} full days.`
+            }
+          />
+
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              Failure-rate movement · {alertTitle ?? "by platform"}
+            </h2>
+            <SampleDataBadge />
+          </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
             <ChannelMovementsTableCard rows={movementRows} isLoading={isLoading} />
             <ResponseBriefCard brief={responseBrief} isLoading={isLoading} />
