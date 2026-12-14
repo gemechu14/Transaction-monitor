@@ -1,5 +1,6 @@
 import type { ChannelId } from "@/config/channels";
 import { type DateRange, eachDay, getLastNDays, shiftRangeBack } from "@/lib/date";
+import { formatCompact } from "@/lib/format";
 import { seededRandom } from "@/lib/mock/rng";
 import type {
   ChannelDailyFlow,
@@ -300,7 +301,7 @@ export function generateMockKpis(range: DateRange, channel?: ChannelId): Kpi[] {
       previousValue: prevFailedReversed,
       change: change(failedReversed, prevFailedReversed),
       format: "number",
-      helperText: `${formatK(totalFailed)} failed · ${totalReversed.toLocaleString()} reversed`,
+      helperText: `${formatK(totalFailed)} failed · ${formatK(totalReversed)} reversed`,
       higherIsBetter: false,
       sparkline: failedReversedSparkline,
     },
@@ -569,6 +570,7 @@ function change(current: number, previous: number): number {
   return (current - previous) / previous;
 }
 
+/** Card helper text, shortened like the card values: "399K", "1.92B". */
 function formatK(value: number): string {
-  return Math.round(value).toLocaleString("en-US");
+  return formatCompact(value);
 }
