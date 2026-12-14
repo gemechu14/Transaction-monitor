@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/select";
 import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ByPlatformTableCard, type PlatformRow } from "@/components/reports/by-platform-table-card";
+import { ByPlatformTableCard } from "@/components/reports/by-platform-table-card";
 import { ChannelMixCard, type ChannelMixRow } from "@/components/reports/channel-mix-card";
 import {
   ChannelMovementsTableCard,
@@ -26,7 +26,9 @@ import { ImpactNotesRow, type ImpactNote } from "@/components/reports/impact-not
 import { ReportStatTile } from "@/components/reports/report-stat-tile";
 import { ResponseBriefCard } from "@/components/reports/response-brief-card";
 import { SpikeAlertBanner } from "@/components/reports/spike-alert-banner";
-import { CHANNEL_LIST, CHANNELS, type ChannelId } from "@/config/channels";
+import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { CHANNELS } from "@/config/channels";
+import { WSO2_SOURCE_LABELS, WSO2_SOURCES, type Wso2Source } from "@/config/wso2-sources";
 import { eachDay, formatDateRangeLabel, getLastNDays, shiftRangeBack, type DateRange } from "@/lib/date";
 import {
   formatAmountValue,
@@ -35,15 +37,19 @@ import {
   formatPercent,
   formatSignedPercent,
 } from "@/lib/format";
-import { useChannelSummary, useKpis } from "@/hooks";
+import { useAllAdvanced, useChannelSummary, useKpis } from "@/hooks";
+import { pickSourceTotals } from "@/lib/overview";
+import { buildLiveSourceRows, fractionChange, type LiveSourceRow } from "@/lib/reports-live";
 import type { ChannelSummary, Kpi } from "@/types/api";
 
 type ReportTab = "pulse" | "impact" | "spikes";
 
-const PLATFORM_ITEMS: Record<string, string> = {
-  all: "All platforms",
-  ...Object.fromEntries(CHANNEL_LIST.map((c) => [c.id, c.name])),
-};
+const SOURCE_ITEMS: Record<string, string> = Object.fromEntries(
+  WSO2_SOURCES.map((id) => [id, WSO2_SOURCE_LABELS[id]]),
+);
+
+/** Helper line for tiles that still show sample figures. */
+const SAMPLE_NOTE = "Sample data";
 
 function findKpi(kpis: Kpi[], id: string): Kpi | undefined {
   return kpis.find((k) => k.id === id);
@@ -55,15 +61,16 @@ function failureRate(summary: ChannelSummary): number {
     : 0;
 }
 
-function downloadPlatformCsv(rows: PlatformRow[]) {
-  const header = ["Platform", "Transactions", "Amount", "Change", "Success rate"];
+function downloadPlatformCsv(rows: LiveSourceRow[]) {
+  const header = ["Source", "Transactions", "Amount", "Count change %", "Amount change %"];
+  const percent = (value: number | null) => (value === null ? "" : (value * 100).toFixed(2));
   const lines = rows.map((row) =>
     [
-      CHANNELS[row.channel]?.name ?? row.channel,
+      `"${row.name}"`,
       row.transactionCount,
       row.totalValue.toFixed(2),
-      (row.change * 100).toFixed(2),
-      (row.successRate * 100).toFixed(2),
+      percent(row.change),
+      percent(row.amountChange),
     ].join(","),
   );
   const csv = [header.join(","), ...lines].join("\n");
@@ -71,22 +78,41 @@ function downloadPlatformCsv(rows: PlatformRow[]) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "platform-pulse.csv";
+  link.download = "source-pulse.csv";
   link.click();
   URL.revokeObjectURL(url);
 }
 
 export default function ReportsPage() {
   const [range, setRange] = useState<DateRange>(() => getLastNDays(30));
-  const [channel, setChannel] = useState<ChannelId | "all">("all");
+  const [source, setSource] = useState<Wso2Source>("all");
   const [tab, setTab] = useState<ReportTab>("pulse");
 
-  const resolvedChannel = channel === "all" ? undefined : channel;
   const previousRange = useMemo(() => shiftRangeBack(range), [range]);
 
-  const kpisQuery = useKpis({ ...range, channel: resolvedChannel });
-  const channelSummaryQuery = useChannelSummary({ ...range, channel: resolvedChannel });
-  const previousSummaryQuery = useChannelSummary({ ...previousRange, channel: resolvedChannel });
+  // Real WSO2 counts and amounts, for this period and the one before it.
+  const liveQuery = useAllAdvanced({ startDate: range.from, endDate: range.to });
+  const previousLiveQuery = useAllAdvanced({
+    startDate: previousRange.from,
+    endDate: previousRange.to,
+  });
+  const liveError = liveQuery.error ?? previousLiveQuery.error;
+  const isLiveLoading = liveQuery.isPending || previousLiveQuery.isPending;
+  const liveTotals = pickSourceTotals(liveQuery.data, source);
+  const previousLiveTotals = pickSourceTotals(previousLiveQuery.data, source);
+  const liveAmountChange = liveTotals
+    ? fractionChange(liveTotals.totalAmount, previousLiveTotals?.totalAmount)
+    : null;
+  const liveCountChange = liveTotals
+    ? fractionChange(liveTotals.totalTransactions, previousLiveTotals?.totalTransactions)
+    : null;
+  const platformRows = buildLiveSourceRows(liveQuery.data, previousLiveQuery.data, source);
+  const sourceLabel = WSO2_SOURCE_LABELS[source];
+
+  // Sample figures (success, latency, flows, movements): all sample platforms.
+  const kpisQuery = useKpis({ ...range });
+  const channelSummaryQuery = useChannelSummary({ ...range });
+  const previousSummaryQuery = useChannelSummary({ ...previousRange });
 
   const kpis = kpisQuery.data ?? [];
   const channelSummary = channelSummaryQuery.data ?? [];
@@ -94,12 +120,8 @@ export default function ReportsPage() {
   const isLoading =
     kpisQuery.isLoading || channelSummaryQuery.isLoading || previousSummaryQuery.isLoading;
 
-  const channelLabel =
-    channel === "all" ? "All platforms" : CHANNEL_LIST.find((c) => c.id === channel)?.name;
   const daysSelected = eachDay(range.from, range.to).length;
 
-  const totalValueKpi = findKpi(kpis, "total-value");
-  const totalVolumeKpi = findKpi(kpis, "total-volume");
   const successRateKpi = findKpi(kpis, "success-rate");
   const avgValueKpi = findKpi(kpis, "avg-value");
 
@@ -115,23 +137,6 @@ export default function ReportsPage() {
   const totalValueSum = channelSummary.reduce((acc, s) => acc + s.totalValue, 0);
 
   const previousByChannel = new Map(previousSummary.map((s) => [s.channel, s]));
-
-  const platformRows: PlatformRow[] = [...channelSummary]
-    .sort((a, b) => b.transactionCount - a.transactionCount)
-    .map((s) => {
-      const prev = previousByChannel.get(s.channel);
-      const change =
-        prev && prev.transactionCount
-          ? (s.transactionCount - prev.transactionCount) / prev.transactionCount
-          : 0;
-      return {
-        channel: s.channel,
-        transactionCount: s.transactionCount,
-        totalValue: s.totalValue,
-        change,
-        successRate: s.successRate,
-      };
-    });
 
   const movementRows: MovementRow[] = channelSummary
     .map((s) => {
@@ -151,19 +156,16 @@ export default function ReportsPage() {
 
   const topPlatform = platformRows[0];
   const narrative = topPlatform
-    ? `${CHANNELS[topPlatform.channel]?.name ?? topPlatform.channel} led traffic with ${formatNumber(
+    ? `${topPlatform.name} led traffic with ${formatNumber(
         topPlatform.transactionCount,
-      )} transactions and ${formatCurrency(
-        topPlatform.totalValue
-      )} processed. The platform maintained a ${formatPercent(
-        topPlatform.successRate,
-        2,
-      )} success rate while handling both incoming and outgoing settlement flows.`
+      )} transactions and ${formatCurrency(topPlatform.totalValue)} processed.`
     : "";
 
-  const growthChannel = [...platformRows].filter((r) => r.change > 0).sort((a, b) => b.change - a.change)[0];
+  const growthChannel = platformRows
+    .filter((r): r is LiveSourceRow & { change: number } => r.change !== null && r.change > 0)
+    .sort((a, b) => b.change - a.change)[0];
   const growthLabel = growthChannel
-    ? `${CHANNELS[growthChannel.channel]?.name ?? growthChannel.channel} changed ${formatSignedPercent(
+    ? `${growthChannel.name} changed ${formatSignedPercent(
         growthChannel.change,
       )} against the prior period.`
     : null;
@@ -188,13 +190,15 @@ export default function ReportsPage() {
       share: totalValueSum ? s.totalValue / totalValueSum : 0,
     }));
 
-  const avgTicket = totalCount ? totalValueSum / totalCount : 0;
+  const liveCount = liveTotals?.totalTransactions ?? 0;
+  const liveAmount = liveTotals?.totalAmount ?? 0;
+  const avgTicket = liveCount ? liveAmount / liveCount : 0;
   const impactNotes: ImpactNote[] = [
     {
       icon: TrendingUp,
       title: "Business impact",
-      body: `${formatNumber(totalCount)} transactions moved ${formatCurrency(
-        totalValueSum
+      body: `${formatNumber(liveCount)} transactions moved ${formatCurrency(
+        liveAmount,
       )} in the selected scope. Average transaction amount was ${formatCurrency(avgTicket)}.`,
     },
     {
@@ -244,9 +248,12 @@ export default function ReportsPage() {
             <h1 className="text-base font-bold text-foreground sm:text-lg">Platform Pulse</h1>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-              {channelLabel}
+              {sourceLabel}
             </span>
-            <SampleDataBadge />
+            <SampleDataBadge
+              label="Partly sample data"
+              title="Counts and amounts are live WSO2 data. Success rate, latency, flows and spike movements are still sample data."
+            />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Executive briefings on platform movement, impact and emerging risk
@@ -255,15 +262,15 @@ export default function ReportsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            items={PLATFORM_ITEMS}
-            value={channel}
-            onValueChange={(value) => setChannel(value as ChannelId | "all")}
+            items={SOURCE_ITEMS}
+            value={source}
+            onValueChange={(value) => setSource(value as Wso2Source)}
           >
-            <SelectTrigger size="sm" className="w-40">
+            <SelectTrigger size="sm" className="w-44" aria-label="Source">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(PLATFORM_ITEMS).map(([value, label]) => (
+              {Object.entries(SOURCE_ITEMS).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -301,57 +308,71 @@ export default function ReportsPage() {
           {formatDateRangeLabel(range)} &middot; {daysSelected} days selected
         </p>
 
+        {liveError && (
+          <QueryErrorAlert
+            className="mb-4"
+            title="Live figures couldn't load"
+            error={liveError}
+            isRetrying={liveQuery.isFetching || previousLiveQuery.isFetching}
+            onRetry={() => {
+              if (liveQuery.error) void liveQuery.refetch();
+              if (previousLiveQuery.error) void previousLiveQuery.refetch();
+            }}
+          />
+        )}
+
         <TabsContent value="pulse" className="space-y-4">
           <ExecutiveBriefCard
             eyebrow="Monthly pulse · Executive brief"
             title={formatDateRangeLabel(range)}
-            subtitle={`${channelLabel} · Compared with the immediately preceding period`}
-            bigValue={totalValueKpi ? formatAmountValue(totalValueKpi.value) : undefined}
+            subtitle={`${sourceLabel} · Compared with the immediately preceding period`}
+            bigValue={liveTotals ? formatAmountValue(liveTotals.totalAmount) : undefined}
             bigValueHelper="ETB moved in the selected period"
             changeLabel={
-              totalValueKpi?.change !== undefined
-                ? `${formatSignedPercent(totalValueKpi.change)} vs previous period`
+              liveAmountChange !== null
+                ? `${formatSignedPercent(liveAmountChange)} vs previous period`
                 : undefined
             }
-            changePositive={(totalValueKpi?.change ?? 0) >= 0}
-            isLoading={isLoading}
+            changePositive={(liveAmountChange ?? 0) >= 0}
+            isLoading={isLiveLoading}
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <ReportStatTile
               label="Transactions"
-              value={totalVolumeKpi ? formatNumber(totalVolumeKpi.value) : undefined}
+              value={liveTotals ? formatNumber(liveTotals.totalTransactions) : undefined}
               helperText={
-                totalVolumeKpi?.change !== undefined
-                  ? formatSignedPercent(totalVolumeKpi.change)
-                  : undefined
+                liveCountChange !== null ? `${formatSignedPercent(liveCountChange)} vs previous` : undefined
               }
-              helperTone={(totalVolumeKpi?.change ?? 0) >= 0 ? "positive" : "negative"}
-              isLoading={isLoading}
+              helperTone={(liveCountChange ?? 0) >= 0 ? "positive" : "negative"}
+              isLoading={isLiveLoading}
             />
             <ReportStatTile
               label="Success rate"
               value={successRateKpi ? formatPercent(successRateKpi.value, 2) : undefined}
-              helperText={`${formatNumber(successCount)} successful`}
+              helperText={`${formatNumber(successCount)} successful · ${SAMPLE_NOTE}`}
               isLoading={isLoading}
             />
             <ReportStatTile
-              label="Active channels"
-              value={String(channelSummary.length)}
-              helperText={channelLabel}
-              isLoading={isLoading}
+              label="Active sources"
+              value={String(platformRows.filter((row) => row.transactionCount > 0).length)}
+              helperText={sourceLabel}
+              isLoading={isLiveLoading}
             />
             <ReportStatTile
               label="Mean latency"
               value={`${Math.round(meanLatency)} ms`}
-              helperText="Gateway response time"
+              helperText={`Gateway response time · ${SAMPLE_NOTE}`}
               isLoading={isLoading}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
-            <ByPlatformTableCard rows={platformRows} isLoading={isLoading} />
-            <ExecutiveReadCard insights={{ narrative, growthLabel, flagLabel }} isLoading={isLoading} />
+            <ByPlatformTableCard rows={platformRows} isLoading={isLiveLoading} />
+            <ExecutiveReadCard
+              insights={{ narrative, growthLabel, flagLabel }}
+              isLoading={isLiveLoading || isLoading}
+            />
           </div>
         </TabsContent>
 
@@ -359,46 +380,44 @@ export default function ReportsPage() {
           <ExecutiveBriefCard
             eyebrow="Monthly impact · Business review"
             title={formatDateRangeLabel(range)}
-            subtitle={`${channelLabel} · Business value, reach and reliability`}
-            bigValue={totalValueKpi ? formatAmountValue(totalValueKpi.value) : undefined}
+            subtitle={`${sourceLabel} · Business value, reach and reliability`}
+            bigValue={liveTotals ? formatAmountValue(liveTotals.totalAmount) : undefined}
             bigValueHelper="ETB processed across the platform"
             changeLabel={
-              totalValueKpi?.change !== undefined
-                ? `${formatSignedPercent(totalValueKpi.change)} vs previous period`
+              liveAmountChange !== null
+                ? `${formatSignedPercent(liveAmountChange)} vs previous period`
                 : undefined
             }
-            changePositive={(totalValueKpi?.change ?? 0) >= 0}
-            isLoading={isLoading}
+            changePositive={(liveAmountChange ?? 0) >= 0}
+            isLoading={isLiveLoading}
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <ReportStatTile
               label="Transactions"
-              value={totalVolumeKpi ? formatNumber(totalVolumeKpi.value) : undefined}
+              value={liveTotals ? formatNumber(liveTotals.totalTransactions) : undefined}
               helperText={
-                totalVolumeKpi?.change !== undefined
-                  ? formatSignedPercent(totalVolumeKpi.change)
-                  : undefined
+                liveCountChange !== null ? `${formatSignedPercent(liveCountChange)} vs previous` : undefined
               }
-              helperTone={(totalVolumeKpi?.change ?? 0) >= 0 ? "positive" : "negative"}
-              isLoading={isLoading}
+              helperTone={(liveCountChange ?? 0) >= 0 ? "positive" : "negative"}
+              isLoading={isLiveLoading}
             />
             <ReportStatTile
               label="Incoming amount (ETB)"
               value={formatAmountValue(incomingValueTotal)}
-              helperText={`${formatNumber(incomingCountTotal)} transactions`}
+              helperText={`${formatNumber(incomingCountTotal)} transactions · ${SAMPLE_NOTE}`}
               isLoading={isLoading}
             />
             <ReportStatTile
               label="Outgoing amount (ETB)"
               value={formatAmountValue(outgoingValueTotal)}
-              helperText={`${formatNumber(outgoingCountTotal)} transactions`}
+              helperText={`${formatNumber(outgoingCountTotal)} transactions · ${SAMPLE_NOTE}`}
               isLoading={isLoading}
             />
             <ReportStatTile
               label="Net settlement (ETB)"
               value={formatAmountValue(Math.abs(netSettlement))}
-              helperText={netSettlement >= 0 ? "Net inflow" : "Net outflow"}
+              helperText={`${netSettlement >= 0 ? "Net inflow" : "Net outflow"} · ${SAMPLE_NOTE}`}
               isLoading={isLoading}
             />
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -8,33 +9,25 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CHANNELS, type ChannelId } from "@/config/channels";
-import {
-  formatAmountValue,
-  formatNumber,
-  formatPercent,
-  formatSignedPercent,
-} from "@/lib/format";
+import { formatAmountValue, formatNumber, formatSignedPercent } from "@/lib/format";
+import type { LiveSourceRow } from "@/lib/reports-live";
 import { cn } from "@/lib/utils";
 
-export interface PlatformRow {
-  channel: ChannelId;
-  transactionCount: number;
-  totalValue: number;
-  /** Fraction period-over-period change in transaction count. */
-  change: number;
-  /** Fraction 0-1. */
-  successRate: number;
+function Change({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-muted-foreground">New</span>;
+  return (
+    <span className={cn("font-medium", value >= 0 ? "text-status-success" : "text-status-failed")}>
+      {formatSignedPercent(value)}
+    </span>
+  );
 }
 
-const channelName = (row: PlatformRow) => CHANNELS[row.channel]?.name ?? row.channel;
-
-const COLUMNS: DataTableColumn<PlatformRow>[] = [
+const COLUMNS: DataTableColumn<LiveSourceRow>[] = [
   {
     key: "platform",
-    header: "Platform",
-    value: channelName,
-    cell: (row) => <span className="font-semibold text-foreground">{channelName(row)}</span>,
+    header: "Source",
+    value: (row) => row.name,
+    cell: (row) => <span className="font-semibold text-foreground">{row.name}</span>,
   },
   {
     key: "transactions",
@@ -54,22 +47,17 @@ const COLUMNS: DataTableColumn<PlatformRow>[] = [
   },
   {
     key: "change",
-    header: "Change",
+    header: "Count change",
     align: "right",
     value: (row) => row.change,
-    cell: (row) => (
-      <span className={cn("font-medium", row.change >= 0 ? "text-status-success" : "text-status-failed")}>
-        {formatSignedPercent(row.change)}
-      </span>
-    ),
+    cell: (row) => <Change value={row.change} />,
   },
   {
-    key: "success",
-    header: "Success",
+    key: "amountChange",
+    header: "Amount change",
     align: "right",
-    value: (row) => row.successRate,
-    cell: (row) => formatPercent(row.successRate, 2),
-    className: "text-foreground",
+    value: (row) => row.amountChange,
+    cell: (row) => <Change value={row.amountChange} />,
   },
 ];
 
@@ -77,24 +65,27 @@ export function ByPlatformTableCard({
   rows,
   isLoading,
 }: {
-  rows: PlatformRow[];
+  rows: LiveSourceRow[];
   isLoading?: boolean;
 }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>By platform</CardTitle>
-        <CardDescription>Traffic, amount, period movement and reliability</CardDescription>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle>By source</CardTitle>
+          <Badge variant="success">Live WSO2 data</Badge>
+        </div>
+        <CardDescription>Transactions and amount, against the previous period of equal length</CardDescription>
       </CardHeader>
       <CardContent>
         <DataTable
-          label="By platform"
+          label="By source"
           columns={COLUMNS}
           rows={rows}
-          rowKey={(row) => row.channel}
+          rowKey={(row) => row.source}
           isLoading={isLoading}
           loadingRows={6}
-          empty="No platform figures for this period"
+          empty="No transactions for this period"
         />
       </CardContent>
     </Card>
