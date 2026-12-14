@@ -4,6 +4,7 @@ import { ChevronsUpDown } from "lucide-react";
 
 import { AccountMenu } from "@/components/layout/account-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { useMe } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -25,10 +26,10 @@ export function SidebarProfile({ collapsed = false }: { collapsed?: boolean }) {
     <AccountMenu
       align="start"
       trigger={
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           className={cn(
-            "flex w-full items-center gap-2.5 rounded-md p-2 text-left transition-colors hover:bg-sidebar-accent",
+            "h-auto w-full justify-start gap-2.5 rounded-md p-2 text-left font-normal hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent",
             collapsed && "justify-center px-0",
           )}
         >
@@ -48,7 +49,7 @@ export function SidebarProfile({ collapsed = false }: { collapsed?: boolean }) {
               <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
             </>
           )}
-        </button>
+        </Button>
       }
     />
   );
