@@ -18,6 +18,10 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Soft status tones, built on the dashboard's status colours.
+        success: "bg-status-success/10 text-status-success dark:bg-status-success/20",
+        warning: "bg-status-pending/15 text-orange-strong dark:bg-status-pending/20 dark:text-status-pending",
+        info: "bg-primary-soft text-primary",
       },
     },
     defaultVariants: {
