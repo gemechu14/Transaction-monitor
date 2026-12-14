@@ -21,10 +21,10 @@ import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Input } from "@/components/ui/input";
 // import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { Switch } from "@/components/ui/switch";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
-import { cn } from "@/lib/utils";
 
 type SettingsTab = "users" | "channels";
 
@@ -125,33 +125,29 @@ export default function SettingsPage() {
       */}
 
       {isAdmin ? (
-        <>
+        <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="gap-4">
           {/* Pinned flush to the top border while the content scrolls under it; the negative `top` cancels <main>'s padding. */}
           <div className="sticky -top-4 z-20 -mx-4 bg-background px-4 py-2 sm:-top-6 sm:-mx-6 sm:px-6">
-            <div className="inline-flex max-w-full rounded-[10px] bg-muted p-1" role="tablist" aria-label="Settings sections">
-              {SETTINGS_TABS.map((option) => {
-                const active = tab === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(option.value)}
-                    className={cn(
-                      "inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-primary max-[420px]:px-2.5",
-                      active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <option.icon className="size-4" />
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
+            <TabsList aria-label="Settings sections" className="h-auto! max-w-full rounded-[10px] p-1">
+              {SETTINGS_TABS.map((option) => (
+                <TabsTrigger
+                  key={option.value}
+                  value={option.value}
+                  className="h-9 flex-none rounded-lg px-3.5 text-[13px] font-semibold text-muted-foreground data-active:bg-card max-[420px]:px-2.5"
+                >
+                  <option.icon className="size-4" />
+                  {option.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </div>
-          {tab === "users" ? <UserManagementCard /> : <ChannelConfigCard />}
-        </>
+          <TabsContent value="users">
+            <UserManagementCard />
+          </TabsContent>
+          <TabsContent value="channels">
+            <ChannelConfigCard />
+          </TabsContent>
+        </Tabs>
       ) : (
         <section className="space-y-4 rounded-2xl border border-border bg-card px-6 py-[22px] max-[620px]:p-[18px]">
           <Skeleton className="h-5 w-48" />
