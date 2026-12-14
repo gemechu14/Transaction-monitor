@@ -4,6 +4,7 @@ import "./globals.css";
 
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_CONFIG } from "@/config/site";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <QueryProvider>
             <TooltipProvider delay={200}>{children}</TooltipProvider>
+            <Toaster richColors closeButton />
           </QueryProvider>
         </ThemeProvider>
       </body>
