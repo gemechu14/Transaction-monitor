@@ -1,5 +1,6 @@
 "use client";
 
+import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
 import {
   Card,
   CardContent,
@@ -7,15 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { CHANNELS, type ChannelId } from "@/config/channels";
 import {
   formatAmountValue,
@@ -35,6 +27,52 @@ export interface PlatformRow {
   successRate: number;
 }
 
+const channelName = (row: PlatformRow) => CHANNELS[row.channel]?.name ?? row.channel;
+
+const COLUMNS: DataTableColumn<PlatformRow>[] = [
+  {
+    key: "platform",
+    header: "Platform",
+    value: channelName,
+    cell: (row) => <span className="font-semibold text-foreground">{channelName(row)}</span>,
+  },
+  {
+    key: "transactions",
+    header: "Transactions",
+    align: "right",
+    value: (row) => row.transactionCount,
+    cell: (row) => formatNumber(row.transactionCount),
+    className: "text-foreground",
+  },
+  {
+    key: "amount",
+    header: "Amount (ETB)",
+    align: "right",
+    value: (row) => row.totalValue,
+    cell: (row) => formatAmountValue(row.totalValue),
+    className: "text-foreground",
+  },
+  {
+    key: "change",
+    header: "Change",
+    align: "right",
+    value: (row) => row.change,
+    cell: (row) => (
+      <span className={cn("font-medium", row.change >= 0 ? "text-status-success" : "text-status-failed")}>
+        {formatSignedPercent(row.change)}
+      </span>
+    ),
+  },
+  {
+    key: "success",
+    header: "Success",
+    align: "right",
+    value: (row) => row.successRate,
+    cell: (row) => formatPercent(row.successRate, 2),
+    className: "text-foreground",
+  },
+];
+
 export function ByPlatformTableCard({
   rows,
   isLoading,
@@ -49,52 +87,15 @@ export function ByPlatformTableCard({
         <CardDescription>Traffic, amount, period movement and reliability</CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <Skeleton className="h-72 w-full" />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Platform</TableHead>
-                <TableHead className="text-right">Transactions</TableHead>
-                <TableHead className="text-right">Amount (ETB)</TableHead>
-                <TableHead className="text-right">Change</TableHead>
-                <TableHead className="text-right">Success</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const config = CHANNELS[row.channel];
-                return (
-                  <TableRow key={row.channel}>
-                    <TableCell>
-                      <span className="font-semibold text-foreground">
-                        {config?.name ?? row.channel}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right text-foreground">
-                      {formatNumber(row.transactionCount)}
-                    </TableCell>
-                    <TableCell className="text-right text-foreground">
-                      {formatAmountValue(row.totalValue)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-right font-medium",
-                        row.change >= 0 ? "text-status-success" : "text-status-failed",
-                      )}
-                    >
-                      {formatSignedPercent(row.change)}
-                    </TableCell>
-                    <TableCell className="text-right text-foreground">
-                      {formatPercent(row.successRate, 2)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          label="By platform"
+          columns={COLUMNS}
+          rows={rows}
+          rowKey={(row) => row.channel}
+          isLoading={isLoading}
+          loadingRows={6}
+          empty="No platform figures for this period"
+        />
       </CardContent>
     </Card>
   );
