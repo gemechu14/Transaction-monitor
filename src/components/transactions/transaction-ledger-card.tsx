@@ -8,6 +8,7 @@ import { DebouncedInput } from "@/components/shared/debounced-input";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { TransactionDetailPanel } from "@/components/transactions/transaction-detail-panel";
+import { TransactionFailuresTable } from "@/components/transactions/transaction-failures-table";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CHANNEL_LIST, CHANNELS } from "@/config/channels";
 import { STATUS_CONFIG, STATUS_LIST, type TransactionStatus } from "@/config/status";
 import { getTransactions } from "@/lib/api/endpoints";
@@ -279,9 +281,11 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
           <div>
             <CardTitle>Transaction ledger</CardTitle>
             <CardDescription>
-              {transactionsQuery.isLoading
-                ? "Loading records…"
-                : `${formatNumber(total)} records match the current filters`}
+              {filters.tab === "failures"
+                ? "Failed transactions grouped by channel and counterparty"
+                : transactionsQuery.isLoading
+                  ? "Loading records…"
+                  : `${formatNumber(total)} records match the current filters`}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -308,128 +312,156 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <FilterCards
-          label="Filter by status"
-          items={statusCards}
-          active={filters.status ?? null}
-          onChange={(status) => setFilters({ status })}
-          isLoading={statusCounts.isLoading}
-          loadingCount={STATUS_LIST.length}
-        />
+      <CardContent>
+        <Tabs
+          value={filters.tab}
+          onValueChange={(tab) => updateParams({ tab: tab === "failures" ? tab : null, tx: null })}
+          className="gap-4"
+        >
+          <TabsList aria-label="Ledger views">
+            <TabsTrigger value="all">All transactions</TabsTrigger>
+            <TabsTrigger value="failures">Failures</TabsTrigger>
+          </TabsList>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <DebouncedInput
+                aria-label="Search transactions"
+                value={searchParams.get("q") ?? ""}
+                onCommit={(q) => setFilters({ q })}
+                placeholder="Search ID, reference, counterparty"
+                className="pl-8"
+              />
+            </div>
+
+            <Select
+              items={CHANNEL_ITEMS}
+              value={filters.channel ?? "all"}
+              onValueChange={(value) => setFilters({ channel: value === "all" ? null : value })}
+            >
+              <SelectTrigger className="w-40" aria-label="Channel">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(CHANNEL_ITEMS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              items={DIRECTION_ITEMS}
+              value={filters.direction ?? "both"}
+              onValueChange={(value) => setFilters({ direction: value === "both" ? null : value })}
+            >
+              <SelectTrigger className="w-28" aria-label="Direction">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(DIRECTION_ITEMS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
             <DebouncedInput
-              aria-label="Search transactions"
-              value={searchParams.get("q") ?? ""}
-              onCommit={(q) => setFilters({ q })}
-              placeholder="Search ID, reference, counterparty"
-              className="pl-8"
+              aria-label="Minimum amount"
+              value={searchParams.get("min") ?? ""}
+              onCommit={(min) => setFilters({ min })}
+              placeholder="Min"
+              type="number"
+              inputMode="decimal"
+              className="w-24"
             />
+            <DebouncedInput
+              aria-label="Maximum amount"
+              value={searchParams.get("max") ?? ""}
+              onCommit={(max) => setFilters({ max })}
+              placeholder="Max"
+              type="number"
+              inputMode="decimal"
+              className="w-24"
+            />
+
+            {hasFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setFilters({
+                    status: null,
+                    channel: null,
+                    direction: null,
+                    q: null,
+                    min: null,
+                    max: null,
+                  })
+                }
+              >
+                <X />
+                Clear filters
+              </Button>
+            )}
           </div>
 
-          <Select
-            items={CHANNEL_ITEMS}
-            value={filters.channel ?? "all"}
-            onValueChange={(value) => setFilters({ channel: value === "all" ? null : value })}
-          >
-            <SelectTrigger className="w-40" aria-label="Channel">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(CHANNEL_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TabsContent value="all" className="space-y-4">
+            <FilterCards
+              label="Filter by status"
+              items={statusCards}
+              active={filters.status ?? null}
+              onChange={(status) => setFilters({ status })}
+              isLoading={statusCounts.isLoading}
+              loadingCount={STATUS_LIST.length}
+            />
 
-          <Select
-            items={DIRECTION_ITEMS}
-            value={filters.direction ?? "both"}
-            onValueChange={(value) => setFilters({ direction: value === "both" ? null : value })}
-          >
-            <SelectTrigger className="w-28" aria-label="Direction">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(DIRECTION_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <div
+              className={cn(
+                "transition-opacity",
+                transactionsQuery.isFetching && !transactionsQuery.isLoading && "opacity-60",
+              )}
+            >
+              <DataTable
+                label="Transactions"
+                columns={COLUMNS}
+                rows={rows}
+                rowKey={(t) => t.id}
+                isLoading={transactionsQuery.isLoading}
+                loadingRows={filters.size}
+                empty="No transactions match the current filters."
+                onRowClick={(t) => updateParams({ tx: t.id })}
+                rowClassName={(t) => (t.id === filters.tx ? "bg-muted" : undefined)}
+                paging={{
+                  page: filters.page,
+                  pageSize: filters.size,
+                  total,
+                  onPageChange: (page) => updateParams({ page: page === 1 ? null : page }),
+                  onPageSizeChange: (size) =>
+                    setFilters({ size: size === LEDGER_DEFAULT_PAGE_SIZE ? null : size }),
+                }}
+              />
+            </div>
+          </TabsContent>
 
-          <DebouncedInput
-            aria-label="Minimum amount"
-            value={searchParams.get("min") ?? ""}
-            onCommit={(min) => setFilters({ min })}
-            placeholder="Min"
-            type="number"
-            inputMode="decimal"
-            className="w-24"
-          />
-          <DebouncedInput
-            aria-label="Maximum amount"
-            value={searchParams.get("max") ?? ""}
-            onCommit={(max) => setFilters({ max })}
-            placeholder="Max"
-            type="number"
-            inputMode="decimal"
-            className="w-24"
-          />
-
-          {hasFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                setFilters({
-                  status: null,
-                  channel: null,
-                  direction: null,
-                  q: null,
-                  min: null,
-                  max: null,
+          <TabsContent value="failures">
+            <TransactionFailuresTable
+              params={baseParams}
+              onShowTransactions={(group) =>
+                updateParams({
+                  tab: null,
+                  status: "failed",
+                  channel: group.channel,
+                  q: group.counterparty,
+                  page: null,
                 })
               }
-            >
-              <X />
-              Clear filters
-            </Button>
-          )}
-        </div>
-
-        <div
-          className={cn(
-            "transition-opacity",
-            transactionsQuery.isFetching && !transactionsQuery.isLoading && "opacity-60",
-          )}
-        >
-          <DataTable
-            label="Transactions"
-            columns={COLUMNS}
-            rows={rows}
-            rowKey={(t) => t.id}
-            isLoading={transactionsQuery.isLoading}
-            loadingRows={filters.size}
-            empty="No transactions match the current filters."
-            onRowClick={(t) => updateParams({ tx: t.id })}
-            rowClassName={(t) => (t.id === filters.tx ? "bg-muted" : undefined)}
-            paging={{
-              page: filters.page,
-              pageSize: filters.size,
-              total,
-              onPageChange: (page) => updateParams({ page: page === 1 ? null : page }),
-              onPageSizeChange: (size) =>
-                setFilters({ size: size === LEDGER_DEFAULT_PAGE_SIZE ? null : size }),
-            }}
-          />
-        </div>
+            />
+          </TabsContent>
+        </Tabs>
       </CardContent>
 
       <TransactionDetailPanel
