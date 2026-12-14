@@ -12,6 +12,7 @@ import { OverviewKpiGrid } from "@/components/overview/overview-kpi-grid";
 import { PeriodPicker } from "@/components/overview/period-picker";
 import { ExportMenu } from "@/components/reports/export-menu";
 import { buildOverviewReport } from "@/components/reports/report-builders";
+import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 // import { StatusDistributionCard } from "@/components/overview/status-distribution-card";
 // import { TopFailingChannelsCard } from "@/components/overview/top-failing-channels-card";
 import { ValueMixCard } from "@/components/overview/value-mix-card";
@@ -131,6 +132,18 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      {(totalsQuery.error || dailyQuery.error) && (
+        <QueryErrorAlert
+          title="Some figures couldn't load"
+          error={totalsQuery.error ?? dailyQuery.error}
+          isRetrying={totalsQuery.isFetching || dailyQuery.isFetching}
+          onRetry={() => {
+            if (totalsQuery.error) void totalsQuery.refetch();
+            if (dailyQuery.error) void dailyQuery.refetch();
+          }}
+        />
+      )}
+
       <OverviewKpiGrid
         kpis={kpis}
         isLoading={isLoading}
@@ -142,7 +155,7 @@ export default function OverviewPage() {
         series={series}
         subtitle={chartSubtitle}
         emptyMessage={
-          dailyQuery.error ? `Daily figures unavailable: ${dailyQuery.error.message}` : "No transactions in this period."
+          dailyQuery.error ? "Daily figures couldn't load." : "No transactions in this period."
         }
         isLoading={dailyQuery.isPending}
       />

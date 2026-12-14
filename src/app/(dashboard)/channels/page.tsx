@@ -11,6 +11,7 @@ import {
 } from "@/components/channels/channel-cards";
 import { DayByDayCard } from "@/components/channels/day-by-day-card";
 import { PeriodPicker } from "@/components/overview/period-picker";
+import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 // Export is disabled for now; restore these imports with the menu below.
 // import { ExportMenu } from "@/components/reports/export-menu";
 // import { buildChannelsReport } from "@/components/reports/report-builders";
@@ -61,7 +62,7 @@ export default function ChannelsPage() {
     [dailyQuery.data, period.range],
   );
   const daysEmptyMessage = dailyQuery.error
-    ? `Daily figures unavailable: ${dailyQuery.error.message}`
+    ? "Daily figures couldn't load."
     : "No transactions in this period.";
 
   const sourceLabel = WSO2_SOURCE_LABELS[source];
@@ -139,11 +140,23 @@ export default function ChannelsPage() {
         </div>
       </div>
 
+      {(totalsQuery.error || dailyQuery.error) && (
+        <QueryErrorAlert
+          title={totalsQuery.error ? "Channel figures couldn't load" : "Daily figures couldn't load"}
+          error={totalsQuery.error ?? dailyQuery.error}
+          isRetrying={totalsQuery.isFetching || dailyQuery.isFetching}
+          onRetry={() => {
+            if (totalsQuery.error) void totalsQuery.refetch();
+            if (dailyQuery.error) void dailyQuery.refetch();
+          }}
+        />
+      )}
+
       {totalsQuery.isPending ? (
         <ChannelCardsSkeleton ranking={source === "all"} />
       ) : live.stats.length === 0 ? (
         <p className="rounded-2xl border border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">
-          {totalsQuery.error ? `Channel figures unavailable: ${totalsQuery.error.message}` : "No channel figures for this period"}
+          {totalsQuery.error ? "Channel figures couldn't load." : "No channel figures for this period"}
         </p>
       ) : selected ? (
         <div className="space-y-4">

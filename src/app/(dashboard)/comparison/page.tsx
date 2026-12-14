@@ -20,6 +20,7 @@ import { ShareOfAmountCard } from "@/components/comparison/share-of-amount-card"
 import { usePeriod } from "@/components/providers/period-provider";
 import { ExportMenu } from "@/components/reports/export-menu";
 import { buildComparisonReport, type ComparisonExportInput } from "@/components/reports/report-builders";
+import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import {
   WSO2_CHANNEL_SOURCES,
   WSO2_SOURCE_LABELS,
@@ -272,9 +273,15 @@ export default function ComparisonPage() {
       </ComparisonFilterBar>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          Comparison figures unavailable: {error.message}
-        </p>
+        <QueryErrorAlert
+          title="Comparison figures couldn't load"
+          error={error}
+          isRetrying={queryA.isFetching || queryB.isFetching}
+          onRetry={() => {
+            if (queryA.error) void queryA.refetch();
+            if (queryB.error) void queryB.refetch();
+          }}
+        />
       )}
 
       <HeadToHeadCard a={result?.a ?? EMPTY_SIDE} b={result?.b ?? EMPTY_SIDE} isLoading={isLoading} />
