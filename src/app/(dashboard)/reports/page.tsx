@@ -23,6 +23,16 @@ import {
 import { ExecutiveBriefCard } from "@/components/reports/executive-brief-card";
 import { ExecutiveReadCard } from "@/components/reports/executive-read-card";
 import { ImpactNotesRow, type ImpactNote } from "@/components/reports/impact-notes-row";
+import { buildDayByDayReport } from "@/components/reports/report-builders";
+import {
+  buildSourcePulseReport,
+  buildUnusualDaysReport,
+} from "@/components/reports/report-template-builders";
+import {
+  ReportTemplatesTab,
+  TEMPLATE_ICONS,
+  type ReportTemplate,
+} from "@/components/reports/report-templates-tab";
 import { ReportStatTile } from "@/components/reports/report-stat-tile";
 import { ResponseBriefCard } from "@/components/reports/response-brief-card";
 import { SpikeAlertBanner } from "@/components/reports/spike-alert-banner";
@@ -47,12 +57,13 @@ import {
   formatSignedPercent,
 } from "@/lib/format";
 import { useAllAdvanced, useChannelSummary, useDailyTransaction, useKpis } from "@/hooks";
+import { groupDays, liveDayRows } from "@/lib/channels";
 import { dailySeries, pickSourceTotals } from "@/lib/overview";
 import { buildLiveSourceRows, fractionChange, type LiveSourceRow } from "@/lib/reports-live";
 import { detectSpikes, MIN_DAYS_FOR_SPIKES } from "@/lib/spikes";
 import type { ChannelSummary, Kpi } from "@/types/api";
 
-type ReportTab = "pulse" | "impact" | "spikes";
+type ReportTab = "pulse" | "impact" | "spikes" | "templates";
 
 const SOURCE_ITEMS: Record<string, string> = Object.fromEntries(
   WSO2_SOURCES.map((id) => [id, WSO2_SOURCE_LABELS[id]]),
@@ -121,10 +132,11 @@ export default function ReportsPage() {
 
   // Unusual days: real daily counts for the source, full days only (today is still filling up).
   const dailyQuery = useDailyTransaction({ startDate: range.from, endDate: range.to, source });
-  const spikes = useMemo(() => {
+  const fullDays = useMemo(() => {
     const today = toISODate(new Date());
-    return detectSpikes(dailySeries(dailyQuery.data, range).filter((day) => day.date < today));
+    return dailySeries(dailyQuery.data, range).filter((day) => day.date < today);
   }, [dailyQuery.data, range]);
+  const spikes = useMemo(() => detectSpikes(fullDays), [fullDays]);
   const biggestSpike = [...spikes.days].sort(
     (a, b) => Math.abs(b.deviation) - Math.abs(a.deviation),
   )[0];
@@ -267,6 +279,73 @@ export default function ReportsPage() {
       }${topMovement.movementPts.toFixed(2)} pts`
     : undefined;
 
+  const templates: ReportTemplate[] = [
+    {
+      id: "pulse",
+      title: "Source pulse",
+      description: "Live counts and amounts per source, against the previous period.",
+      includes: ["Total amount, transactions and average amount", "By source table with count and amount changes"],
+      icon: TEMPLATE_ICONS.pulse,
+      build: (author) =>
+        liveTotals
+          ? buildSourcePulseReport(
+              {
+                rows: platformRows,
+                totals: { count: liveTotals.totalTransactions, amount: liveTotals.totalAmount },
+                amountChange: liveAmountChange,
+                countChange: liveCountChange,
+                source,
+                sourceLabel,
+                range,
+              },
+              author,
+            )
+          : undefined,
+    },
+    {
+      id: "daily",
+      title: "Daily summary",
+      description: "One row per day for the selected source.",
+      includes: ["Totals and per-day averages", "Transactions, amount and average amount per day"],
+      icon: TEMPLATE_ICONS.daily,
+      build: (author) =>
+        dailyQuery.data
+          ? buildDayByDayReport(
+              {
+                rows: groupDays(liveDayRows(fullDays), "day"),
+                granularity: "day",
+                title: "Daily summary",
+                channel: "all",
+                platformLabel: sourceLabel,
+                range,
+              },
+              author,
+            )
+          : undefined,
+    },
+    {
+      id: "spikes",
+      title: "Unusual days",
+      description: "Days far above or below the source's typical day.",
+      includes: ["Number of unusual days and the typical day", "Each spike or dip with its difference"],
+      icon: TEMPLATE_ICONS.spikes,
+      build: (author) =>
+        dailyQuery.data
+          ? buildUnusualDaysReport(
+              {
+                days: spikes.days,
+                typical: spikes.typical,
+                enoughData: spikes.enoughData,
+                source,
+                sourceLabel,
+                range,
+              },
+              author,
+            )
+          : undefined,
+    },
+  ];
+
   return (
     <div className="space-y-4">
       <div className="sticky -top-4 z-20 -mx-4 flex flex-col gap-3 border-b border-border bg-background px-4 py-3 sm:-top-6 sm:-mx-6 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
@@ -314,6 +393,7 @@ export default function ReportsPage() {
             <TabsTrigger value="pulse">Monthly Pulse</TabsTrigger>
             <TabsTrigger value="impact">Monthly Impact</TabsTrigger>
             <TabsTrigger value="spikes">Spike Alerts</TabsTrigger>
+            <TabsTrigger value="templates">Templates</TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => window.print()}>
@@ -484,6 +564,10 @@ export default function ReportsPage() {
             <ChannelMovementsTableCard rows={movementRows} isLoading={isLoading} />
             <ResponseBriefCard brief={responseBrief} isLoading={isLoading} />
           </div>
+        </TabsContent>
+
+        <TabsContent value="templates" className="space-y-4">
+          <ReportTemplatesTab templates={templates} isLoading={isLiveLoading || dailyQuery.isPending} />
         </TabsContent>
       </Tabs>
     </div>
