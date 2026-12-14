@@ -55,14 +55,6 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
 const ROLE_OPTIONS: UserRole[] = ["USER", "ADMIN"];
 const ROLE_ITEMS: Record<UserRole, string> = { USER: "User", ADMIN: "Admin" };
 
-/* Shared control styles: 40px controls, 10px radius. */
-export const CONTROL =
-  "h-10 rounded-[10px] border border-border bg-card text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground hover:border-foreground-2 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20";
-const BUTTON_BASE =
-  "inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50";
-export const PRIMARY_BUTTON = cn(BUTTON_BASE, "bg-primary font-bold text-white hover:bg-primary/90");
-export const OUTLINE_BUTTON = cn(BUTTON_BASE, "border border-border bg-card text-foreground hover:bg-muted");
-
 /** Form field label, shared by the Settings dialogs. */
 export const FIELD_LABEL = "text-[13px] text-foreground-2";
 
