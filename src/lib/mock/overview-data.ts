@@ -517,6 +517,9 @@ export function generateMockReconciliation(
 
     const inflow = sum(chStats, "incomingValue");
     const outflow = sum(chStats, "outgoingValue");
+    // Sample three-way figures: the channel misses a little, core banking misses the unmatched share.
+    const hub = inflow + outflow;
+    const channelGap = (1 - matchRate) * (0.3 + rand() * 0.3);
 
     summaries.push({
       channel: ch,
@@ -527,6 +530,11 @@ export function generateMockReconciliation(
       reversedCount: sum(chStats, "reversedCount"),
       matchRate,
       state: matchRate >= RECONCILED_MATCH_RATE_THRESHOLD ? "reconciled" : "review",
+      sources: {
+        hub,
+        channel: Math.round(hub * (1 - channelGap) * 100) / 100,
+        core: Math.round(hub * matchRate * 100) / 100,
+      },
     });
   }
 
