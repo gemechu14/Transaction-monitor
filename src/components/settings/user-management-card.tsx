@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { EllipsisVertical, Loader2, Pencil, Power, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -20,6 +22,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -28,6 +32,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
@@ -50,7 +62,10 @@ const BUTTON_BASE =
   "inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50";
 export const PRIMARY_BUTTON = cn(BUTTON_BASE, "bg-primary font-bold text-white hover:bg-primary/90");
 export const OUTLINE_BUTTON = cn(BUTTON_BASE, "border border-border bg-card text-foreground hover:bg-muted");
-const DANGER_BUTTON = cn(BUTTON_BASE, "bg-bad text-white hover:bg-bad/90");
+
+/** Form field label, shared by the Settings dialogs. */
+export const FIELD_LABEL = "text-[13px] text-foreground-2";
+
 function initialsFor(user: AdminUser): string {
   const source = (user.displayName || user.email).trim();
   const parts = source.split(/\s+/).filter(Boolean);
@@ -95,7 +110,7 @@ function RoleSelect({
 }) {
   return (
     <Select items={ROLE_ITEMS} value={value} onValueChange={(next) => onChange(next as UserRole)}>
-      <SelectTrigger id={id} className={cn(CONTROL, "w-full px-3 data-[size=default]:h-10")}>
+      <SelectTrigger id={id} className="w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="p-1.5">
@@ -153,8 +168,8 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
         if (!next) reset();
       }}
     >
-      <DialogTrigger render={<button type="button" className={PRIMARY_BUTTON} />}>
-        <UserPlus className="size-4" />
+      <DialogTrigger render={<Button />}>
+        <UserPlus data-icon="inline-start" />
         Add user
       </DialogTrigger>
       <DialogContent className="max-w-[460px] rounded-2xl ring-border">
@@ -172,17 +187,16 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-6" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor="new-user-email" className="text-[13px] font-medium text-foreground-2">
+            <Label htmlFor="new-user-email" className={FIELD_LABEL}>
               Work email
-            </label>
-            <input
+            </Label>
+            <Input
               id="new-user-email"
               type="email"
               autoComplete="off"
               placeholder="name@coopbankoromiasc.com"
               aria-invalid={!!error}
               aria-describedby={error ? "new-user-error" : undefined}
-              className={cn(CONTROL, "w-full px-3", error && "border-bad hover:border-bad")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -194,18 +208,18 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="new-user-role" className="text-[13px] font-medium text-foreground-2">
+            <Label htmlFor="new-user-role" className={FIELD_LABEL}>
               Role
-            </label>
+            </Label>
             <RoleSelect id="new-user-role" value={role} onChange={setRole} />
           </div>
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
-            <DialogClose render={<button type="button" className={OUTLINE_BUTTON} />}>Cancel</DialogClose>
-            <button type="submit" className={PRIMARY_BUTTON} disabled={createUserMutation.isPending}>
-              {createUserMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={createUserMutation.isPending}>
+              {createUserMutation.isPending && <Loader2 data-icon="inline-start" className="animate-spin" />}
               Add user
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -284,21 +298,16 @@ function EditUserDialog({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-6" noValidate>
           <div className="space-y-1.5">
-            <label htmlFor={`edit-email-${user.id}`} className="text-[13px] font-medium text-foreground-2">
+            <Label htmlFor={`edit-email-${user.id}`} className={FIELD_LABEL}>
               Work email
-            </label>
-            <input
+            </Label>
+            <Input
               id={`edit-email-${user.id}`}
               type="email"
               autoComplete="off"
               disabled={isSelf}
               aria-invalid={!!error}
               aria-describedby={error ? `edit-error-${user.id}` : undefined}
-              className={cn(
-                CONTROL,
-                "w-full px-3 disabled:cursor-not-allowed disabled:opacity-60",
-                error && "border-bad hover:border-bad",
-              )}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -312,9 +321,9 @@ function EditUserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor={`edit-role-${user.id}`} className="text-[13px] font-medium text-foreground-2">
+            <Label htmlFor={`edit-role-${user.id}`} className={FIELD_LABEL}>
               Role
-            </label>
+            </Label>
             <RoleSelect id={`edit-role-${user.id}`} value={role} onChange={setRole} />
           </div>
 
@@ -345,11 +354,11 @@ function EditUserDialog({
           */}
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
-            <DialogClose render={<button type="button" className={OUTLINE_BUTTON} />}>Cancel</DialogClose>
-            <button type="submit" className={PRIMARY_BUTTON} disabled={updateUserMutation.isPending}>
-              {updateUserMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={updateUserMutation.isPending}>
+              {updateUserMutation.isPending && <Loader2 data-icon="inline-start" className="animate-spin" />}
               Save
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -391,16 +400,11 @@ function ToggleStatusDialog({
         </DialogHeader>
 
         <DialogFooter className="mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
-          <DialogClose render={<button type="button" className={OUTLINE_BUTTON} />}>Cancel</DialogClose>
-          <button
-            type="button"
-            className={willDisable ? DANGER_BUTTON : PRIMARY_BUTTON}
-            disabled={isPending}
-            onClick={onConfirm}
-          >
-            {isPending && <Loader2 className="size-4 animate-spin" />}
+          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <Button variant={willDisable ? "destructive" : "default"} disabled={isPending} onClick={onConfirm}>
+            {isPending && <Loader2 data-icon="inline-start" className="animate-spin" />}
             {willDisable ? "Disable access" : "Enable access"}
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -458,16 +462,11 @@ function DeleteUserDialog({
         </DialogHeader>
 
         <DialogFooter className="mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
-          <DialogClose render={<button type="button" className={OUTLINE_BUTTON} />}>Cancel</DialogClose>
-          <button
-            type="button"
-            className={DANGER_BUTTON}
-            disabled={deleteUserMutation.isPending}
-            onClick={handleConfirm}
-          >
-            {deleteUserMutation.isPending && <Loader2 className="size-4 animate-spin" />}
+          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <Button variant="destructive" disabled={deleteUserMutation.isPending} onClick={handleConfirm}>
+            {deleteUserMutation.isPending && <Loader2 data-icon="inline-start" className="animate-spin" />}
             Delete user
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -494,15 +493,16 @@ function UserRowActions({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon"
               disabled={isPending}
               aria-label={`Actions for ${user.displayName ?? user.email}`}
-              className="inline-flex size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 data-popup-open:bg-card data-popup-open:text-foreground"
+              className="text-muted-foreground"
             />
           }
         >
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : <EllipsisVertical className="size-4" />}
+          {isPending ? <Loader2 className="animate-spin" /> : <EllipsisVertical />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[210px] rounded-xl p-1.5">
           <DropdownMenuItem className="gap-2 rounded-lg px-2.5 py-2" onClick={() => setEditOpen(true)}>
@@ -557,14 +557,12 @@ function UserRowActions({
 
 function RolePill({ role }: { role: UserRole }) {
   return role === "ADMIN" ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-strong">
-      <ShieldCheck className="size-3" />
+    <Badge variant="info">
+      <ShieldCheck data-icon="inline-start" />
       Admin
-    </span>
+    </Badge>
   ) : (
-    <span className="inline-flex items-center rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-foreground-2">
-      User
-    </span>
+    <Badge variant="outline">User</Badge>
   );
 }
 
@@ -638,13 +636,13 @@ export function UserManagementCard() {
       <div className="flex flex-wrap items-center gap-2 px-6 pt-5 pb-4 max-[620px]:grid max-[620px]:grid-cols-2 max-[620px]:px-[18px]">
         <div className="relative min-w-[220px] flex-1 max-[620px]:col-span-2 max-[620px]:min-w-0">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
+          <Input
             type="search"
             aria-label="Search users"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by email"
-            className={cn(CONTROL, "w-full pr-3 pl-9")}
+            className="pl-9"
           />
         </div>
 
@@ -653,7 +651,7 @@ export function UserManagementCard() {
           value={roleFilter}
           onValueChange={(value) => setRoleFilter(value as "all" | UserRole)}
         >
-          <SelectTrigger aria-label="Filter by role" className={cn(CONTROL, "w-36 px-3 data-[size=default]:h-10 max-[620px]:w-full")}>
+          <SelectTrigger aria-label="Filter by role" className="w-36 max-[620px]:w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -670,7 +668,7 @@ export function UserManagementCard() {
           value={statusFilter}
           onValueChange={(value) => setStatusFilter(value as "all" | UserStatus)}
         >
-          <SelectTrigger aria-label="Filter by status" className={cn(CONTROL, "w-40 px-3 data-[size=default]:h-10 max-[620px]:w-full")}>
+          <SelectTrigger aria-label="Filter by status" className="w-40 max-[620px]:w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -684,23 +682,22 @@ export function UserManagementCard() {
       </div>
 
       {/* Under 640px the Role and Status columns fold into the user cell, so nothing scrolls sideways. */}
-      <div className="relative overflow-x-auto">
-        <table className="w-full border-collapse text-sm max-[640px]:table-fixed">
-          <thead>
-            <tr className="border-y border-line-soft text-left text-xs font-semibold text-muted-foreground">
-              <th scope="col" className="py-2.5 pr-4 pl-6 font-semibold max-[640px]:pl-[18px]">User</th>
-              <th scope="col" className="px-4 py-2.5 font-semibold max-[640px]:hidden">Role</th>
-              <th scope="col" className="px-4 py-2.5 font-semibold max-[640px]:hidden">Status</th>
-              <th scope="col" className="py-2.5 pr-6 pl-4 text-right font-semibold max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0">
+      <Table className="max-[640px]:table-fixed">
+          <TableHeader>
+            <TableRow className="border-t border-line-soft hover:bg-transparent">
+              <TableHead scope="col" className="pr-4 pl-6 text-xs text-muted-foreground max-[640px]:pl-[18px]">User</TableHead>
+              <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">Role</TableHead>
+              <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">Status</TableHead>
+              <TableHead scope="col" className="pr-6 pl-4 text-right max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0">
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line-soft">
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {usersQuery.isLoading ? (
               Array.from({ length: 4 }).map((_, index) => (
-                <tr key={index} className="h-16">
-                  <td className="pr-4 pl-6 max-[640px]:pl-[18px]">
+                <TableRow key={index} className="h-16 hover:bg-transparent">
+                  <TableCell className="pr-4 pl-6 max-[640px]:pl-[18px]">
                     <div className="flex items-center gap-3">
                       <Skeleton className="size-[38px] shrink-0 rounded-full" />
                       <div className="min-w-0 space-y-1.5">
@@ -708,28 +705,28 @@ export function UserManagementCard() {
                         <Skeleton className="h-3 w-44 max-w-full" />
                       </div>
                     </div>
-                  </td>
-                  <td className="px-4 max-[640px]:hidden">
+                  </TableCell>
+                  <TableCell className="px-4 max-[640px]:hidden">
                     <Skeleton className="h-6 w-16 rounded-full" />
-                  </td>
-                  <td className="px-4 max-[640px]:hidden">
+                  </TableCell>
+                  <TableCell className="px-4 max-[640px]:hidden">
                     <Skeleton className="h-4 w-20" />
-                  </td>
-                  <td className="pr-6 pl-4 max-[640px]:pr-3 max-[640px]:pl-0" />
-                </tr>
+                  </TableCell>
+                  <TableCell className="pr-6 pl-4 max-[640px]:pr-3 max-[640px]:pl-0" />
+                </TableRow>
               ))
             ) : users.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="h-28 text-center text-sm text-muted-foreground">
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={4} className="h-28 text-center text-sm text-muted-foreground">
                   No users match these filters.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               users.map((user) => {
                 const isSelf = user.id === currentUserId;
                 return (
-                  <tr key={user.id} className="h-16 transition-colors hover:bg-muted">
-                    <td className="py-2.5 pr-4 pl-6 max-[640px]:pl-[18px]">
+                  <TableRow key={user.id} className="h-16">
+                    <TableCell className="py-2.5 pr-4 pl-6 whitespace-normal max-[640px]:pl-[18px]">
                       <div className="flex items-center gap-3 max-[640px]:items-start">
                         <span
                           className={cn(
@@ -743,11 +740,7 @@ export function UserManagementCard() {
                         <div className="min-w-0">
                           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                             <span className="truncate">{user.displayName ?? user.email}</span>
-                            {isSelf && (
-                              <span className="shrink-0 rounded-full bg-orange-soft px-1.5 py-px text-[11px] font-semibold text-orange-strong">
-                                You
-                              </span>
-                            )}
+                            {isSelf && <Badge variant="warning">You</Badge>}
                           </p>
                           <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
                           {/* Role and status, shown here when their columns are hidden. */}
@@ -757,14 +750,14 @@ export function UserManagementCard() {
                           </div>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 max-[640px]:hidden">
+                    </TableCell>
+                    <TableCell className="px-4 max-[640px]:hidden">
                       <RolePill role={user.role} />
-                    </td>
-                    <td className="px-4 max-[640px]:hidden">
+                    </TableCell>
+                    <TableCell className="px-4 max-[640px]:hidden">
                       <StatusLabel user={user} />
-                    </td>
-                    <td className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
+                    </TableCell>
+                    <TableCell className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
                       <UserRowActions
                         user={user}
                         isPending={isPendingFor(user.id)}
@@ -776,14 +769,13 @@ export function UserManagementCard() {
                           })
                         }
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+      </Table>
 
       <footer className="border-t border-line-soft px-6 py-3.5 text-[13px] text-muted-foreground max-[620px]:px-[18px]">
         {usersQuery.isLoading
