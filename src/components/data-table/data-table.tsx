@@ -8,8 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+import { DataTablePagination, PAGE_SIZE_OPTIONS, type DataTablePaging } from "./data-table-pagination";
 import { compareValues, type DataTableColumn, type DataTableSort, type SortDirection } from "./data-table-utils";
 
+export type { DataTablePaging } from "./data-table-pagination";
 export type { DataTableColumn, DataTableSort } from "./data-table-utils";
 
 export interface DataTableProps<T> {
@@ -32,6 +34,14 @@ export interface DataTableProps<T> {
   stickyHeader?: boolean;
   /** Sort applied on first render; the user can change it from the headers. */
   defaultSort?: DataTableSort;
+  /**
+   * Rows per page when the table pages in the browser. The footer only shows
+   * once there is more than one page's worth of rows at the smallest size.
+   */
+  pageSize?: number;
+  pageSizeOptions?: number[];
+  /** Paging done by the API: `rows` is then the current page only. */
+  paging?: DataTablePaging;
 }
 
 /** Numbers start high-to-low, text A-to-Z. */
@@ -55,8 +65,12 @@ export function DataTable<T>({
   containerClassName,
   stickyHeader,
   defaultSort,
+  pageSize: initialPageSize = PAGE_SIZE_OPTIONS[0],
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
+  paging,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null);
+  const [clientPage, setClientPage] = useState({ page: 1, pageSize: initialPageSize });
 
   const sortedRows = useMemo(() => {
     const column = sort && columns.find((c) => c.key === sort.key);
@@ -67,9 +81,28 @@ export function DataTable<T>({
     return [...rows].sort((a, b) => sign * compareValues(value(a), value(b)));
   }, [rows, columns, sort]);
 
+  const total = paging ? paging.total : sortedRows.length;
+  const pageSize = paging ? paging.pageSize : clientPage.pageSize;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  // A shorter list (new filter, fewer rows) must not leave the table on an empty page.
+  const page = Math.min(paging ? paging.page : clientPage.page, pageCount);
+  const visibleRows = paging ? sortedRows : sortedRows.slice((page - 1) * pageSize, page * pageSize);
+  const showFooter = !isLoading && total > 0 && (Boolean(paging) || total > Math.min(...pageSizeOptions));
+
+  function goToPage(next: number) {
+    if (paging) paging.onPageChange(next);
+    else setClientPage((current) => ({ ...current, page: next }));
+  }
+
+  function changePageSize(next: number) {
+    if (paging) paging.onPageSizeChange(next);
+    else setClientPage({ page: 1, pageSize: next });
+  }
+
   /** First click sorts, the second flips it, the third goes back to the original order. */
   function toggleSort(column: DataTableColumn<T>) {
     const first = firstDirection(column);
+    if (!paging) setClientPage((current) => ({ ...current, page: 1 }));
     setSort((current) => {
       if (current?.key !== column.key) return { key: column.key, direction: first };
       if (current.direction === first) return { key: column.key, direction: first === "asc" ? "desc" : "asc" };
@@ -80,70 +113,82 @@ export function DataTable<T>({
   const alignClass = (column: DataTableColumn<T>) => (column.align === "right" ? "text-right" : "text-left");
 
   return (
-    <Table aria-label={label} aria-busy={isLoading || undefined} containerClassName={containerClassName}>
-      <TableHeader className={cn(stickyHeader && "sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]")}>
-        <TableRow className="hover:bg-transparent">
-          {columns.map((column) => {
-            const active = sort?.key === column.key ? sort.direction : null;
-            const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ChevronsUpDown;
-            return (
-              <TableHead
-                key={column.key}
-                scope="col"
-                aria-sort={active ? (active === "asc" ? "ascending" : "descending") : undefined}
-                className={cn("text-xs text-muted-foreground", alignClass(column), column.headClassName)}
-              >
-                {column.value ? (
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => toggleSort(column)}
-                    className={cn(
-                      "-mx-1.5 px-1.5 text-xs font-medium hover:bg-transparent",
-                      column.align === "right" && "flex-row-reverse",
-                      active ? "text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {column.header}
-                    <Icon className={cn("size-3.5", !active && "opacity-40")} aria-hidden />
-                  </Button>
-                ) : (
-                  column.header
-                )}
-              </TableHead>
-            );
-          })}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {isLoading ? (
-          Array.from({ length: loadingRows }, (_, index) => (
-            <TableRow key={index} className="hover:bg-transparent">
-              {columns.map((column) => (
-                <TableCell key={column.key} className={alignClass(column)}>
-                  <Skeleton className={cn("h-4", column.align === "right" ? "ml-auto w-16" : "w-24")} />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))
-        ) : rows.length === 0 ? (
+    <div>
+      <Table aria-label={label} aria-busy={isLoading || undefined} containerClassName={containerClassName}>
+        <TableHeader className={cn(stickyHeader && "sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]")}>
           <TableRow className="hover:bg-transparent">
-            <TableCell colSpan={columns.length} className="h-24 text-center text-sm text-muted-foreground">
-              {empty}
-            </TableCell>
+            {columns.map((column) => {
+              const active = sort?.key === column.key ? sort.direction : null;
+              const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ChevronsUpDown;
+              return (
+                <TableHead
+                  key={column.key}
+                  scope="col"
+                  aria-sort={active ? (active === "asc" ? "ascending" : "descending") : undefined}
+                  className={cn("text-xs text-muted-foreground", alignClass(column), column.headClassName)}
+                >
+                  {column.value ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => toggleSort(column)}
+                      className={cn(
+                        "-mx-1.5 px-1.5 text-xs font-medium hover:bg-transparent",
+                        column.align === "right" && "flex-row-reverse",
+                        active ? "text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {column.header}
+                      <Icon className={cn("size-3.5", !active && "opacity-40")} aria-hidden />
+                    </Button>
+                  ) : (
+                    column.header
+                  )}
+                </TableHead>
+              );
+            })}
           </TableRow>
-        ) : (
-          sortedRows.map((row) => (
-            <TableRow key={rowKey(row)} className={rowClassName?.(row)}>
-              {columns.map((column) => (
-                <TableCell key={column.key} className={cn(alignClass(column), column.className)}>
-                  {column.cell(row)}
-                </TableCell>
-              ))}
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
+            Array.from({ length: loadingRows }, (_, index) => (
+              <TableRow key={index} className="hover:bg-transparent">
+                {columns.map((column) => (
+                  <TableCell key={column.key} className={alignClass(column)}>
+                    <Skeleton className={cn("h-4", column.align === "right" ? "ml-auto w-16" : "w-24")} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          ) : rows.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="h-24 text-center text-sm text-muted-foreground">
+                {empty}
+              </TableCell>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          ) : (
+            visibleRows.map((row) => (
+              <TableRow key={rowKey(row)} className={rowClassName?.(row)}>
+                {columns.map((column) => (
+                  <TableCell key={column.key} className={cn(alignClass(column), column.className)}>
+                    {column.cell(row)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+      {showFooter && (
+        <DataTablePagination
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          pageSizeOptions={pageSizeOptions}
+          onPageChange={goToPage}
+          onPageSizeChange={changePageSize}
+        />
+      )}
+    </div>
   );
 }
