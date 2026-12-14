@@ -5,6 +5,7 @@ import { Download, FileText, Search, X } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
 import { DebouncedInput } from "@/components/shared/debounced-input";
+import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,10 +23,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CHANNEL_LIST, CHANNELS } from "@/config/channels";
-import { STATUS_CONFIG, STATUS_LIST } from "@/config/status";
+import { STATUS_CONFIG, STATUS_LIST, type TransactionStatus } from "@/config/status";
 import { getTransactions } from "@/lib/api/endpoints";
 import { formatDateTimeUTC, type DateRange } from "@/lib/date";
-import { formatCurrencyFull, formatNumber } from "@/lib/format";
+import { formatCurrencyFull, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   LEDGER_DEFAULT_PAGE_SIZE,
@@ -34,6 +35,7 @@ import {
 import {
   useSearchParamsState,
   useTransactions,
+  useTransactionStatusCounts,
   type SearchParamChanges,
 } from "@/hooks";
 import type { Transaction } from "@/types/api";
@@ -50,11 +52,6 @@ const DIRECTION_LABEL: Record<Transaction["direction"], string> = {
 const CHANNEL_ITEMS: Record<string, string> = {
   all: "All channels",
   ...Object.fromEntries(CHANNEL_LIST.map((c) => [c.id, c.name])),
-};
-
-const STATUS_ITEMS: Record<string, string> = {
-  all: "All statuses",
-  ...Object.fromEntries(STATUS_LIST.map((s) => [s.id, s.label])),
 };
 
 const DIRECTION_ITEMS: Record<DirectionFilter, string> = {
@@ -230,6 +227,22 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
   const rows = transactionsQuery.data?.data ?? [];
   const total = transactionsQuery.data?.total ?? 0;
 
+  const statusCounts = useTransactionStatusCounts(baseParams);
+  const countTotal = STATUS_LIST.reduce((sum, s) => sum + (statusCounts.counts[s.id] ?? 0), 0);
+  const statusCards: FilterCardItem<TransactionStatus>[] = STATUS_LIST.map((s) => {
+    const count = statusCounts.counts[s.id];
+    return {
+      id: s.id,
+      label: s.label,
+      value: count === undefined ? "—" : formatNumber(count),
+      sub:
+        count === undefined || countTotal === 0
+          ? undefined
+          : `${formatPercent(count / countTotal, 1)} of matches`,
+      accentClassName: s.dotClassName,
+    };
+  });
+
   const hasFilters = Boolean(
     filters.status || filters.channel || filters.direction || filters.q || filters.min || filters.max,
   );
@@ -289,6 +302,15 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        <FilterCards
+          label="Filter by status"
+          items={statusCards}
+          active={filters.status ?? null}
+          onChange={(status) => setFilters({ status })}
+          isLoading={statusCounts.isLoading}
+          loadingCount={STATUS_LIST.length}
+        />
+
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -311,23 +333,6 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
             </SelectTrigger>
             <SelectContent>
               {Object.entries(CHANNEL_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
-            items={STATUS_ITEMS}
-            value={filters.status ?? "all"}
-            onValueChange={(value) => setFilters({ status: value === "all" ? null : value })}
-          >
-            <SelectTrigger className="w-36" aria-label="Status">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(STATUS_ITEMS).map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
