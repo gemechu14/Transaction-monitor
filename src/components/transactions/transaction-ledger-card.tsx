@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, Search } from "lucide-react";
 
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -367,14 +368,7 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
                       {formatCurrencyFull(t.amount, t.currency)}
                     </TableCell>
                     <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                          STATUS_CONFIG[t.status].badgeClassName,
-                        )}
-                      >
-                        {STATUS_CONFIG[t.status].label}
-                      </span>
+                      <StatusBadge status={t.status} />
                     </TableCell>
                     <TableCell className="text-muted-foreground">{t.counterparty}</TableCell>
                     <TableCell className="text-right text-muted-foreground">
