@@ -3,8 +3,12 @@
 import { ArrowLeftRight, Rows3 } from "lucide-react";
 
 import { PeriodPicker } from "@/components/overview/period-picker";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COMPARISON_TYPE_LABELS, EARLIEST_DAY, type ComparisonType, type Interval, type SideKey } from "@/lib/comparison";
 import type { DateRange } from "@/lib/date";
 import type { OverviewPeriod } from "@/lib/overview";
@@ -62,26 +66,25 @@ export function ComparisonTypeToggle({
   onTypeChange: (type: ComparisonType) => void;
 }) {
   return (
-    <div className="inline-flex shrink-0 rounded-[10px] bg-muted p-1" role="group" aria-label="Comparison type">
-      {TYPE_OPTIONS.map((option) => {
-        const active = type === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onTypeChange(option.value)}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary",
-              active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <option.icon className="size-4" />
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      aria-label="Comparison type"
+      value={[type]}
+      // One type is always selected, so clicking the active one does nothing.
+      onValueChange={(next) => next[0] && onTypeChange(next[0] as ComparisonType)}
+      spacing={0}
+      className="shrink-0 gap-0 rounded-[10px] bg-muted p-1"
+    >
+      {TYPE_OPTIONS.map((option) => (
+        <ToggleGroupItem
+          key={option.value}
+          value={option.value}
+          className="h-9 gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold text-muted-foreground group-data-[spacing=0]/toggle-group:rounded-lg group-data-[spacing=0]/toggle-group:px-3.5 hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
+        >
+          <option.icon className="size-4" />
+          {option.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 }
 
@@ -92,6 +95,10 @@ export function ComparisonFilterBar({ children }: { children: React.ReactNode })
     </section>
   );
 }
+
+/** A borderless date input; the wrapper around it draws the border and focus. */
+const DATE_INPUT =
+  "h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 text-sm font-semibold tabular-nums focus-visible:ring-0 focus-visible:text-sm dark:bg-transparent";
 
 /** Earliest day the date fields accept; this also rejects half-typed years. */
 const MIN_DAY = EARLIEST_DAY;
@@ -120,7 +127,7 @@ export function SideDateField({
       <span className="flex h-10 min-w-40 items-center gap-2 rounded-[10px] border border-border bg-card pr-2.5 pl-3 hover:border-foreground-2 focus-within:border-primary max-[760px]:w-full">
         {/* Side colour dot hidden for the date fields.
         <span className={cn("size-2 shrink-0 rounded-full", sideDotClass(side, leader))} aria-hidden /> */}
-        <input
+        <Input
           id={id}
           type="date"
           value={value}
@@ -132,7 +139,7 @@ export function SideDateField({
             const next = event.target.value;
             if (next && next >= MIN_DAY) onChange(next > max ? max : next);
           }}
-          className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground tabular-nums outline-none"
+          className={DATE_INPUT}
         />
       </span>
     </Field>
@@ -150,9 +157,9 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5 max-[760px]:w-full">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
         {label}
-      </label>
+      </Label>
       {children}
     </div>
   );
@@ -223,15 +230,16 @@ export function SideSelect({
 
 export function SwapButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="icon"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-border text-foreground-2 transition-colors hover:border-primary hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary max-[760px]:w-full"
+      className="size-10 rounded-[10px] bg-transparent text-foreground-2 hover:border-primary hover:bg-transparent hover:text-primary-strong max-[760px]:w-full"
     >
       <ArrowLeftRight className="size-4" />
-    </button>
+    </Button>
   );
 }
 
@@ -257,13 +265,12 @@ export function SideRangeField({
   onChange: (range: DateRange) => void;
 }) {
   const id = `side-range-${side}`;
-  const inputClass = "min-w-0 flex-1 bg-transparent text-sm font-semibold text-foreground tabular-nums outline-none";
   // Same guards as `SideDateField`; the start can't pass the end, nor the end precede the start.
   const accept = (next: string) => next && next >= MIN_DAY;
   return (
     <Field label={label} htmlFor={id}>
       <span className="flex h-10 items-center gap-2 rounded-[10px] border border-border bg-card pr-2.5 pl-3 hover:border-foreground-2 focus-within:border-primary max-[760px]:w-full">
-        <input
+        <Input
           id={id}
           type="date"
           aria-label={`${label} start`}
@@ -274,12 +281,12 @@ export function SideRangeField({
             const next = event.target.value;
             if (accept(next)) onChange({ from: next > value.to ? value.to : next, to: value.to });
           }}
-          className={inputClass}
+          className={DATE_INPUT}
         />
         <span className="text-muted-foreground" aria-hidden>
           –
         </span>
-        <input
+        <Input
           type="date"
           aria-label={`${label} end`}
           value={value.to}
@@ -289,7 +296,7 @@ export function SideRangeField({
             const next = event.target.value;
             if (accept(next)) onChange({ from: value.from, to: next > max ? max : next < value.from ? value.from : next });
           }}
-          className={inputClass}
+          className={DATE_INPUT}
         />
       </span>
     </Field>
