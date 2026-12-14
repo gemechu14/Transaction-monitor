@@ -22,6 +22,8 @@ const ledgerFiltersSchema = z.object({
   q: z.string().max(100).optional().catch(undefined),
   min: z.string().regex(AMOUNT_PATTERN).transform(Number).optional().catch(undefined),
   max: z.string().regex(AMOUNT_PATTERN).transform(Number).optional().catch(undefined),
+  /** Which ledger view is shown. */
+  tab: z.enum(["all", "failures"]).catch("all"),
   /** The transaction open in the detail panel. */
   tx: z.string().max(40).optional().catch(undefined),
   page: z.coerce.number().int().min(1).catch(1),
@@ -43,6 +45,7 @@ export function parseLedgerFilters(params: URLSearchParams): LedgerFilters {
     q: params.get("q") ?? undefined,
     min: params.get("min") ?? undefined,
     max: params.get("max") ?? undefined,
+    tab: params.get("tab") ?? undefined,
     tx: params.get("tx") ?? undefined,
     page: params.get("page") ?? undefined,
     size: params.get("size") ?? undefined,
