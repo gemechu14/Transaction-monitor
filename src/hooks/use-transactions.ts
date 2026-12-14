@@ -39,3 +39,20 @@ export function useTransactionStatusCounts(params: TransactionListParams = {}) {
     }),
   });
 }
+
+/**
+ * One transaction by ID within a date range. There is no single-transaction
+ * endpoint yet, so this searches the list endpoint and keeps the exact match.
+ * Resolves to `null` when nothing matches.
+ */
+export function useTransaction(id: string | undefined, range: { from?: string; to?: string }) {
+  const params = { ...range, search: id, page: 1, pageSize: 5 };
+  return useQuery({
+    queryKey: queryKeys.transaction(id, { from: range.from, to: range.to }),
+    queryFn: async () => {
+      const result = await getTransactions(params);
+      return result.data.find((t) => t.id === id) ?? null;
+    },
+    enabled: Boolean(id),
+  });
+}
