@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CompactNumber } from "@/components/ui/compact-number";
 import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ByPlatformTableCard, type PlatformRow } from "@/components/reports/by-platform-table-card";
@@ -30,7 +29,7 @@ import { SpikeAlertBanner } from "@/components/reports/spike-alert-banner";
 import { CHANNEL_LIST, CHANNELS, type ChannelId } from "@/config/channels";
 import { eachDay, formatDateRangeLabel, getLastNDays, shiftRangeBack, type DateRange } from "@/lib/date";
 import {
-  formatCompact,
+  formatAmountValue,
   formatNumber,
   formatCurrency,
   formatPercent,
@@ -307,7 +306,7 @@ export default function ReportsPage() {
             eyebrow="Monthly pulse · Executive brief"
             title={formatDateRangeLabel(range)}
             subtitle={`${channelLabel} · Compared with the immediately preceding period`}
-            bigValue={totalValueKpi ? <CompactNumber amount value={totalValueKpi.value} /> : undefined}
+            bigValue={totalValueKpi ? formatAmountValue(totalValueKpi.value) : undefined}
             bigValueHelper="ETB moved in the selected period"
             changeLabel={
               totalValueKpi?.change !== undefined
@@ -321,7 +320,7 @@ export default function ReportsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <ReportStatTile
               label="Transactions"
-              value={totalVolumeKpi ? <CompactNumber value={totalVolumeKpi.value} /> : undefined}
+              value={totalVolumeKpi ? formatNumber(totalVolumeKpi.value) : undefined}
               helperText={
                 totalVolumeKpi?.change !== undefined
                   ? formatSignedPercent(totalVolumeKpi.change)
@@ -333,7 +332,7 @@ export default function ReportsPage() {
             <ReportStatTile
               label="Success rate"
               value={successRateKpi ? formatPercent(successRateKpi.value, 2) : undefined}
-              helperText={`${formatCompact(successCount)} successful`}
+              helperText={`${formatNumber(successCount)} successful`}
               isLoading={isLoading}
             />
             <ReportStatTile
@@ -361,7 +360,7 @@ export default function ReportsPage() {
             eyebrow="Monthly impact · Business review"
             title={formatDateRangeLabel(range)}
             subtitle={`${channelLabel} · Business value, reach and reliability`}
-            bigValue={totalValueKpi ? <CompactNumber amount value={totalValueKpi.value} /> : undefined}
+            bigValue={totalValueKpi ? formatAmountValue(totalValueKpi.value) : undefined}
             bigValueHelper="ETB processed across the platform"
             changeLabel={
               totalValueKpi?.change !== undefined
@@ -375,7 +374,7 @@ export default function ReportsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <ReportStatTile
               label="Transactions"
-              value={totalVolumeKpi ? <CompactNumber value={totalVolumeKpi.value} /> : undefined}
+              value={totalVolumeKpi ? formatNumber(totalVolumeKpi.value) : undefined}
               helperText={
                 totalVolumeKpi?.change !== undefined
                   ? formatSignedPercent(totalVolumeKpi.change)
@@ -386,19 +385,19 @@ export default function ReportsPage() {
             />
             <ReportStatTile
               label="Incoming amount (ETB)"
-              value={<CompactNumber amount value={incomingValueTotal} />}
-              helperText={`${formatCompact(incomingCountTotal)} transactions`}
+              value={formatAmountValue(incomingValueTotal)}
+              helperText={`${formatNumber(incomingCountTotal)} transactions`}
               isLoading={isLoading}
             />
             <ReportStatTile
               label="Outgoing amount (ETB)"
-              value={<CompactNumber amount value={outgoingValueTotal} />}
-              helperText={`${formatCompact(outgoingCountTotal)} transactions`}
+              value={formatAmountValue(outgoingValueTotal)}
+              helperText={`${formatNumber(outgoingCountTotal)} transactions`}
               isLoading={isLoading}
             />
             <ReportStatTile
               label="Net settlement (ETB)"
-              value={<CompactNumber amount value={Math.abs(netSettlement)} />}
+              value={formatAmountValue(Math.abs(netSettlement))}
               helperText={netSettlement >= 0 ? "Net inflow" : "Net outflow"}
               isLoading={isLoading}
             />
