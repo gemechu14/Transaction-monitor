@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -7,15 +9,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { CHANNELS, type ChannelId } from "@/config/channels";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,6 +22,60 @@ export interface MovementRow {
   movementPts: number;
   status: "investigate" | "normal";
 }
+
+const channelName = (row: MovementRow) => CHANNELS[row.channel]?.name ?? row.channel;
+
+const COLUMNS: DataTableColumn<MovementRow>[] = [
+  {
+    key: "channel",
+    header: "Channel",
+    value: channelName,
+    cell: channelName,
+    className: "font-medium text-foreground",
+  },
+  {
+    key: "baseline",
+    header: "Baseline",
+    align: "right",
+    value: (row) => row.baseline,
+    cell: (row) => formatPercent(row.baseline, 2),
+    className: "text-muted-foreground",
+  },
+  {
+    key: "observed",
+    header: "Observed",
+    align: "right",
+    value: (row) => row.observed,
+    cell: (row) => formatPercent(row.observed, 2),
+    className: "text-foreground",
+  },
+  {
+    key: "movement",
+    header: "Movement",
+    align: "right",
+    value: (row) => row.movementPts,
+    cell: (row) => (
+      <span className={cn("font-medium", row.movementPts >= 0 ? "text-status-failed" : "text-status-success")}>
+        {row.movementPts >= 0 ? "+" : ""}
+        {row.movementPts.toFixed(2)} pts
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    // "Investigate" sorts before "Normal".
+    value: (row) => (row.status === "investigate" ? 0 : 1),
+    cell: (row) =>
+      row.status === "investigate" ? (
+        <Badge variant="destructive">Investigate</Badge>
+      ) : (
+        <Badge variant="outline" className="text-muted-foreground">
+          Normal
+        </Badge>
+      ),
+  },
+];
 
 export function ChannelMovementsTableCard({
   rows,
@@ -44,60 +91,15 @@ export function ChannelMovementsTableCard({
         <CardDescription>Current failure rate compared with baseline</CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <Skeleton className="h-56 w-full" />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Channel</TableHead>
-                <TableHead className="text-right">Baseline</TableHead>
-                <TableHead className="text-right">Observed</TableHead>
-                <TableHead className="text-right">Movement</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const config = CHANNELS[row.channel];
-                return (
-                  <TableRow key={row.channel}>
-                    <TableCell className="font-medium text-foreground">
-                      {config?.name ?? row.channel}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {formatPercent(row.baseline, 2)}
-                    </TableCell>
-                    <TableCell className="text-right text-foreground">
-                      {formatPercent(row.observed, 2)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-right font-medium",
-                        row.movementPts >= 0 ? "text-status-failed" : "text-status-success",
-                      )}
-                    >
-                      {row.movementPts >= 0 ? "+" : ""}
-                      {row.movementPts.toFixed(2)} pts
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
-                          row.status === "investigate"
-                            ? "bg-status-failed/10 text-status-failed"
-                            : "border border-border text-muted-foreground",
-                        )}
-                      >
-                        {row.status === "investigate" ? "Investigate" : "Normal"}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          label="Observed channel movements"
+          columns={COLUMNS}
+          rows={rows}
+          rowKey={(row) => row.channel}
+          isLoading={isLoading}
+          loadingRows={5}
+          empty="No channel movements for this period"
+        />
       </CardContent>
     </Card>
   );

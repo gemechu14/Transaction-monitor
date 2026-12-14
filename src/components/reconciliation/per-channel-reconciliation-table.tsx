@@ -1,5 +1,7 @@
 "use client";
 
+import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -7,29 +9,79 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { CHANNELS } from "@/config/channels";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { formatCurrency, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { ReconciliationSummary } from "@/types/api";
 
-const STATE_STYLES: Record<ReconciliationSummary["state"], string> = {
-  reconciled: "bg-status-success/10 text-status-success",
-  review: "bg-status-pending/10 text-status-pending",
-};
+const channelName = (row: ReconciliationSummary) => CHANNELS[row.channel]?.name ?? row.channel;
 
-const STATE_LABELS: Record<ReconciliationSummary["state"], string> = {
-  reconciled: "Reconciled",
-  review: "Review",
-};
+const COLUMNS: DataTableColumn<ReconciliationSummary>[] = [
+  {
+    key: "channel",
+    header: "Channel",
+    fixed: true,
+    value: channelName,
+    cell: channelName,
+    className: "font-medium text-foreground",
+  },
+  {
+    key: "inflow",
+    header: "Inflow",
+    align: "right",
+    value: (row) => row.inflow,
+    cell: (row) => formatCurrency(row.inflow),
+    className: "text-primary",
+  },
+  {
+    key: "outflow",
+    header: "Outflow",
+    align: "right",
+    value: (row) => row.outflow,
+    cell: (row) => formatCurrency(row.outflow),
+  },
+  {
+    key: "net",
+    header: "Net position",
+    align: "right",
+    value: (row) => row.netPosition,
+    cell: (row) => (
+      <span className={cn("font-medium", row.netPosition < 0 ? "text-status-failed" : "text-foreground")}>
+        {row.netPosition < 0 ? "-" : ""}
+        {formatCurrency(Math.abs(row.netPosition))}
+      </span>
+    ),
+  },
+  {
+    key: "pending",
+    header: "Pending",
+    align: "right",
+    value: (row) => row.pendingCount,
+    cell: (row) => formatNumber(row.pendingCount),
+  },
+  {
+    key: "reversed",
+    header: "Reversed",
+    align: "right",
+    value: (row) => row.reversedCount,
+    cell: (row) => formatNumber(row.reversedCount),
+  },
+  {
+    key: "match",
+    header: "Match rate",
+    align: "right",
+    value: (row) => row.matchRate,
+    cell: (row) => formatPercent(row.matchRate, 2),
+  },
+  {
+    key: "state",
+    header: "State",
+    // "Review" sorts before "Reconciled".
+    value: (row) => (row.state === "review" ? 0 : 1),
+    cell: (row) =>
+      row.state === "review" ? <Badge variant="warning">Review</Badge> : <Badge variant="success">Reconciled</Badge>,
+  },
+];
 
 export function PerChannelReconciliationTable({
   data,
@@ -47,68 +99,16 @@ export function PerChannelReconciliationTable({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <Skeleton className="h-80 w-full" />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Channel</TableHead>
-                <TableHead className="text-right">Inflow</TableHead>
-                <TableHead className="text-right">Outflow</TableHead>
-                <TableHead className="text-right">Net position</TableHead>
-                <TableHead className="text-right">Pending</TableHead>
-                <TableHead className="text-right">Reversed</TableHead>
-                <TableHead className="text-right">Match rate</TableHead>
-                <TableHead>State</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((row) => {
-                const config = CHANNELS[row.channel];
-                return (
-                  <TableRow key={row.channel}>
-                    <TableCell className="font-medium text-foreground">
-                      {config?.name ?? row.channel}
-                    </TableCell>
-                    <TableCell className="text-right text-primary">
-                      {formatCurrency(row.inflow)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(row.outflow)}
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        "text-right font-medium",
-                        row.netPosition < 0 ? "text-status-failed" : "text-foreground",
-                      )}
-                    >
-                      {row.netPosition < 0 ? "-" : ""}
-                      {formatCurrency(Math.abs(row.netPosition))}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {row.pendingCount.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {row.reversedCount.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right">{formatPercent(row.matchRate, 2)}</TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
-                          STATE_STYLES[row.state],
-                        )}
-                      >
-                        {STATE_LABELS[row.state]}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
+        <DataTable
+          label="Per-channel reconciliation"
+          columns={COLUMNS}
+          rows={data}
+          rowKey={(row) => row.channel}
+          isLoading={isLoading}
+          loadingRows={8}
+          columnMenu
+          empty="No reconciliation figures for this period"
+        />
       </CardContent>
     </Card>
   );
