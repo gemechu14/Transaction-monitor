@@ -14,7 +14,7 @@ export function ExecutiveBriefCard({
   eyebrow: string;
   title: string;
   subtitle: string;
-  bigValue?: string;
+  bigValue?: React.ReactNode;
   bigValueHelper: string;
   changeLabel?: string;
   changePositive?: boolean;
@@ -32,7 +32,7 @@ export function ExecutiveBriefCard({
           <Skeleton className="h-9 w-48" />
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-3xl font-bold text-foreground">{bigValue}</p>
+            <p className="text-3xl font-bold text-foreground tabular-nums">{bigValue}</p>
             <span className="text-sm text-muted-foreground">{bigValueHelper}</span>
             {changeLabel && (
               <span
