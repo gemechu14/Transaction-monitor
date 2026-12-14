@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { CalendarDays, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   MAX_CUSTOM_DAYS,
@@ -72,14 +75,14 @@ export function PeriodPicker({
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
-          <button
-            type="button"
+          <Button
+            variant="outline"
             aria-expanded={open}
             aria-label={`Period: ${formatFullRangeLabel(value.range)}`}
             className={cn(
-              "inline-flex items-center gap-1 rounded-[10px] border bg-card px-2.5 text-[13px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary",
+              "gap-1 rounded-[10px] bg-card px-2.5 text-[13px] font-normal",
               size === "sm" ? "h-10" : "h-11",
-              open ? "border-primary" : "border-border",
+              open && "border-primary",
             )}
           />
         }
@@ -106,33 +109,33 @@ export function PeriodPicker({
                 const active = value.preset === preset.id;
                 return (
                   <li key={preset.id}>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       aria-pressed={active}
                       onClick={() => {
                         onChange({ preset: preset.id, range: preset.range });
                         setOpen(false);
                       }}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] text-foreground-2 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
+                        "w-full justify-between rounded-md px-2.5 text-left text-[13px] font-normal text-foreground-2",
                         active && "bg-primary-soft font-semibold text-primary-strong hover:bg-primary-soft hover:text-primary-strong",
                       )}
                     >
                       {preset.label}
-                      {active && <Check className="size-3.5 shrink-0" />}
-                    </button>
+                      {active && <Check className="size-3.5" />}
+                    </Button>
                   </li>
                 );
               })}
             </ul>
             {/* Set apart from the presets so it reads as its own action. */}
             <div className="mt-1.5 border-t border-line-soft px-1 pt-2 pb-1">
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 aria-expanded={false}
                 onClick={() => setCustomOpen(true)}
                 className={cn(
-                  "group flex w-full items-center gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                  "group h-auto w-full justify-start gap-2.5 px-2.5 py-2 text-left font-normal whitespace-normal",
                   value.preset === null
                     ? "border-primary bg-primary-soft"
                     : "border-primary/40 border-dashed hover:border-primary hover:bg-primary-soft",
@@ -147,41 +150,46 @@ export function PeriodPicker({
                     {value.preset === null ? formatFullRangeLabel(value.range) : "Pick start and end dates"}
                   </span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-primary-strong transition-transform group-hover:translate-x-0.5" />
-              </button>
+                <ChevronRight className="size-4 text-primary-strong transition-transform group-hover:translate-x-0.5" />
+              </Button>
             </div>
           </div>
         )}
 
         {customOpen && (
           <div className="p-3">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setCustomOpen(false)}
-              className="-mx-1 mb-2 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+              className="-mx-1 mb-2 px-1 text-[13px] font-semibold"
             >
               <ChevronLeft className="size-4 text-muted-foreground" />
               Custom range
-            </button>
+            </Button>
 
             <div className="space-y-2">
               {[
-                { label: "Start date", value: draftFrom, onChange: setDraftFrom, min: minDate, max: draftTo ?? today },
-                { label: "End date", value: draftTo, onChange: setDraftTo, min: draftFrom ?? minDate, max: today },
+                { id: "period-from", label: "Start date", value: draftFrom, onChange: setDraftFrom, min: minDate, max: draftTo ?? today },
+                { id: "period-to", label: "End date", value: draftTo, onChange: setDraftTo, min: draftFrom ?? minDate, max: today },
               ].map((field) => (
-                <label key={field.label} className="block">
-                  <span className="mb-1 block text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                <div key={field.id}>
+                  <Label
+                    htmlFor={field.id}
+                    className="mb-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase"
+                  >
                     {field.label}
-                  </span>
-                  <input
+                  </Label>
+                  <Input
+                    id={field.id}
                     type="date"
                     value={field.value ?? ""}
                     min={field.min}
                     max={field.max}
                     onChange={(e) => field.onChange(e.target.value || null)}
-                    className="h-9 w-full rounded-lg border border-border bg-card px-2.5 text-xs font-medium text-foreground tabular-nums focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+                    className="h-9 bg-card text-xs font-medium tabular-nums focus-visible:text-xs md:text-xs"
                   />
-                </label>
+                </div>
               ))}
             </div>
             <p
@@ -205,23 +213,13 @@ export function PeriodPicker({
 
             <div className="mt-2 border-t border-line-soft pt-2.5">
               <div className="flex items-center justify-end gap-1.5">
-                <button
-                  type="button"
-                  onClick={reset}
-                  disabled={!draftFrom && !draftTo}
-                  className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-foreground-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-40"
-                >
+                <Button variant="ghost" onClick={reset} disabled={!draftFrom && !draftTo} className="text-xs text-foreground-2">
                   <RotateCcw className="size-3" />
                   Reset
-                </button>
-                <button
-                  type="button"
-                  onClick={apply}
-                  disabled={!canApply}
-                  className="h-8 rounded-md bg-primary px-4 text-xs font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40"
-                >
+                </Button>
+                <Button onClick={apply} disabled={!canApply} className="px-4 text-xs">
                   Apply
-                </button>
+                </Button>
               </div>
             </div>
           </div>
