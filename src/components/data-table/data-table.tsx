@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+import { DataTableColumnMenu } from "./data-table-column-menu";
 import { DataTablePagination, PAGE_SIZE_OPTIONS, type DataTablePaging } from "./data-table-pagination";
 import { compareValues, type DataTableColumn, type DataTableSort, type SortDirection } from "./data-table-utils";
 
@@ -42,6 +43,10 @@ export interface DataTableProps<T> {
   pageSizeOptions?: number[];
   /** Paging done by the API: `rows` is then the current page only. */
   paging?: DataTablePaging;
+  /** Adds a "Columns" menu for showing and hiding columns. */
+  columnMenu?: boolean;
+  /** Filters or buttons shown above the table, left of the column menu. */
+  toolbar?: ReactNode;
 }
 
 /** Numbers start high-to-low, text A-to-Z. */
@@ -68,7 +73,23 @@ export function DataTable<T>({
   pageSize: initialPageSize = PAGE_SIZE_OPTIONS[0],
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   paging,
+  columnMenu,
+  toolbar,
 }: DataTableProps<T>) {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(
+    () => new Set(columns.filter((c) => c.hidden).map((c) => c.key)),
+  );
+  const shownColumns = columns.filter((c) => !hidden.has(c.key));
+
+  function toggleColumn(key: string, visible: boolean) {
+    setHidden((current) => {
+      const next = new Set(current);
+      if (visible) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
   const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null);
   const [clientPage, setClientPage] = useState({ page: 1, pageSize: initialPageSize });
 
@@ -114,10 +135,24 @@ export function DataTable<T>({
 
   return (
     <div>
+      {(toolbar || columnMenu) && (
+        <div className="flex flex-wrap items-center gap-2 pb-3">
+          {toolbar}
+          {columnMenu && (
+            <div className="ml-auto">
+              <DataTableColumnMenu
+                columns={columns.filter((c) => !c.fixed)}
+                hidden={hidden}
+                onToggle={toggleColumn}
+              />
+            </div>
+          )}
+        </div>
+      )}
       <Table aria-label={label} aria-busy={isLoading || undefined} containerClassName={containerClassName}>
         <TableHeader className={cn(stickyHeader && "sticky top-0 z-10 bg-card shadow-[inset_0_-1px_0_var(--border)]")}>
           <TableRow className="hover:bg-transparent">
-            {columns.map((column) => {
+            {shownColumns.map((column) => {
               const active = sort?.key === column.key ? sort.direction : null;
               const Icon = active === "asc" ? ArrowUp : active === "desc" ? ArrowDown : ChevronsUpDown;
               return (
@@ -153,7 +188,7 @@ export function DataTable<T>({
           {isLoading ? (
             Array.from({ length: loadingRows }, (_, index) => (
               <TableRow key={index} className="hover:bg-transparent">
-                {columns.map((column) => (
+                {shownColumns.map((column) => (
                   <TableCell key={column.key} className={alignClass(column)}>
                     <Skeleton className={cn("h-4", column.align === "right" ? "ml-auto w-16" : "w-24")} />
                   </TableCell>
@@ -162,14 +197,14 @@ export function DataTable<T>({
             ))
           ) : rows.length === 0 ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="h-24 text-center text-sm text-muted-foreground">
+              <TableCell colSpan={shownColumns.length} className="h-24 text-center text-sm text-muted-foreground">
                 {empty}
               </TableCell>
             </TableRow>
           ) : (
             visibleRows.map((row) => (
               <TableRow key={rowKey(row)} className={rowClassName?.(row)}>
-                {columns.map((column) => (
+                {shownColumns.map((column) => (
                   <TableCell key={column.key} className={cn(alignClass(column), column.className)}>
                     {column.cell(row)}
                   </TableCell>

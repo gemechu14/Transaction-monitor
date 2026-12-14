@@ -13,7 +13,7 @@ export interface DataTableSort {
 export interface DataTableColumn<T> {
   /** Unique id; also the sort key. */
   key: string;
-  /** Header text. */
+  /** Header text; also the label in the column menu. */
   header: string;
   cell: (row: T) => ReactNode;
   /** The column's raw value. Setting it makes the column sortable. */
@@ -24,6 +24,10 @@ export interface DataTableColumn<T> {
   className?: string;
   /** Extra classes for this column's header. */
   headClassName?: string;
+  /** Starts hidden; the user can turn it on from the column menu. */
+  hidden?: boolean;
+  /** Always shown; left out of the column menu. */
+  fixed?: boolean;
 }
 
 /**
