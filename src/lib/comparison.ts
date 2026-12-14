@@ -163,6 +163,11 @@ export function formatAvgPayment(value: number): string {
   return formatCurrency(value);
 }
 
+/** "191,234": a whole number (daily counts are fractional after normalising). */
+export function formatTransactions(value: number): string {
+  return formatNumber(value);
+}
+
 export function avgPayment(side: Pick<SideFigures, "amount" | "transactions">): number | null {
   return side.amount !== null && side.transactions ? side.amount / side.transactions : null;
 }

@@ -6,15 +6,16 @@ import {
   type SideLeader,
   type SideTone,
 } from "@/components/comparison/comparison-filter-bar";
-import { CompactNumber } from "@/components/ui/compact-number";
 import { ShimmerLine } from "@/components/ui/shimmer-line";
 import {
   avgPayment,
+  formatTransactions,
   gapBetween,
   type Gap,
   type SideFigures,
   type SideKey,
 } from "@/lib/comparison";
+import { formatAmountValue } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Keyed by tone, not side: the larger amount is always blue (see `sideTone`).
@@ -45,8 +46,8 @@ export function HeadToHeadCard({
       <div className="grid gap-4 min-[901px]:grid-cols-[1fr_minmax(170px,0.55fr)_1fr]" aria-busy={isLoading || undefined}>
         <SidePanel side="a" tone={sideTone("a", amountGap.leader)} figures={a} leads={amountGap.leader === "a"} loading={isLoading} />
         <div className="flex flex-col justify-center gap-5 rounded-[14px] px-2 py-1 max-[900px]:flex-row max-[900px]:justify-around max-[900px]:py-0">
-          <GapRow label="Amount gap (ETB)" gap={amountGap} leader={amountGap.leader} amount loading={isLoading} />
-          <GapRow label="Transactions gap" gap={transactionGap} leader={amountGap.leader} loading={isLoading} />
+          <GapRow label="Amount gap (ETB)" gap={amountGap} leader={amountGap.leader} format={formatAmountValue} loading={isLoading} />
+          <GapRow label="Transactions gap" gap={transactionGap} leader={amountGap.leader} format={formatTransactions} loading={isLoading} />
         </div>
         <SidePanel side="b" tone={sideTone("b", amountGap.leader)} figures={b} leads={amountGap.leader === "b"} loading={isLoading} />
       </div>
@@ -55,7 +56,7 @@ export function HeadToHeadCard({
 }
 
 const NAME_CLASS = "flex items-center gap-2 text-[17px] font-bold text-foreground";
-// Values are shortened ("13.9B"), but the size still follows the card width (up to 26px) so they always fit.
+// Full numbers are long ("13,855,022,832.27"), so the size follows the card width (up to 26px) and always fits.
 const AMOUNT_CLASS =
   "text-[length:min(26px,6.5cqi)] leading-tight font-bold whitespace-nowrap text-foreground tabular-nums";
 const STAT_CLASS = "text-lg font-semibold text-foreground tabular-nums";
@@ -127,20 +128,20 @@ function SidePanel({
 
       <p className="mt-4 text-xs text-muted-foreground">Amount (ETB)</p>
       <p className={AMOUNT_CLASS}>
-        {figures.amount === null ? "No data" : <CompactNumber amount value={figures.amount} />}
+        {figures.amount === null ? "No data" : formatAmountValue(figures.amount)}
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-4 border-t border-line-soft pt-4">
         <div>
           <p className="text-xs text-muted-foreground">Transactions</p>
           <p className={STAT_CLASS}>
-            {figures.transactions === null ? "—" : <CompactNumber value={figures.transactions} />}
+            {figures.transactions === null ? "—" : formatTransactions(figures.transactions)}
           </p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Avg payment (ETB)</p>
           <p className={STAT_CLASS}>
-            {avg === null ? "—" : <CompactNumber amount value={avg} />}
+            {avg === null ? "—" : formatAmountValue(avg)}
           </p>
         </div>
       </div>
@@ -152,15 +153,14 @@ function GapRow({
   label,
   gap,
   leader,
-  amount = false,
+  format,
   loading,
 }: {
   label: string;
   gap: Gap;
   /** Who leads on amount; the gap takes that side's colour so it matches the panels. */
   leader: SideLeader;
-  /** The gap is money, so the full figure on hover keeps two decimals. */
-  amount?: boolean;
+  format: (value: number) => string;
   loading?: boolean;
 }) {
   const ahead = gap.leader === "a" || gap.leader === "b" ? gap.leader : null;
@@ -183,7 +183,7 @@ function GapRow({
         )}
       >
         {ahead === "a" && <span aria-hidden>◀ </span>}
-        {gap.leader === null ? "—" : gap.leader === "even" ? "Even" : <CompactNumber amount={amount} value={gap.difference} />}
+        {gap.leader === null ? "—" : gap.leader === "even" ? "Even" : format(gap.difference)}
         {ahead === "b" && <span aria-hidden> ▶</span>}
         {ahead && <span className="sr-only">, side {ahead.toUpperCase()} ahead</span>}
       </p>
