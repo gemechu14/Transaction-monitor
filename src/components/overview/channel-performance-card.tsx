@@ -12,6 +12,7 @@ import { ArrowLeftRight, Banknote, Receipt, type LucideIcon } from "lucide-react
 //   SelectTrigger,
 //   SelectValue,
 // } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   WSO2_CHANNEL_SOURCES,
@@ -310,13 +311,13 @@ export function ChannelPerformanceCard({
               return (
                 <li key={row.source} className={cn(SHOW_DIVIDERS && "border-b border-line-soft last:border-b-0")}>
                   {/* Clicking a row picks that source for the whole page; clicking it again goes back to all. */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     onClick={() => onSelect(isSelected ? "all" : row.source)}
                     aria-pressed={isSelected}
                     className={cn(
                       ROW_CLASS,
-                      "-mx-2 w-[calc(100%+1rem)] cursor-pointer rounded-[10px] px-2 text-left transition-colors hover:bg-(--rank-accent-soft)/60 focus-visible:outline-2 focus-visible:outline-primary",
+                      "-mx-2 h-auto w-[calc(100%+1rem)] justify-start rounded-[10px] px-2 text-left font-normal hover:bg-(--rank-accent-soft)/60",
                       isSelected && "bg-(--rank-accent-soft) hover:bg-(--rank-accent-soft)",
                     )}
                   >
@@ -376,7 +377,7 @@ export function ChannelPerformanceCard({
                         </span>
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 </li>
               );
             })}

@@ -1,14 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, CalendarDays, ChartColumn, ChevronsUpDown, Table } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, ChartColumn, ChevronsUpDown, Table as TableIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { SectionCard } from "@/components/overview/section-card";
 import { ExportMenu } from "@/components/reports/export-menu";
 import { buildDayByDayReport } from "@/components/reports/report-builders";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ChannelId } from "@/config/channels";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
@@ -126,7 +128,7 @@ export function DayByDayCard({
           <Select items={VIEW_ITEMS} value={view} onValueChange={(value) => setView(value as View)}>
             <SelectTrigger aria-label="Table or chart" className={cn(TRIGGER_CLASS, "w-28 max-[620px]:w-auto max-[620px]:min-w-0 max-[620px]:flex-1")}>
               {view === "table" ? (
-                <Table className="size-4 text-primary-strong" />
+                <TableIcon className="size-4 text-primary-strong" />
               ) : (
                 <ChartColumn className="size-4 text-primary-strong" />
               )}
@@ -190,86 +192,88 @@ function DayTable({
     value: 0,
   });
   return (
-    <div className="relative max-h-[560px] overflow-auto rounded-xl border border-line-soft">
-      <table className="w-full border-collapse font-sans text-sm tabular-nums max-[640px]:min-w-[520px]">
+    <Table
+      containerClassName="max-h-[560px] overflow-auto rounded-xl border border-line-soft"
+      className="border-collapse font-sans tabular-nums max-[640px]:min-w-[520px]"
+    >
         <colgroup>
           <col className="w-[31%]" />
           <col className="w-[23%]" />
           <col className="w-[23%]" />
           <col className="w-[23%]" />
         </colgroup>
-        <thead className="sticky top-0 z-10 bg-muted shadow-[inset_0_-1px_0_var(--border)]">
-          <tr>
+        <TableHeader className="sticky top-0 z-10 bg-muted shadow-[inset_0_-1px_0_var(--border)] [&_tr]:border-b-0">
+          <TableRow className="hover:bg-transparent">
             {COLUMNS.map((col) => {
               const active = sort.key === col.key;
               const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
               return (
-                <th
+                <TableHead
                   key={col.key}
                   scope="col"
                   aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                  className={cn("h-10 px-5 font-normal max-[640px]:px-3", col.align === "right" ? "text-right" : "text-left")}
+                  className={cn("px-5 max-[640px]:px-3 font-normal", col.align === "right" ? "text-right" : "text-left")}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => onSort(col.key)}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded text-[11px] font-semibold tracking-[0.04em] uppercase transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary",
+                      "-mx-1 px-1 text-[11px] font-semibold tracking-[0.04em] uppercase hover:bg-transparent",
                       col.align === "right" && "flex-row-reverse",
                       active ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
                     {col.key === "start" ? heading : col.label}
                     <Icon className={cn("size-3.5", !active && "opacity-40")} aria-hidden />
-                  </button>
-                </th>
+                  </Button>
+                </TableHead>
               );
             })}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row) => (
-            <tr
+            <TableRow
               key={row.start}
-              className="h-[52px] border-b border-line-soft transition-colors last:border-b-0 even:bg-muted/40 hover:bg-primary-soft/50"
+              className="h-[52px] border-line-soft even:bg-muted/40 hover:bg-primary-soft/50"
             >
-              <td className="px-5 max-[640px]:px-3 whitespace-nowrap">
+              <TableCell className="px-5 max-[640px]:px-3">
                 <p className="font-medium text-foreground">{row.label}</p>
                 <p className={cn("text-xs", row.weekend ? "font-medium text-orange-strong" : "text-muted-foreground")}>
                   {row.sublabel}
                 </p>
-              </td>
-              <td className="px-5 max-[640px]:px-3 font-semibold whitespace-nowrap text-foreground">
+              </TableCell>
+              <TableCell className="px-5 max-[640px]:px-3 font-semibold text-foreground">
                 {formatAmountValue(row.value)}
-              </td>
-              <td className="px-5 max-[640px]:px-3 font-medium text-foreground">
+              </TableCell>
+              <TableCell className="px-5 max-[640px]:px-3 font-medium text-foreground">
                 {Math.round(row.count).toLocaleString("en-US")}
-              </td>
-              <td className="px-5 max-[640px]:px-3 whitespace-nowrap text-muted-foreground">{formatAmountValue(row.avgTicket)}</td>
+              </TableCell>
+              <TableCell className="px-5 max-[640px]:px-3 text-muted-foreground">{formatAmountValue(row.avgTicket)}</TableCell>
               {/* Failed / reversed and Success are hidden for now.
               <td className="px-5 max-[640px]:px-3 text-foreground">{Math.round(row.failed).toLocaleString("en-US")}</td>
               <td className="px-5 max-[640px]:px-3">{(row.successRate * 100).toFixed(1)}%</td> */}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-        <tfoot className="sticky bottom-0 z-10 bg-card shadow-[inset_0_1px_0_var(--border)]">
-          <tr className="h-12 font-semibold text-foreground">
-            <td className="px-5 max-[640px]:px-3">
+        </TableBody>
+        <TableFooter className="sticky bottom-0 z-10 border-t-0 bg-card shadow-[inset_0_1px_0_var(--border)]">
+          <TableRow className="h-12 border-b-0 font-semibold text-foreground hover:bg-transparent">
+            <TableCell className="px-5 max-[640px]:px-3">
               Total{" "}
               <span className="text-xs font-normal text-muted-foreground">
                 · {rows.length} {heading.toLowerCase()}
                 {rows.length === 1 ? "" : "s"}
               </span>
-            </td>
-            <td className="px-5 max-[640px]:px-3 whitespace-nowrap">{formatAmountValue(totals.value)}</td>
-            <td className="px-5 max-[640px]:px-3">{Math.round(totals.count).toLocaleString("en-US")}</td>
-            <td className="px-5 max-[640px]:px-3 whitespace-nowrap text-muted-foreground">
+            </TableCell>
+            <TableCell className="px-5 max-[640px]:px-3">{formatAmountValue(totals.value)}</TableCell>
+            <TableCell className="px-5 max-[640px]:px-3">{Math.round(totals.count).toLocaleString("en-US")}</TableCell>
+            <TableCell className="px-5 max-[640px]:px-3 text-muted-foreground">
               {formatAmountValue(totals.count ? totals.value / totals.count : 0)}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+            </TableCell>
+          </TableRow>
+        </TableFooter>
+    </Table>
   );
 }
 

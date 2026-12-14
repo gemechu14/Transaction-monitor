@@ -24,6 +24,7 @@ import {
 import { usePeriod } from "@/components/providers/period-provider";
 import type { ChannelId } from "@/config/channels";
 import { SourceOption } from "@/components/sources/source-option";
+import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { WSO2_SOURCE_LABELS, WSO2_SOURCES, type Wso2Source } from "@/config/wso2-sources";
 import { useAllAdvanced, useDailyTransaction, useOverviewDataset } from "@/hooks";
@@ -76,14 +77,15 @@ export default function ChannelsPage() {
             <span className="size-1.5 shrink-0 rounded-full bg-primary" />
             {sourceLabel}
             {source !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setSource("all")}
                 aria-label="Show all sources"
-                className="-mr-0.5 rounded-full p-0.5 hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+                className="-mr-0.5 size-4 rounded-full text-primary-strong hover:bg-primary/15 hover:text-primary-strong"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             )}
           </span>
         </div>

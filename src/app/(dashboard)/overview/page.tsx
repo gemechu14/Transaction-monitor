@@ -15,6 +15,7 @@ import { buildOverviewReport } from "@/components/reports/report-builders";
 // import { StatusDistributionCard } from "@/components/overview/status-distribution-card";
 // import { TopFailingChannelsCard } from "@/components/overview/top-failing-channels-card";
 import { ValueMixCard } from "@/components/overview/value-mix-card";
+import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { usePeriod } from "@/components/providers/period-provider";
 import type { ChannelId } from "@/config/channels";
@@ -79,14 +80,15 @@ export default function OverviewPage() {
             <span className="size-1.5 shrink-0 rounded-full bg-primary" />
             {platformLabel}
             {source !== "all" && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setSource("all")}
                 aria-label="Show all sources"
-                className="-mr-0.5 rounded-full p-0.5 hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+                className="-mr-0.5 size-4 rounded-full text-primary-strong hover:bg-primary/15 hover:text-primary-strong"
               >
                 <X className="size-3" />
-              </button>
+              </Button>
             )}
           </span>
         </div>
