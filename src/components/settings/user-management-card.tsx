@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { EllipsisVertical, Loader2, Pencil, Power, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { EllipsisVertical, Loader2, Pencil, Power, Scale, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,15 +45,24 @@ import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
 import type { AdminUser, UserRole, UserStatus } from "@/types/auth";
 
-const ROLE_FILTER_ITEMS: Record<string, string> = { all: "All roles", ADMIN: "Admin", USER: "User" };
+const ROLE_FILTER_ITEMS: Record<string, string> = {
+  all: "All roles",
+  ADMIN: "Admin",
+  USER: "User",
+  RECONCILIATION: "Reconciliation",
+};
 const STATUS_FILTER_ITEMS: Record<string, string> = {
   all: "All statuses",
   ACTIVE: "Active",
   DISABLED: "Disabled",
 };
 
-const ROLE_OPTIONS: UserRole[] = ["USER", "ADMIN"];
-const ROLE_ITEMS: Record<UserRole, string> = { USER: "User", ADMIN: "Admin" };
+const ROLE_OPTIONS: UserRole[] = ["USER", "RECONCILIATION", "ADMIN"];
+const ROLE_ITEMS: Record<UserRole, string> = {
+  USER: "User",
+  RECONCILIATION: "Reconciliation",
+  ADMIN: "Admin",
+};
 
 /** Form field label, shared by the Settings dialogs. */
 export const FIELD_LABEL = "text-[13px] text-foreground-2";
@@ -548,14 +557,23 @@ function UserRowActions({
 }
 
 function RolePill({ role }: { role: UserRole }) {
-  return role === "ADMIN" ? (
-    <Badge variant="info">
-      <ShieldCheck data-icon="inline-start" />
-      Admin
-    </Badge>
-  ) : (
-    <Badge variant="outline">User</Badge>
-  );
+  if (role === "ADMIN") {
+    return (
+      <Badge variant="info">
+        <ShieldCheck data-icon="inline-start" />
+        Admin
+      </Badge>
+    );
+  }
+  if (role === "RECONCILIATION") {
+    return (
+      <Badge variant="secondary">
+        <Scale data-icon="inline-start" />
+        Reconciliation
+      </Badge>
+    );
+  }
+  return <Badge variant="outline">User</Badge>;
 }
 
 function StatusLabel({ user }: { user: AdminUser }) {
