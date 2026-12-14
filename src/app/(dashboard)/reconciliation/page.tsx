@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { FiltersBar } from "@/components/overview/filters-bar";
 import type { FlowDirection } from "@/components/overview/flow-chart-card";
 import { PerChannelReconciliationTable } from "@/components/reconciliation/per-channel-reconciliation-table";
+import { ReconciliationStateCards } from "@/components/reconciliation/reconciliation-state-cards";
 import { SettlementSummaryCards } from "@/components/reconciliation/settlement-summary-cards";
+import { ThreeWayComparisonCard } from "@/components/reconciliation/three-way-comparison-card";
 import { SampleDataBadge } from "@/components/ui/sample-data-badge";
 import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { getLastNDays, type DateRange } from "@/lib/date";
-import { useReconciliationSummary } from "@/hooks";
+import { useReconciliationSummary, useSearchParamsState } from "@/hooks";
+import { parseReconciliationFilters } from "@/lib/validation/reconciliation-filters";
+import type { ReconciliationSummary } from "@/types/api";
 
 const DIRECTION_LABELS: Record<FlowDirection, string> = {
   both: "incoming & outgoing",
@@ -57,10 +61,35 @@ export default function ReconciliationPage() {
 
       <SettlementSummaryCards data={reconciliation} isLoading={reconciliationQuery.isLoading} />
 
-      <PerChannelReconciliationTable
-        data={reconciliation}
-        isLoading={reconciliationQuery.isLoading}
-      />
+      {/* The state filter lives in the URL (useSearchParams needs a Suspense boundary). */}
+      <Suspense>
+        <ReconciliationBody data={reconciliation} isLoading={reconciliationQuery.isLoading} />
+      </Suspense>
     </div>
+  );
+}
+
+function ReconciliationBody({
+  data,
+  isLoading,
+}: {
+  data: ReconciliationSummary[];
+  isLoading: boolean;
+}) {
+  const [searchParams, updateParams] = useSearchParamsState();
+  const { state } = parseReconciliationFilters(searchParams);
+  const rows = state ? data.filter((row) => row.state === state) : data;
+
+  return (
+    <>
+      <ReconciliationStateCards
+        data={data}
+        isLoading={isLoading}
+        active={state ?? null}
+        onChange={(next) => updateParams({ state: next })}
+      />
+      <PerChannelReconciliationTable data={rows} isLoading={isLoading} />
+      <ThreeWayComparisonCard data={rows} isLoading={isLoading} />
+    </>
   );
 }
