@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Eye, EyeOff, Loader2 } from "lucide-react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { SITE_CONFIG } from "@/config/site";
 import { useLogin, useMe } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -98,22 +99,22 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-[18px]" noValidate>
             {error && (
-              <div
-                role="alert"
-                className="rounded-[10px] bg-[var(--l-bad-soft)] px-3 py-2.5 text-[13px] text-[var(--l-bad)]"
+              <Alert
+                variant="destructive"
+                className="rounded-[10px] border-0 bg-[var(--l-bad-soft)] px-3 py-2.5 text-[13px] text-[var(--l-bad)] *:data-[slot=alert-description]:text-[var(--l-bad)]"
               >
-                {error}
-              </div>
+                <AlertDescription className="text-[13px] text-[var(--l-bad)]">{error}</AlertDescription>
+              </Alert>
             )}
 
             {notice && (
-              <div
+              <Alert
                 role="status"
-                className="flex items-start gap-2 rounded-[10px] border border-status-pending/30 bg-status-pending/10 px-3 py-2.5 text-[13px] text-[var(--l-text-2)]"
+                className="rounded-[10px] border-status-pending/30 bg-status-pending/10 px-3 py-2.5 text-[13px] text-[var(--l-text-2)] *:[svg]:text-status-pending"
               >
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-pending" />
-                <span>{notice}</span>
-              </div>
+                <AlertTriangle />
+                <AlertDescription className="text-[13px] text-[var(--l-text-2)]">{notice}</AlertDescription>
+              </Alert>
             )}
 
             <div>
