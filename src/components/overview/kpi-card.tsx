@@ -1,7 +1,6 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { CompactNumber } from "@/components/ui/compact-number";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatKpiValue, formatSignedPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -54,11 +53,7 @@ export function KpiCard({
 
         <div>
           <p className={cn("text-2xl font-bold", accent ? "text-primary" : "text-foreground")}>
-            {kpi.format === "percent" ? (
-              formatKpiValue(kpi)
-            ) : (
-              <CompactNumber value={kpi.value} currency={kpi.format === "currency" ? (kpi.unit ?? "ETB") : undefined} />
-            )}
+            {formatKpiValue(kpi)}
           </p>
           {kpi.helperText && (
             <p className="truncate text-sm text-muted-foreground">{kpi.helperText}</p>

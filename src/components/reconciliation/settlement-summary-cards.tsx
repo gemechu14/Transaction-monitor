@@ -1,8 +1,8 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { CompactNumber } from "@/components/ui/compact-number";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatAmountValue } from "@/lib/format";
 import type { ReconciliationSummary } from "@/types/api";
 
 const STAT_SKELETON_COUNT = 3;
@@ -40,8 +40,9 @@ export function SettlementSummaryCards({
                 <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {stat.label}
                 </p>
-                <p className="text-2xl font-semibold text-foreground tabular-nums">
-                  <CompactNumber amount value={stat.value} />
+                <p className="text-2xl font-semibold text-foreground">
+                  {stat.value < 0 ? "-" : ""}
+                  {formatAmountValue(Math.abs(stat.value))}
                 </p>
               </CardContent>
             </Card>

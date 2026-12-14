@@ -2,9 +2,9 @@
 
 import { sideDotClass, sideTone } from "@/components/comparison/comparison-filter-bar";
 import { SectionCard } from "@/components/overview/section-card";
-import { CompactNumber } from "@/components/ui/compact-number";
 import { ShimmerLine, ShimmerRing } from "@/components/ui/shimmer-line";
 import { gapBetween, shareOfAmount, type SideFigures, type SideKey } from "@/lib/comparison";
+import { formatAmountValue, formatCompactAmount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SIZE = 220;
@@ -94,12 +94,9 @@ function ShareBody({
           </svg>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-xs text-muted-foreground">Combined (ETB)</span>
-            {/* The overlay ignores the pointer so the ring stays hoverable; the figure opts back in for its tooltip. */}
-            <CompactNumber
-              amount
-              value={share.combined}
-              className="pointer-events-auto text-2xl font-bold text-foreground tabular-nums"
-            />
+            <span className="text-2xl font-bold text-foreground tabular-nums" title={formatAmountValue(share.combined)}>
+              {formatCompactAmount(share.combined)}
+            </span>
           </div>
         </div>
 
@@ -113,8 +110,11 @@ function ShareBody({
                   {figures.name}
                 </p>
                 <p className="text-2xl font-bold text-foreground tabular-nums">{share[side].toFixed(1)}%</p>
-                <p className="text-[13px] text-muted-foreground tabular-nums">
-                  {figures.amount === null ? "—" : <CompactNumber amount value={figures.amount} />}
+                <p
+                  className="text-[13px] text-muted-foreground tabular-nums"
+                  title={figures.amount === null ? undefined : formatAmountValue(figures.amount)}
+                >
+                  {figures.amount === null ? "—" : formatCompactAmount(figures.amount)}
                 </p>
               </li>
             );

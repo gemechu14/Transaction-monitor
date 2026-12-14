@@ -10,7 +10,7 @@ export function ReportStatTile({
   isLoading,
 }: {
   label: string;
-  value?: React.ReactNode;
+  value?: string;
   helperText?: string;
   helperTone?: "positive" | "negative" | "neutral";
   isLoading?: boolean;
@@ -31,7 +31,7 @@ export function ReportStatTile({
     <Card size="sm">
       <CardContent className="space-y-1">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold text-foreground tabular-nums">{value}</p>
+        <p className="text-2xl font-semibold text-foreground">{value}</p>
         {helperText && (
           <p
             className={cn(
