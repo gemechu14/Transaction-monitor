@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { FiltersBar } from "@/components/overview/filters-bar";
 import type { FlowDirection } from "@/components/overview/flow-chart-card";
 import { PerChannelReconciliationTable } from "@/components/reconciliation/per-channel-reconciliation-table";
+import { ReconciliationDetailPanel } from "@/components/reconciliation/reconciliation-detail-panel";
 import { ReconciliationStateCards } from "@/components/reconciliation/reconciliation-state-cards";
 import { SettlementSummaryCards } from "@/components/reconciliation/settlement-summary-cards";
 import { ThreeWayComparisonCard } from "@/components/reconciliation/three-way-comparison-card";
@@ -77,7 +78,7 @@ function ReconciliationBody({
   isLoading: boolean;
 }) {
   const [searchParams, updateParams] = useSearchParamsState();
-  const { state } = parseReconciliationFilters(searchParams);
+  const { state, channel: openChannel } = parseReconciliationFilters(searchParams);
   const rows = state ? data.filter((row) => row.state === state) : data;
 
   return (
@@ -88,8 +89,19 @@ function ReconciliationBody({
         active={state ?? null}
         onChange={(next) => updateParams({ state: next })}
       />
-      <PerChannelReconciliationTable data={rows} isLoading={isLoading} />
+      <PerChannelReconciliationTable
+        data={rows}
+        isLoading={isLoading}
+        selectedChannel={openChannel}
+        onRowClick={(row) => updateParams({ channel: row.channel })}
+      />
       <ThreeWayComparisonCard data={rows} isLoading={isLoading} />
+      <ReconciliationDetailPanel
+        channelId={openChannel}
+        row={data.find((row) => row.channel === openChannel)}
+        isLoading={isLoading}
+        onClose={() => updateParams({ channel: null })}
+      />
     </>
   );
 }
