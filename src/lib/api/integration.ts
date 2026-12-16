@@ -1,10 +1,12 @@
 import { authFetch } from "@/lib/api/auth-client";
 import type {
+  AdvanceRequestPayload,
   ApiCatalogResponse,
   ApiPayload,
   CatalogApi,
   NewRequestPayload,
   RequestListParams,
+  RequestDetailResponse,
   RequestListResponse,
 } from "@/types/integration";
 
@@ -35,4 +37,18 @@ export function listRequests(params: RequestListParams = {}): Promise<RequestLis
 
 export function createRequest(payload: NewRequestPayload): Promise<{ id: string }> {
   return authFetch("/api/requests", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** One request by its "REQ-101" id, with the actions open to the signed-in user. */
+export function getRequest(id: string): Promise<RequestDetailResponse> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}`);
+}
+
+/** Takes one action on a request, moving it to its next stage. */
+export function advanceRequest(id: string, payload: AdvanceRequestPayload): Promise<{ stage: string }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/advance`, { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function addRequestComment(id: string, text: string): Promise<{ id: string }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
 }

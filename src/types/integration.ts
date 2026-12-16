@@ -129,3 +129,59 @@ export interface NewRequestPayload {
   expectedVolume: number | null;
   expectedValue: number | null;
 }
+
+export interface RequestComment {
+  id: string;
+  at: string;
+  text: string;
+  by: TeamMember;
+}
+
+export interface RequestEvent {
+  id: string;
+  at: string;
+  /** What was done, e.g. "Approve and assign". */
+  action: string;
+  note: string | null;
+  by: TeamMember;
+}
+
+/** One request with everything the detail panel shows. */
+export interface IntegrationRequestDetail extends IntegrationRequest {
+  reason: string;
+  expectedVolume: number | null;
+  expectedValue: number | null;
+  scoreInput: ScoreInput | null;
+  /** Where a request waiting on its requester goes back to. */
+  returnStage: RequestStage | null;
+  queueLength: number;
+  comments: RequestComment[];
+  history: RequestEvent[];
+}
+
+/** An action the signed-in user can take now, and what it needs besides the click. */
+export interface RequestAction {
+  id: string;
+  label: string;
+  needs: ("note" | "score" | "owner")[];
+}
+
+export interface RequestDetailResponse {
+  request: IntegrationRequestDetail;
+  actions: RequestAction[];
+  /** The stages shown as progress, in order. */
+  flow: RequestStage[];
+  members: TeamMember[];
+  weights: ScoreInput;
+  /** A starting deadline rating from how soon the request is needed. */
+  suggestedDeadlineRating: number;
+}
+
+export interface AdvanceRequestPayload {
+  action: string;
+  note?: string;
+  score?: ScoreInput;
+  ownerId?: string;
+  /** "YYYY-MM-DD" */
+  targetDate?: string;
+}

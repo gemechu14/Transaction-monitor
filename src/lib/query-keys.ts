@@ -41,4 +41,5 @@ export const queryKeys = {
   /** Prefix of every request query, for invalidating after a change. */
   requestsAll: () => ["requests"] as const,
   requests: (params: RequestListParams) => ["requests", "list", params] as const,
+  request: (id: string) => ["requests", "detail", id] as const,
 };
