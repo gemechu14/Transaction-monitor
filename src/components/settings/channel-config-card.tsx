@@ -64,6 +64,7 @@ import {
   isPlaceholderSource,
   type Wso2ChannelSource,
 } from "@/config/wso2-sources";
+import { APP_KINDS, APP_KIND_LABELS, MAX_BUSINESS_OWNER, type AppKind } from "@/config/app-kinds";
 import { useChannelInfo, useUpdateChannelInfo } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import {
@@ -78,6 +79,9 @@ import { MAX_CHANNEL_DESCRIPTION, validateChannelInfo } from "@/lib/validation/s
 import type { ChannelInfo, ChannelOwner, ChannelType } from "@/types/channels";
 
 type TypeFilter = "all" | ChannelType;
+
+/** "none" stands for an app kind that isn't set yet. */
+const APP_KIND_ITEMS: Record<AppKind | "none", string> = { none: "Not set", ...APP_KIND_LABELS };
 
 const TYPE_FILTER_ITEMS: Record<TypeFilter, string> = {
   all: "All types",
@@ -124,6 +128,8 @@ function EditChannelDialog({
   });
   const [type, setType] = useState<ChannelType>(channelType(info));
   const [months, setMonths] = useState<number[]>(info?.activeMonths ?? []);
+  const [appKind, setAppKind] = useState<AppKind | "none">(info?.appKind ?? "none");
+  const [businessOwner, setBusinessOwner] = useState(info?.businessOwner ?? "");
   const [error, setError] = useState<string | null>(null);
   /** Row ids whose email is invalid or repeated, outlined in red. */
   const [badEmails, setBadEmails] = useState<Set<number>>(new Set());
@@ -165,6 +171,8 @@ function EditChannelDialog({
           // Months only mean something for a seasonal channel; clear them otherwise.
           activeMonths:
             type === "seasonal" ? [...months].sort((a, b) => a - b) : null,
+          appKind: appKind === "none" ? null : appKind,
+          businessOwner: businessOwner.trim() || null,
         },
       });
       onOpenChange(false);
@@ -189,8 +197,8 @@ function EditChannelDialog({
               Edit {label}
             </DialogTitle>
             <DialogDescription className="text-[13px]">
-              Set the channel&apos;s type and owners. The description shows when
-              people hover over this channel on the dashboard.
+              Set the channel&apos;s type, owners and consumer app details. The
+              description shows when people hover over this channel on the dashboard.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -259,6 +267,42 @@ function EditChannelDialog({
               </ToggleGroup>
             </fieldset>
           )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={`channel-app-kind-${source}`} className={FIELD_LABEL}>
+                Consumer app
+              </Label>
+              <Select
+                items={APP_KIND_ITEMS}
+                value={appKind}
+                onValueChange={(value) => setAppKind(value as AppKind | "none")}
+              >
+                <SelectTrigger id={`channel-app-kind-${source}`} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(["none", ...APP_KINDS] as const).map((k) => (
+                    <SelectItem key={k} value={k}>
+                      {APP_KIND_ITEMS[k]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`channel-business-owner-${source}`} className={FIELD_LABEL}>
+                Business owner
+              </Label>
+              <Input
+                id={`channel-business-owner-${source}`}
+                value={businessOwner}
+                maxLength={MAX_BUSINESS_OWNER}
+                placeholder="e.g. Digital Channels"
+                onChange={(event) => setBusinessOwner(event.target.value)}
+              />
+            </div>
+          </div>
 
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
