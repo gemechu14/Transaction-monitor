@@ -1,6 +1,7 @@
 import {
   Blocks,
   Boxes,
+  ClipboardList,
   GitCompareArrows,
   LayoutDashboard,
   Network,
@@ -81,6 +82,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: SHARED,
   },
   {
+    title: "Requests",
+    href: "/requests",
+    icon: ClipboardList,
+    description: "Everything other teams ask for, in one queue ranked by priority",
+    roles: INTEGRATION,
+  },
+  {
     title: "API catalog",
     href: "/api-catalog",
     icon: Blocks,
@@ -106,7 +114,7 @@ export const NAV_ITEMS: NavItem[] = [
 /** Where a role lands after login, and where it is sent from pages it can't open. */
 export function homePathFor(role: UserRole | undefined): string {
   if (role === "RECONCILIATION") return "/reconciliation";
-  if (role === "DIRECTOR") return "/consumer-apps";
+  if (role === "DIRECTOR") return "/requests";
   return "/overview";
 }
 
