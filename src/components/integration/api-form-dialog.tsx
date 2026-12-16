@@ -1,0 +1,296 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Blocks, Loader2 } from "lucide-react";
+
+import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { API_ENVIRONMENTS, API_STAGES } from "@/config/api-stages";
+import { REPORTED_SOURCES } from "@/config/wso2-sources";
+import { useSaveApi } from "@/hooks";
+import { AuthApiError } from "@/lib/api/auth-client";
+import { sourceLabel } from "@/lib/source-label";
+import { validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
+import type { CatalogApi, TeamMember } from "@/types/integration";
+
+const NO_OWNER = "none";
+
+function initialValues(api: CatalogApi | null): ApiFormValues {
+  return api
+    ? {
+        name: api.name,
+        version: api.version,
+        context: api.context,
+        domain: api.domain,
+        stage: api.stage,
+        environment: api.environment,
+        description: api.description,
+        ownerId: api.ownerId,
+        consumers: api.consumers,
+        docUrl: api.docUrl ?? "",
+      }
+    : {
+        name: "",
+        version: "v1.0",
+        context: "/",
+        domain: "",
+        stage: "Requested",
+        environment: "Test",
+        description: "",
+        ownerId: null,
+        consumers: [],
+        docUrl: "",
+      };
+}
+
+/** Adds an API (`api` null) or edits one. Admins only. Mount it fresh for each open. */
+export function ApiFormDialog({
+  api,
+  members,
+  domains,
+  onClose,
+  onSaved,
+}: {
+  api: CatalogApi | null;
+  members: TeamMember[];
+  domains: string[];
+  onClose: () => void;
+  onSaved: (api: CatalogApi) => void;
+}) {
+  const [values, setValues] = useState<ApiFormValues>(() => initialValues(api));
+  const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
+  const save = useSaveApi();
+  // Apps already linked keep showing even if WSO2 stops reporting them.
+  const sources = [...new Set([...REPORTED_SOURCES, ...values.consumers])];
+
+  const set = <K extends keyof ApiFormValues>(field: K, value: ApiFormValues[K]) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    if (error?.field === field || !error?.field) setError(null);
+  };
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const check = validateApiForm(values);
+    if (!check.success) {
+      setError({ field: check.field, message: check.message });
+      return;
+    }
+    try {
+      const { api: saved } = await save.mutateAsync({ id: api?.id, payload: check.data });
+      onSaved(saved);
+    } catch (err) {
+      setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
+    }
+  }
+
+  const field = (key: keyof ApiFormValues, label: string, control: ReactNode, className?: string) => (
+    <div className={className ?? "space-y-1.5"}>
+      <Label htmlFor={`api-${key}`} className={FIELD_LABEL}>
+        {label}
+      </Label>
+      {control}
+    </div>
+  );
+  const invalid = (key: keyof ApiFormValues) => error?.field === key || undefined;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[640px] rounded-2xl ring-border">
+        <DialogHeader className="flex-row items-start gap-3 p-6 pb-0">
+          <DialogIcon>
+            <Blocks className="size-4" />
+          </DialogIcon>
+          <div className="space-y-1">
+            <DialogTitle className="text-base font-semibold">{api ? `Edit ${api.name}` : "Add API"}</DialogTitle>
+            <DialogDescription className="text-[13px]">
+              {api ? "Changes show in the catalog straight away." : "Add an API the team owns, from request to retirement."}
+            </DialogDescription>
+          </div>
+        </DialogHeader>
+
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid max-h-[calc(100dvh-160px)] gap-4 overflow-y-auto px-6 sm:grid-cols-2"
+        >
+          {field(
+            "name",
+            "Name",
+            <Input id="api-name" autoFocus aria-invalid={invalid("name")} value={values.name} onChange={(e) => set("name", e.target.value)} />,
+          )}
+          {field(
+            "version",
+            "Version",
+            <Input id="api-version" aria-invalid={invalid("version")} value={values.version} onChange={(e) => set("version", e.target.value)} />,
+          )}
+          {field(
+            "context",
+            "Path",
+            <Input
+              id="api-context"
+              className="font-mono"
+              aria-invalid={invalid("context")}
+              value={values.context}
+              onChange={(e) => set("context", e.target.value)}
+            />,
+          )}
+          {field(
+            "domain",
+            "Domain",
+            <>
+              <Input
+                id="api-domain"
+                list="api-domains"
+                placeholder="e.g. Payments"
+                aria-invalid={invalid("domain")}
+                value={values.domain}
+                onChange={(e) => set("domain", e.target.value)}
+              />
+              <datalist id="api-domains">
+                {domains.map((d) => (
+                  <option key={d} value={d} />
+                ))}
+              </datalist>
+            </>,
+          )}
+          {field(
+            "stage",
+            "Stage",
+            <Select
+              items={Object.fromEntries(API_STAGES.map((s) => [s, s]))}
+              value={values.stage}
+              onValueChange={(v) => set("stage", v as ApiFormValues["stage"])}
+            >
+              <SelectTrigger id="api-stage" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {API_STAGES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>,
+          )}
+          {field(
+            "environment",
+            "Environment",
+            <Select
+              items={Object.fromEntries(API_ENVIRONMENTS.map((e) => [e, e]))}
+              value={values.environment}
+              onValueChange={(v) => set("environment", v as ApiFormValues["environment"])}
+            >
+              <SelectTrigger id="api-environment" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {API_ENVIRONMENTS.map((e) => (
+                  <SelectItem key={e} value={e}>
+                    {e}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>,
+          )}
+          {field(
+            "ownerId",
+            "Owner",
+            <Select
+              items={{ [NO_OWNER]: "No owner yet", ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
+              value={values.ownerId ?? NO_OWNER}
+              onValueChange={(v) => set("ownerId", v === NO_OWNER ? null : (v as string))}
+            >
+              <SelectTrigger id="api-ownerId" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_OWNER}>No owner yet</SelectItem>
+                {members.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>,
+          )}
+          {field(
+            "docUrl",
+            "Documentation link",
+            <Input
+              id="api-docUrl"
+              type="url"
+              placeholder="https://"
+              aria-invalid={invalid("docUrl")}
+              value={values.docUrl ?? ""}
+              onChange={(e) => set("docUrl", e.target.value)}
+            />,
+          )}
+          {field(
+            "description",
+            "Description",
+            <Textarea
+              id="api-description"
+              className="min-h-20"
+              aria-invalid={invalid("description")}
+              value={values.description}
+              onChange={(e) => set("description", e.target.value)}
+            />,
+            "space-y-1.5 sm:col-span-2",
+          )}
+
+          <fieldset className="space-y-1.5 sm:col-span-2">
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Consumer apps</legend>
+            <ToggleGroup
+              multiple
+              variant="outline"
+              aria-label="Consumer apps"
+              value={values.consumers}
+              onValueChange={(v) => set("consumers", v as string[])}
+              className="flex flex-wrap justify-start gap-1.5"
+            >
+              {sources.map((source) => (
+                <ToggleGroupItem
+                  key={source}
+                  value={source}
+                  className="rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
+                >
+                  {sourceLabel(source)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </fieldset>
+
+          {error && (
+            <Alert variant="destructive" className="sm:col-span-2">
+              <AlertDescription>{error.message}</AlertDescription>
+            </Alert>
+          )}
+
+          <DialogFooter className="-mx-6 mt-1 flex-row justify-end border-t border-line-soft px-6 pt-4 pb-5 sm:col-span-2 max-[620px]:[&>*]:flex-1">
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />}
+              {api ? "Save API" : "Add API"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
