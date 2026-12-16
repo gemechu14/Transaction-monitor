@@ -165,6 +165,9 @@ export const WSO2_CHANNEL_SOURCES = WSO2_SOURCES.filter(
   (id): id is Wso2ChannelSource => id !== "all",
 );
 
+/** Sources WSO2 actually reports: every channel source except the placeholders. */
+export const REPORTED_SOURCES = WSO2_CHANNEL_SOURCES.filter((source) => !isPlaceholderSource(source));
+
 /** One- or two-letter badge text for ranked lists. */
 export const WSO2_SOURCE_INITIALS: Record<Wso2ChannelSource, string> = {
   tas: "TA",
