@@ -1,0 +1,213 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
+
+import { RequestActionPanel } from "@/components/integration/request-action-panel";
+import { RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
+import { RequestProgress } from "@/components/integration/request-progress";
+import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
+import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { REQUEST_TYPE_LABELS, SCORE_CRITERIA } from "@/config/request-stages";
+import { useAddRequestComment, useRequest } from "@/hooks";
+import { formatDateLabel } from "@/lib/date";
+import { formatCurrency, formatNumber } from "@/lib/format";
+import { sourceLabel } from "@/lib/source-label";
+import { cn } from "@/lib/utils";
+import type { RequestDetailResponse } from "@/types/integration";
+
+const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
+
+function Stat({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-border p-3">
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Icon className="size-3.5" />
+        {label}
+      </p>
+      <div className="mt-0.5 truncate text-sm font-semibold text-foreground">{children}</div>
+    </div>
+  );
+}
+
+function Comments({ detail }: { detail: RequestDetailResponse }) {
+  const { request } = detail;
+  const [text, setText] = useState("");
+  const add = useAddRequestComment(request.id);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!text.trim()) return;
+    add.mutate(text.trim(), { onSuccess: () => setText("") });
+  }
+
+  return (
+    <DetailSection title="Comments">
+      {request.comments.length ? (
+        <ul className="space-y-2.5">
+          {request.comments.map((c) => (
+            <li key={c.id} className="rounded-xl bg-muted px-4 py-3 text-sm">
+              <p className="text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">{c.by.name}</span>, {formatDateTime(c.at)}
+              </p>
+              <p className="mt-1 whitespace-pre-line">{c.text}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">No comments yet.</p>
+      )}
+      <form onSubmit={submit} className="flex gap-2">
+        <Input
+          aria-label="Comment"
+          placeholder="Write a comment"
+          maxLength={2000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <Button type="submit" variant="outline" disabled={!text.trim() || add.isPending}>
+          {add.isPending ? <Loader2 className="animate-spin" /> : <MessageSquare data-icon="inline-start" />}
+          Send
+        </Button>
+      </form>
+      {add.error && <p className="text-sm text-destructive">The comment wasn&apos;t saved. Please try again.</p>}
+    </DetailSection>
+  );
+}
+
+function Body({ detail }: { detail: RequestDetailResponse }) {
+  const { request, weights } = detail;
+  return (
+    <>
+      <RequestProgress flow={detail.flow} stage={request.stage} returnStage={request.returnStage} />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat icon={ListOrdered} label="Queue">
+          {request.queuePosition ? `${request.queuePosition} of ${request.queueLength}` : "Finished"}
+        </Stat>
+        <Stat icon={Scale} label="Priority">
+          {request.score === null ? "Not scored" : request.score.toFixed(2)}
+        </Stat>
+        <Stat icon={ClipboardList} label="Owner">
+          {request.owner?.name ?? "Not yet"}
+        </Stat>
+        <Stat icon={CalendarDays} label="Target">
+          <span className={cn(request.overdue && "text-status-failed")}>
+            {request.targetDate ? formatDateLabel(request.targetDate) : "Not set"}
+            {request.overdue && " (overdue)"}
+          </span>
+        </Stat>
+      </div>
+
+      {detail.actions.length > 0 && <RequestActionPanel key={`${request.id}-${request.stage}`} detail={detail} />}
+
+      <DetailSection title="Request">
+        <p className="text-sm leading-relaxed whitespace-pre-line">{request.reason}</p>
+        <DetailFields
+          fields={[
+            { label: "From", value: request.requester.name },
+            { label: "Type", value: REQUEST_TYPE_LABELS[request.type] },
+            ...(request.source ? [{ label: "App", value: sourceLabel(request.source) }] : []),
+            { label: "Needed by", value: formatDateLabel(request.neededBy) },
+            ...(request.expectedVolume !== null
+              ? [{ label: "Expected volume", value: `${formatNumber(request.expectedVolume)} a month` }]
+              : []),
+            ...(request.expectedValue !== null
+              ? [{ label: "Expected value", value: `${formatCurrency(request.expectedValue)} a month`, wide: true }]
+              : []),
+            { label: "Submitted", value: formatDateTime(request.createdAt) },
+          ]}
+        />
+      </DetailSection>
+
+      {request.scoreInput && (
+        <DetailSection title="Priority">
+          <ScoreBar score={request.score} />
+          <ul className="space-y-1.5 text-sm">
+            {SCORE_CRITERIA.map(({ key, label }) => (
+              <li key={key} className="flex items-center gap-3">
+                <span className="w-40">{label}</span>
+                <span className="flex gap-1" aria-label={`${request.scoreInput![key]} of 5`}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span
+                      key={n}
+                      className={cn("h-2 w-6 rounded-full", n <= request.scoreInput![key] ? "bg-primary" : "bg-primary/15")}
+                    />
+                  ))}
+                </span>
+                <span className="text-muted-foreground tabular-nums">
+                  {request.scoreInput![key]} × {weights[key]}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      )}
+
+      <Comments detail={detail} />
+
+      <DetailSection title="History">
+        <ul className="space-y-2.5">
+          {[...request.history].reverse().map((event) => (
+            <li key={event.id} className="flex gap-3 text-sm">
+              <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
+              <span>
+                <span className="font-medium text-foreground">{event.action}</span> by {event.by.name}
+                <span className="text-muted-foreground">, {formatDateTime(event.at)}</span>
+                {event.note && <span className="block text-muted-foreground">{event.note}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </DetailSection>
+    </>
+  );
+}
+
+/** The side panel for one request: progress, the next step if it's yours, details, comments and history. */
+export function RequestSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const query = useRequest(id);
+  const detail = id ? query.data : undefined;
+  const request = detail?.request;
+
+  return (
+    <DetailSheet
+      open={!!id}
+      onOpenChange={(open) => !open && onClose()}
+      className="data-[side=right]:sm:max-w-2xl"
+      title={request?.title ?? id ?? ""}
+      badge={request && <RequestStageBadge stage={request.stage} />}
+      description={
+        request &&
+        `${request.id}, ${REQUEST_TYPE_LABELS[request.type]}, from ${request.requester.name}${
+          request.source ? ` for ${sourceLabel(request.source)}` : ""
+        }`
+      }
+    >
+      {query.error ? (
+        <QueryErrorAlert
+          title="This request couldn't load"
+          error={query.error}
+          isRetrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      ) : detail ? (
+        <Body detail={detail} />
+      ) : (
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <div className="grid grid-cols-4 gap-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+          <Skeleton className="h-32 w-full" />
+        </div>
+      )}
+    </DetailSheet>
+  );
+}
