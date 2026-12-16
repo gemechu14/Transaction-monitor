@@ -1,4 +1,5 @@
 import {
+  Boxes,
   GitCompareArrows,
   LayoutDashboard,
   Network,
@@ -25,6 +26,8 @@ export interface NavItem {
 const MONITORING: readonly UserRole[] = ["ADMIN", "USER"];
 /** Pages the reconciliation team shares with the monitoring dashboard. */
 const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
+/** The integration pages: the monitoring roles plus directors. */
+const INTEGRATION: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -77,6 +80,13 @@ export const NAV_ITEMS: NavItem[] = [
     roles: SHARED,
   },
   {
+    title: "Consumer apps",
+    href: "/consumer-apps",
+    icon: Boxes,
+    description: "Every internal and external app that calls the team's APIs",
+    roles: INTEGRATION,
+  },
+  {
     title: "Settings",
     href: "/settings",
     icon: Settings,
@@ -88,8 +98,7 @@ export const NAV_ITEMS: NavItem[] = [
 /** Where a role lands after login, and where it is sent from pages it can't open. */
 export function homePathFor(role: UserRole | undefined): string {
   if (role === "RECONCILIATION") return "/reconciliation";
-  // Directors get the integration pages; until those exist, their profile is home.
-  if (role === "DIRECTOR") return "/profile";
+  if (role === "DIRECTOR") return "/consumer-apps";
   return "/overview";
 }
 
