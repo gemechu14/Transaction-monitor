@@ -16,6 +16,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Administrator",
   USER: "Analyst",
   RECONCILIATION: "Reconciliation",
+  DIRECTOR: "Director",
 };
 
 // const ACTIVITY = [

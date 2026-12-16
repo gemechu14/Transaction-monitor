@@ -145,6 +145,7 @@ export function formatGeneratedOn(date: Date): string {
 
 export function accessLevel(role: string | undefined): string {
   if (role === "ADMIN") return "Administrator";
+  if (role === "DIRECTOR") return "Director";
   return role === "RECONCILIATION" ? "Reconciliation" : "Analyst";
 }
 
