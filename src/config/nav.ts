@@ -87,7 +87,10 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** Where a role lands after login, and where it is sent from pages it can't open. */
 export function homePathFor(role: UserRole | undefined): string {
-  return role === "RECONCILIATION" ? "/reconciliation" : "/overview";
+  if (role === "RECONCILIATION") return "/reconciliation";
+  // Directors get the integration pages; until those exist, their profile is home.
+  if (role === "DIRECTOR") return "/profile";
+  return "/overview";
 }
 
 /** The nav item for a path, if the path belongs to one. */
