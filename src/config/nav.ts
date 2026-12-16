@@ -1,4 +1,5 @@
 import {
+  Blocks,
   Boxes,
   GitCompareArrows,
   LayoutDashboard,
@@ -78,6 +79,13 @@ export const NAV_ITEMS: NavItem[] = [
     icon: FileBarChart,
     description: "Scheduled and on-demand exports for stakeholders.",
     roles: SHARED,
+  },
+  {
+    title: "API catalog",
+    href: "/api-catalog",
+    icon: Blocks,
+    description: "Every API the team owns, from request to retirement",
+    roles: INTEGRATION,
   },
   {
     title: "Consumer apps",

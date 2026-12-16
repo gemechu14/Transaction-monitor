@@ -1,16 +1,19 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { Boxes } from "lucide-react";
 
 import { ConsumerAppCard, ConsumerAppCardSkeleton } from "@/components/integration/consumer-app-card";
+import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { ConsumerAppSheet } from "@/components/integration/consumer-app-sheet";
+import { DetailSection } from "@/components/shared/detail-sheet";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { APP_KIND_LABELS, APP_KINDS, type AppKind } from "@/config/app-kinds";
-import { useChannelInfo, useDailyTransactionsBySource, useMe, useSearchParamsState } from "@/hooks";
+import { useApiCatalog, useChannelInfo, useDailyTransactionsBySource, useMe, useSearchParamsState } from "@/hooks";
 import { buildConsumerApps } from "@/lib/consumer-apps";
 import { formatDateRangeLabel, getLastNDays } from "@/lib/date";
 
@@ -24,6 +27,7 @@ function ConsumerAppsBody() {
   const daily = useDailyTransactionsBySource(range);
   const channelInfo = useChannelInfo();
   const me = useMe();
+  const catalog = useApiCatalog();
 
   const kindParam = params.get("kind");
   const kind: KindFilter = APP_KINDS.includes(kindParam as AppKind) ? (kindParam as AppKind) : "all";
@@ -31,6 +35,7 @@ function ConsumerAppsBody() {
   const shown = apps.filter((app) => kind === "all" || app.kind === kind);
   const open = apps.find((app) => app.source === params.get("open"));
   const isPending = daily.isPending && apps.every((app) => !app.loaded);
+  const usedApis = open ? (catalog.data?.apis ?? []).filter((api) => api.consumers.includes(open.source)) : [];
 
   return (
     <div className="space-y-4">
@@ -103,7 +108,34 @@ function ConsumerAppsBody() {
         periodLabel={`Last ${PERIOD_DAYS} days`}
         canEdit={me.data?.user.role === "ADMIN"}
         onClose={() => update({ open: null })}
-      />
+      >
+        <DetailSection title="APIs used">
+          {usedApis.length ? (
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {usedApis.map((api) => (
+                <li key={api.id}>
+                  <Link
+                    href={`/api-catalog?open=${api.id}`}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm hover:bg-muted"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-foreground">
+                        {api.name} <span className="font-normal text-muted-foreground">{api.version}</span>
+                      </span>
+                      <span className="block truncate font-mono text-xs text-muted-foreground">{api.context}</span>
+                    </span>
+                    <ApiStageBadge stage={api.stage} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {catalog.isPending ? "Loading…" : "No API in the catalog lists this app yet."}
+            </p>
+          )}
+        </DetailSection>
+      </ConsumerAppSheet>
     </div>
   );
 }
