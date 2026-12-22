@@ -9,6 +9,7 @@ import {
   Scale,
   ShieldAlert,
   FileBarChart,
+  ScrollText,
   Settings,
   SquareKanban,
   UsersRound,
@@ -136,6 +137,14 @@ export const NAV_ITEMS: NavItem[] = [
     section: "Team",
     icon: SquareKanban,
     description: "Who is doing what, what is blocked and what is due",
+    roles: TEAM,
+  },
+  {
+    title: "Directives",
+    href: "/directives",
+    section: "Team",
+    icon: ScrollText,
+    description: "Orders from directors to the integration manager",
     roles: TEAM,
   },
   {
