@@ -178,7 +178,7 @@ function MembershipActions({ member }: { member: TeamMember }) {
   return (
     <div className="w-full space-y-2">
       <Label htmlFor="deactivate-reason" className="text-xs">
-        Why is {member.name} leaving the team? Their open tasks and requests must be handed over first.
+        Why is {member.name} leaving the team? The requests they own must be handed over first.
       </Label>
       <Textarea id="deactivate-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
       {error && (
@@ -258,7 +258,7 @@ export function MemberSheet({
             <DetailFields
               fields={[
                 { label: "Planned hours", value: `${w.planned} of ${w.capacity}` },
-                { label: "Open tasks", value: w.openTasks },
+                { label: "Open projects", value: w.openTasks },
                 { label: "Overdue", value: w.overdue },
                 { label: "Blocked", value: w.blocked },
               ]}

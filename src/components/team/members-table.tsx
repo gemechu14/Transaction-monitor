@@ -83,7 +83,7 @@ const COLUMNS: DataTableColumn<TeamMember>[] = [
   },
   {
     key: "tasks",
-    header: "Open tasks",
+    header: "Open projects",
     align: "right",
     value: (m) => m.workload?.openTasks,
     cell: (m) => m.workload?.openTasks ?? "–",
