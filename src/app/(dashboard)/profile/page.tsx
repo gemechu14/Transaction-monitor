@@ -8,16 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ROLE_LABELS } from "@/config/roles";
 import { SITE_CONFIG } from "@/config/site";
 import { useMe } from "@/hooks";
-import type { UserRole } from "@/types/auth";
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  ADMIN: "Administrator",
-  USER: "Analyst",
-  RECONCILIATION: "Reconciliation",
-  DIRECTOR: "Director",
-};
 
 // const ACTIVITY = [
 //   {

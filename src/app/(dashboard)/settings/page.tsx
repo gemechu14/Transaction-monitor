@@ -99,7 +99,7 @@ export default function SettingsPage() {
           {isAdmin && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong">
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-              Admin
+              Manager
             </span>
           )}
         </div>
