@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Radio, Users } from "lucide-react";
+import { Building2, GitCompareArrows, KeyRound, Radio, Scale, Target, Timer, Users } from "lucide-react";
 // import {
 //   AlertTriangle,
 //   Mail,
@@ -14,6 +14,7 @@ import { KeyRound, Radio, Users } from "lucide-react";
 // } from "lucide-react";
 
 import { ChannelConfigCard } from "@/components/settings/channel-config-card";
+import { BrandingTab, MatchingTab, SlaTab, TargetsTab, WeightsTab } from "@/components/settings/hub-settings-tabs";
 import { RolesCard } from "@/components/settings/roles-card";
 import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Button } from "@/components/ui/button";
@@ -27,12 +28,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
 
-type SettingsTab = "users" | "roles" | "channels";
+type SettingsTab = "users" | "roles" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
 
 const SETTINGS_TABS: { value: SettingsTab; label: string; icon: typeof Users }[] = [
   { value: "users", label: "User management", icon: Users },
   { value: "roles", label: "Roles and access", icon: KeyRound },
   { value: "channels", label: "Channel configuration", icon: Radio },
+  { value: "branding", label: "Team and branding", icon: Building2 },
+  { value: "sla", label: "SLAs and thresholds", icon: Timer },
+  { value: "weights", label: "Priority weights", icon: Scale },
+  { value: "matching", label: "Matching rules", icon: GitCompareArrows },
+  { value: "targets", label: "Targets and effort", icon: Target },
 ];
 
 // interface ChannelThreshold {
@@ -130,7 +136,7 @@ export default function SettingsPage() {
         <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="gap-4">
           {/* Pinned flush to the top border while the content scrolls under it; the negative `top` cancels <main>'s padding. */}
           <div className="sticky -top-4 z-20 -mx-4 bg-background px-4 py-2 sm:-top-6 sm:-mx-6 sm:px-6">
-            <TabsList aria-label="Settings sections" className="h-auto! max-w-full rounded-[10px] p-1">
+            <TabsList aria-label="Settings sections" className="h-auto! max-w-full justify-start overflow-x-auto rounded-[10px] p-1">
               {SETTINGS_TABS.map((option) => (
                 <TabsTrigger
                   key={option.value}
@@ -151,6 +157,21 @@ export default function SettingsPage() {
           </TabsContent>
           <TabsContent value="channels">
             <ChannelConfigCard />
+          </TabsContent>
+          <TabsContent value="branding">
+            <BrandingTab />
+          </TabsContent>
+          <TabsContent value="sla">
+            <SlaTab />
+          </TabsContent>
+          <TabsContent value="weights">
+            <WeightsTab />
+          </TabsContent>
+          <TabsContent value="matching">
+            <MatchingTab />
+          </TabsContent>
+          <TabsContent value="targets">
+            <TargetsTab />
           </TabsContent>
         </Tabs>
       ) : (
