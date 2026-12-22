@@ -13,6 +13,7 @@ import type {
   TransactionTrendParams,
 } from "@/types/api";
 import type { RequestListParams } from "@/types/integration";
+import type { SuggestionParams, TaskListParams } from "@/types/tasks";
 
 export const queryKeys = {
   kpis: (params: KpiParams = {}) => ["kpis", params] as const,
@@ -45,4 +46,7 @@ export const queryKeys = {
   /** Prefix of everything that shows team workload, for invalidating after a change. */
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
+  tasks: (params: TaskListParams) => ["team", "tasks", params] as const,
+  task: (id: string) => ["team", "task", id] as const,
+  suggestions: (params: SuggestionParams) => ["team", "suggestions", params] as const,
 };
