@@ -13,6 +13,7 @@ import type {
   TransactionTrendParams,
 } from "@/types/api";
 import type { RequestListParams } from "@/types/integration";
+import type { ImpactParams } from "@/types/impact";
 import type { SuggestionParams, TaskListParams } from "@/types/tasks";
 
 export const queryKeys = {
@@ -55,4 +56,6 @@ export const queryKeys = {
   /** Under "team" because tasks link to open incidents. */
   incidents: (all: boolean) => ["team", "incidents", all] as const,
   incident: (id: string) => ["team", "incident", id] as const,
+  /** Under "team" because finished tasks and resolved incidents change it. */
+  impact: (params: ImpactParams) => ["team", "impact", params] as const,
 };
