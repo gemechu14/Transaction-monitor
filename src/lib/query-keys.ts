@@ -42,4 +42,7 @@ export const queryKeys = {
   requestsAll: () => ["requests"] as const,
   requests: (params: RequestListParams) => ["requests", "list", params] as const,
   request: (id: string) => ["requests", "detail", id] as const,
+  /** Prefix of everything that shows team workload, for invalidating after a change. */
+  teamAll: () => ["team"] as const,
+  members: () => ["team", "members"] as const,
 };
