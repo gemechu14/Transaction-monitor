@@ -15,8 +15,22 @@ import {
 
 import type { UserRole } from "@/types/auth";
 
+/** Sidebar groups, in the order they are shown. */
+export const NAV_SECTIONS = [
+  "Monitoring",
+  "Transactions",
+  "Reconciliation",
+  "Value",
+  "Integration",
+  "Team",
+  "Operations",
+  "Administration",
+] as const;
+export type NavSection = (typeof NAV_SECTIONS)[number];
+
 export interface NavItem {
   title: string;
+  section: NavSection;
   href: string;
   icon: LucideIcon;
   description: string;
@@ -35,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Overview",
     href: "/overview",
+    section: "Monitoring",
     icon: LayoutDashboard,
     description: "Health of every channel routed through the WSO2 API gateway",
     roles: MONITORING,
@@ -42,6 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Channels",
     href: "/channels",
+    section: "Monitoring",
     icon: Network,
     description: "Per-channel throughput, reliability and gateway response times",
     roles: MONITORING,
@@ -49,6 +65,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Comparison",
     href: "/comparison",
+    section: "Monitoring",
     icon: GitCompareArrows,
     description: "Compare two channels, or one channel across two periods",
     roles: MONITORING,
@@ -56,6 +73,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Transactions",
     href: "/transactions",
+    section: "Transactions",
     icon: Receipt,
     description: "Searchable, paginated log of individual transactions.",
     roles: SHARED,
@@ -63,6 +81,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Reconciliation",
     href: "/reconciliation",
+    section: "Reconciliation",
     icon: Scale,
     description: "Inflow against outflow per channel, with exception and reversal exposure",
     roles: SHARED,
@@ -70,6 +89,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Anomalies",
     href: "/anomalies",
+    section: "Monitoring",
     icon: ShieldAlert,
     description: "Detected outliers and suspicious activity across channels.",
     roles: MONITORING,
@@ -77,6 +97,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Reports",
     href: "/reports",
+    section: "Operations",
     icon: FileBarChart,
     description: "Scheduled and on-demand exports for stakeholders.",
     roles: SHARED,
@@ -84,6 +105,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Requests",
     href: "/requests",
+    section: "Integration",
     icon: ClipboardList,
     description: "Everything other teams ask for, in one queue ranked by priority",
     roles: INTEGRATION,
@@ -91,6 +113,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "API catalog",
     href: "/api-catalog",
+    section: "Integration",
     icon: Blocks,
     description: "Every API the team owns, from request to retirement",
     roles: INTEGRATION,
@@ -98,6 +121,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Consumer apps",
     href: "/consumer-apps",
+    section: "Integration",
     icon: Boxes,
     description: "Every internal and external app that calls the team's APIs",
     roles: INTEGRATION,
@@ -105,6 +129,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     title: "Settings",
     href: "/settings",
+    section: "Administration",
     icon: Settings,
     description: "Manage who can access the workspace and what they can do",
     roles: ["ADMIN"],
@@ -129,10 +154,15 @@ export function canOpenPath(role: UserRole | undefined, pathname: string | null)
   return !item || (role !== undefined && item.roles.includes(role));
 }
 
-/** The sidebar for a role: the pages it can open, with its home page first. */
+/** The pages a role can open. */
 export function navItemsFor(role: UserRole | undefined): NavItem[] {
-  if (!role) return [];
-  const home = homePathFor(role);
-  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
-  return [...items.filter((i) => i.href === home), ...items.filter((i) => i.href !== home)];
+  return role ? NAV_ITEMS.filter((item) => item.roles.includes(role)) : [];
+}
+
+/** The sidebar for a role: its pages grouped by section, empty sections left out. */
+export function navSectionsFor(role: UserRole | undefined): { section: NavSection; items: NavItem[] }[] {
+  const items = navItemsFor(role);
+  return NAV_SECTIONS.map((section) => ({ section, items: items.filter((i) => i.section === section) })).filter(
+    (g) => g.items.length > 0,
+  );
 }
