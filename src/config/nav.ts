@@ -11,6 +11,7 @@ import {
   FileBarChart,
   ScrollText,
   Settings,
+  Siren,
   SquareKanban,
   UsersRound,
   type LucideIcon,
@@ -98,6 +99,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShieldAlert,
     description: "Detected outliers and suspicious activity across channels.",
     roles: MONITORING,
+  },
+  {
+    title: "Incidents",
+    href: "/incidents",
+    section: "Operations",
+    icon: Siren,
+    description: "What is broken, who owns it and how long it has been going on",
+    roles: TEAM,
   },
   {
     title: "Reports",
