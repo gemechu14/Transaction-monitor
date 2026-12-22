@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,9 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
   );
   const [ownerId, setOwnerId] = useState(request.owner?.id ?? members[0]?.id ?? "");
   const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy >= today ? request.neededBy : ""));
+  const [estimate, setEstimate] = useState(String(request.estimateHours ?? 16));
+  const hours = Number(estimate);
+  const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 2000;
   const [error, setError] = useState<string | null>(null);
   const advance = useAdvanceRequest(request.id);
 
@@ -50,8 +54,10 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
     if (action.needs.includes("owner")) {
       if (!ownerId) return setError("Choose an owner.");
       if (!targetDate || targetDate < today) return setError("Choose a target date from today on.");
+      if (!validHours) return setError("Estimate the work in whole hours, from 1 to 2,000.");
       payload.ownerId = ownerId;
       payload.targetDate = targetDate;
+      payload.estimateHours = hours;
     }
     setError(null);
     advance.mutate(payload, {
@@ -100,7 +106,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
       )}
 
       {needs.has("owner") && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="request-owner" className={FIELD_LABEL}>
               Owner
@@ -132,6 +138,29 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
               min={today}
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="request-estimate" className={FIELD_LABEL}>
+              Estimate (hours)
+            </Label>
+            <Input
+              id="request-estimate"
+              inputMode="numeric"
+              value={estimate}
+              aria-invalid={!validHours || undefined}
+              onChange={(e) => setEstimate(e.target.value)}
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <OwnerSuggestions
+              params={{
+                requestId: request.id,
+                estimateHours: validHours ? hours : undefined,
+                targetDate: targetDate >= today ? targetDate : undefined,
+              }}
+              selected={ownerId}
+              onPick={setOwnerId}
             />
           </div>
         </div>

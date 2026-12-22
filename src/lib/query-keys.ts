@@ -14,7 +14,7 @@ import type {
 } from "@/types/api";
 import type { RequestListParams } from "@/types/integration";
 import type { ImpactParams } from "@/types/impact";
-import type { SuggestionParams, TaskListParams } from "@/types/tasks";
+import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 export const queryKeys = {
   kpis: (params: KpiParams = {}) => ["kpis", params] as const,
@@ -44,13 +44,13 @@ export const queryKeys = {
   requestsAll: () => ["requests"] as const,
   requests: (params: RequestListParams) => ["requests", "list", params] as const,
   request: (id: string) => ["requests", "detail", id] as const,
+  /** Under "requests", so every request change refreshes the board. */
+  board: () => ["requests", "board"] as const,
+  ownerSuggestions: (params: OwnerSuggestionParams) => ["requests", "owner-suggestions", params] as const,
   hubSettings: () => ["hub-settings"] as const,
   /** Prefix of everything that shows team workload, for invalidating after a change. */
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
-  tasks: (params: TaskListParams) => ["team", "tasks", params] as const,
-  task: (id: string) => ["team", "task", id] as const,
-  suggestions: (params: SuggestionParams) => ["team", "suggestions", params] as const,
   /** Under "team" because tasks link to directives and finishing one changes its progress. */
   directives: () => ["team", "directives"] as const,
   directive: (id: string) => ["team", "directive", id] as const,
