@@ -91,7 +91,13 @@ export interface IntegrationRequest {
   /** Who or what it is waiting on, e.g. "Build"; null once finished. */
   step: string | null;
   requester: TeamMember;
+  /** A team inside the bank, or an outside company. */
+  requesterKind: RequesterKind;
+  /** The asking team or company; null on requests from before it was asked. */
+  requesterOrg: string | null;
   owner: TeamMember | null;
+  /** The owner's estimate in hours, set when it was assigned. */
+  estimateHours: number | null;
   /** Weighted 1–5; null until scored. */
   score: number | null;
   /** Place in the queue of open requests; null once finished. */
@@ -135,6 +141,28 @@ export interface NewRequestPayload {
   neededBy: string;
   expectedVolume: number | null;
   expectedValue: number | null;
+  requesterKind: RequesterKind;
+  requesterOrg: string;
+}
+
+export type RequesterKind = "INTERNAL" | "EXTERNAL";
+
+/** A request on the project board: its column and where it may move. */
+export type BoardColumn = "doing" | "testing" | "acceptance" | "release" | "done";
+
+export interface BoardRequest extends IntegrationRequest {
+  column: BoardColumn;
+  /** The columns in this request's flow. */
+  columns: BoardColumn[];
+  /** The owner and managers move cards. */
+  canMove: boolean;
+}
+
+export interface BoardResponse {
+  columns: { id: BoardColumn; label: string }[];
+  rows: BoardRequest[];
+  /** Done work stays this many days. */
+  doneDays: number;
 }
 
 export interface RequestComment {
@@ -191,4 +219,6 @@ export interface AdvanceRequestPayload {
   ownerId?: string;
   /** "YYYY-MM-DD" */
   targetDate?: string;
+  /** Whole hours; needed with an owner. */
+  estimateHours?: number;
 }

@@ -3,7 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { REQUEST_STAGE_LABELS, requestStageStyle } from "@/config/request-stages";
 import { cn } from "@/lib/utils";
-import type { RequestStage } from "@/types/integration";
+import type { IntegrationRequest, RequestStage } from "@/types/integration";
 
 export function RequestStageBadge({ stage }: { stage: RequestStage }) {
   return (
@@ -35,6 +35,20 @@ export function ScoreBar({ score, className }: { score: number | null; className
         />
       </span>
       <span className="text-sm font-semibold text-foreground tabular-nums">{score.toFixed(2)}</span>
+    </span>
+  );
+}
+
+/** The asking team or company, marked internal or external, with the person who sent it. */
+export function RequestFrom({ request }: { request: Pick<IntegrationRequest, "requesterKind" | "requesterOrg" | "requester"> }) {
+  const external = request.requesterKind === "EXTERNAL";
+  return (
+    <span className="flex min-w-36 flex-col items-start gap-1">
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="font-medium text-foreground">{request.requesterOrg ?? request.requester.name}</span>
+        <Badge variant={external ? "info" : "outline"}>{external ? "External" : "Internal"}</Badge>
+      </span>
+      {request.requesterOrg && <span className="text-xs text-muted-foreground">{request.requester.name}</span>}
     </span>
   );
 }

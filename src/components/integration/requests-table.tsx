@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
-import { OverdueBadge, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
+import { OverdueBadge, RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { SlaBadge } from "@/components/shared/sla-badge";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { formatDateLabel } from "@/lib/date";
@@ -40,6 +40,12 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
         </p>
       </div>
     ),
+  },
+  {
+    key: "from",
+    header: "From",
+    value: (r) => r.requesterOrg ?? r.requester.name,
+    cell: (r) => <RequestFrom request={r} />,
   },
   {
     key: "from",

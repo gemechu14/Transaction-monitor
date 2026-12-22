@@ -29,7 +29,7 @@ import { AuthApiError } from "@/lib/api/auth-client";
 import { toISODate } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import { validateNewRequest, type NewRequestForm } from "@/lib/validation/requests";
-import type { RequestType } from "@/types/integration";
+import type { RequesterKind, RequestType } from "@/types/integration";
 
 const NO_APP = "none";
 
@@ -47,6 +47,8 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
     type: "SUPPORT",
     title: "",
     reason: "",
+    requesterKind: "INTERNAL",
+    requesterOrg: "",
     source: "",
     neededBy: "",
     expectedVolume: "",
@@ -142,6 +144,42 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
               ))}
             </ToggleGroup>
           </fieldset>
+
+          <fieldset className="space-y-1.5">
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Who is asking?</legend>
+            <ToggleGroup
+              variant="outline"
+              aria-label="Who is asking"
+              value={[form.requesterKind]}
+              onValueChange={(value) => value[0] && set("requesterKind", value[0] as RequesterKind)}
+              className="flex flex-wrap justify-start gap-1.5"
+            >
+              <ToggleGroupItem
+                value="INTERNAL"
+                className="rounded-full px-3.5 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
+              >
+                A team in the bank
+              </ToggleGroupItem>
+              <ToggleGroupItem
+                value="EXTERNAL"
+                className="rounded-full px-3.5 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
+              >
+                An outside company
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </fieldset>
+          {field(
+            "requesterOrg",
+            form.requesterKind === "EXTERNAL" ? "Company" : "Team",
+            <Input
+              id="request-requesterOrg"
+              value={form.requesterOrg}
+              maxLength={80}
+              placeholder={form.requesterKind === "EXTERNAL" ? "Ethio telecom" : "Retail Banking"}
+              aria-invalid={invalid("requesterOrg")}
+              onChange={(e) => set("requesterOrg", e.target.value)}
+            />,
+          )}
 
           {field(
             "title",

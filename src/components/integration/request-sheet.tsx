@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
 
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
-import { RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
+import { RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { RequestProgress } from "@/components/integration/request-progress";
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
 import { SlaBadge } from "@/components/shared/sla-badge";
@@ -95,6 +95,9 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
         </Stat>
         <Stat icon={ClipboardList} label="Owner">
           {request.owner?.name ?? "Not yet"}
+          {request.owner && request.estimateHours && (
+            <span className="block text-xs font-normal text-muted-foreground">{request.estimateHours} h estimated</span>
+          )}
         </Stat>
         <Stat icon={CalendarDays} label="Target">
           <span className={cn(request.overdue && "text-status-failed")}>
@@ -110,7 +113,7 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
         <p className="text-sm leading-relaxed whitespace-pre-line">{request.reason}</p>
         <DetailFields
           fields={[
-            { label: "From", value: request.requester.name },
+            { label: "From", value: <RequestFrom request={request} />, wide: true },
             { label: "Type", value: REQUEST_TYPE_LABELS[request.type] },
             ...(request.source ? [{ label: "App", value: sourceLabel(request.source) }] : []),
             { label: "Needed by", value: formatDateLabel(request.neededBy) },
