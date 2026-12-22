@@ -16,7 +16,7 @@ export function useMembers() {
 }
 
 /** Every member change refreshes the members and anything else that shows workload. */
-function useTeamMutation<A>(fn: (args: A) => Promise<unknown>) {
+function useTeamMutation<A, R>(fn: (args: A) => Promise<R>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
