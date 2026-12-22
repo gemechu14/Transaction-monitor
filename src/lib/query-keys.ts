@@ -49,4 +49,7 @@ export const queryKeys = {
   tasks: (params: TaskListParams) => ["team", "tasks", params] as const,
   task: (id: string) => ["team", "task", id] as const,
   suggestions: (params: SuggestionParams) => ["team", "suggestions", params] as const,
+  /** Under "team" because tasks link to directives and finishing one changes its progress. */
+  directives: () => ["team", "directives"] as const,
+  directive: (id: string) => ["team", "directive", id] as const,
 };
