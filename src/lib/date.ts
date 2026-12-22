@@ -108,3 +108,10 @@ export function formatDateTimeUTC(iso: string): string {
   const minutes = String(date.getUTCMinutes()).padStart(2, "0");
   return `${day} ${month} ${year}, ${hours}:${minutes}`;
 }
+
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** "22 Dec, 14:30" in the viewer's time, for comments and history. */
+export function formatDateTime(iso: string): string {
+  return DATE_TIME.format(new Date(iso));
+}
