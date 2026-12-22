@@ -17,10 +17,11 @@ import { queryKeys } from "@/lib/query-keys";
 import type { NewTaskPayload, SuggestionParams, TaskListParams, TaskUpdatePayload } from "@/types/tasks";
 
 /** The board; keeps the last one on screen while a new filter loads. */
-export function useTasks(params: TaskListParams) {
+export function useTasks(params: TaskListParams, enabled = true) {
   return useQuery({
     queryKey: queryKeys.tasks(params),
     queryFn: () => listTasks(params),
+    enabled,
     placeholderData: keepPreviousData,
     staleTime: 15_000,
   });
