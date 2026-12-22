@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { navSectionsFor, type NavItem } from "@/config/nav";
-import { useMe } from "@/hooks";
+import { useHubSettings, useMe } from "@/hooks";
 import { cn } from "@/lib/utils";
 
 export function NavLinks({
@@ -21,7 +21,8 @@ export function NavLinks({
 }) {
   const pathname = usePathname();
   const meQuery = useMe();
-  const sections = navSectionsFor(meQuery.data?.user.role);
+  const settings = useHubSettings({ enabled: !!meQuery.data });
+  const sections = navSectionsFor(meQuery.data?.user.role, settings.data?.settings.branding.modules);
 
   // Full-width rows: the active one gets a light-blue band, blue text and a solid bar on the left edge.
   const renderItem = (item: NavItem) => {

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import type { UserRole } from "@/types/auth";
+import type { HubModule } from "@/types/settings";
 
 /** Sidebar groups, in the order they are shown. */
 export const NAV_SECTIONS = [
@@ -41,6 +42,8 @@ export interface NavItem {
   description: string;
   /** Who can see and open this page. */
   roles: readonly UserRole[];
+  /** The hub module it belongs to; Settings can switch a module's pages off in the sidebar. */
+  module?: HubModule;
 }
 
 /** The monitoring dashboard: admins and regular users. */
@@ -108,6 +111,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Siren,
     description: "What is broken, who owns it and how long it has been going on",
     roles: TEAM,
+    module: "operations",
   },
   {
     title: "Reports",
@@ -124,6 +128,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Trophy,
     description: "What the integration team delivered and kept running",
     roles: TEAM,
+    module: "value",
   },
   {
     title: "Requests",
@@ -132,6 +137,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ClipboardList,
     description: "Everything other teams ask for, in one queue ranked by priority",
     roles: INTEGRATION,
+    module: "integration",
   },
   {
     title: "API catalog",
@@ -140,6 +146,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Blocks,
     description: "Every API the team owns, from request to retirement",
     roles: INTEGRATION,
+    module: "integration",
   },
   {
     title: "Consumer apps",
@@ -148,6 +155,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Boxes,
     description: "Every internal and external app that calls the team's APIs",
     roles: INTEGRATION,
+    module: "integration",
   },
   {
     title: "Task board",
@@ -156,6 +164,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: SquareKanban,
     description: "Who is doing what, what is blocked and what is due",
     roles: TEAM,
+    module: "team",
   },
   {
     title: "Directives",
@@ -164,6 +173,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ScrollText,
     description: "Orders from directors to the integration manager",
     roles: TEAM,
+    module: "team",
   },
   {
     title: "Members",
@@ -172,6 +182,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: UsersRound,
     description: "People, experience, workload and who is on call",
     roles: TEAM,
+    module: "team",
   },
   {
     title: "Settings",
@@ -206,9 +217,12 @@ export function navItemsFor(role: UserRole | undefined): NavItem[] {
   return role ? NAV_ITEMS.filter((item) => item.roles.includes(role)) : [];
 }
 
-/** The sidebar for a role: its pages grouped by section, empty sections left out. */
-export function navSectionsFor(role: UserRole | undefined): { section: NavSection; items: NavItem[] }[] {
-  const items = navItemsFor(role);
+/** The sidebar for a role: its pages grouped by section, empty sections left out. Modules switched off are hidden. */
+export function navSectionsFor(
+  role: UserRole | undefined,
+  modules?: Partial<Record<HubModule, boolean>>,
+): { section: NavSection; items: NavItem[] }[] {
+  const items = navItemsFor(role).filter((i) => !i.module || modules?.[i.module] !== false);
   return NAV_SECTIONS.map((section) => ({ section, items: items.filter((i) => i.section === section) })).filter(
     (g) => g.items.length > 0,
   );

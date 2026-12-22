@@ -41,7 +41,7 @@ const MODULE_SWITCHES: SwitchSpec[] = [
   { group: "modules", key: "value", label: "Value", hint: "Team impact and the value pages" },
   { group: "modules", key: "integration", label: "Integration", hint: "Requests, API catalog and consumer apps" },
   { group: "modules", key: "team", label: "Team", hint: "Task board, directives and members" },
-  { group: "modules", key: "operations", label: "Operations", hint: "Incidents and reports" },
+  { group: "modules", key: "operations", label: "Operations", hint: "Incidents" },
 ];
 
 export function BrandingTab() {
