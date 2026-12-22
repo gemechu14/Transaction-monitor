@@ -27,8 +27,40 @@ export interface ImpactResponse {
     inDeliveryNow: number;
     delivered: { id: string; title: string; owner: string | null; closedAt: string }[];
   };
+  /** From WSO2; null when it can't be reached. */
+  value: ImpactValue | null;
   milestones: Milestone[];
   canAddMilestone: boolean;
+}
+
+export interface TargetProgress {
+  actual: number;
+  target: number;
+  /** actual / target */
+  share: number;
+  /** The target spread evenly over the month, up to today. */
+  expectedByNow: number;
+  onTrack: boolean;
+}
+
+export interface ImpactValue {
+  range: {
+    transactions: number;
+    amount: number;
+    saved: { hours: number; cost: number };
+    /** WSO2 sources that didn't answer and are left out. */
+    missingSources: string[];
+  } | null;
+  month: {
+    from: string;
+    to: string;
+    volume: TargetProgress;
+    value: TargetProgress;
+    missingSources: string[];
+  } | null;
+  /** Shown only: WSO2 doesn't report success rates yet. */
+  successRateTarget: number;
+  effort: { minutesPerTransaction: number; automatedShare: number; hourlyCost: number };
 }
 
 export type ImpactParams = { days: number } | { from: string; to: string };

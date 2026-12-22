@@ -6,6 +6,7 @@ import { Activity, AppWindow, Clock, Rocket, Timer, Wrench } from "lucide-react"
 import { ApiStagesCard, formatUptime, StatTile } from "@/components/impact/impact-stats";
 import { DeliveredCard } from "@/components/impact/delivered-card";
 import { MilestonesCard } from "@/components/impact/milestones-card";
+import { ValueSection } from "@/components/impact/value-section";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { formatMinutes } from "@/config/incidents";
@@ -97,6 +98,8 @@ function TeamImpactBody() {
           hint="From request to closed, on average"
         />
       </div>
+
+      <ValueSection value={data?.value} isLoading={loading} />
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
