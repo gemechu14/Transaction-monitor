@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { ChevronRight, Menu } from "lucide-react";
 
 import { NavLinks } from "@/components/layout/nav-links";
 import { SidebarProfile } from "@/components/layout/sidebar-profile";
@@ -79,7 +79,15 @@ export function TopNav() {
       </Sheet>
 
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-base font-semibold text-foreground">{page.title}</h1>
+        <h1 className="flex min-w-0 items-center gap-1.5 truncate text-base font-semibold text-foreground">
+          {"section" in page && (
+            <>
+              <span className="hidden font-normal text-muted-foreground sm:inline">{page.section}</span>
+              <ChevronRight aria-hidden className="hidden size-4 shrink-0 text-muted-foreground sm:inline" />
+            </>
+          )}
+          <span className="truncate">{page.title}</span>
+        </h1>
         <p className="truncate text-xs text-muted-foreground">{page.description}</p>
       </div>
 
