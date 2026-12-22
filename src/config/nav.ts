@@ -12,6 +12,7 @@ import {
   ScrollText,
   Settings,
   Siren,
+  Trophy,
   SquareKanban,
   UsersRound,
   type LucideIcon,
@@ -115,6 +116,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: FileBarChart,
     description: "Scheduled and on-demand exports for stakeholders.",
     roles: SHARED,
+  },
+  {
+    title: "Team impact",
+    href: "/team-impact",
+    section: "Value",
+    icon: Trophy,
+    description: "What the integration team delivered and kept running",
+    roles: TEAM,
   },
   {
     title: "Requests",
