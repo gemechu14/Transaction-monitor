@@ -52,4 +52,7 @@ export const queryKeys = {
   /** Under "team" because tasks link to directives and finishing one changes its progress. */
   directives: () => ["team", "directives"] as const,
   directive: (id: string) => ["team", "directive", id] as const,
+  /** Under "team" because tasks link to open incidents. */
+  incidents: (all: boolean) => ["team", "incidents", all] as const,
+  incident: (id: string) => ["team", "incident", id] as const,
 };
