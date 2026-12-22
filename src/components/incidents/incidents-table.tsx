@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { Badge } from "@/components/ui/badge";
 import {
   formatMinutes,
@@ -85,7 +86,12 @@ const COLUMNS: DataTableColumn<Incident>[] = [
     key: "state",
     header: "State",
     value: (i) => INCIDENT_STATES.indexOf(i.state),
-    cell: (i) => <IncidentStateBadge state={i.state} />,
+    cell: (i) => (
+      <span className="flex flex-col items-start gap-1">
+        <IncidentStateBadge state={i.state} />
+        <SlaBadge clock={i.ackSla} />
+      </span>
+    ),
   },
 ];
 

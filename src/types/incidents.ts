@@ -1,4 +1,5 @@
 import type { ActivityLine } from "@/components/shared/note-thread";
+import type { SlaClock } from "@/types/sla";
 
 export type IncidentSeverity = "SEV1" | "SEV2" | "SEV3" | "SEV4";
 export type IncidentState = "OPEN" | "ACKNOWLEDGED" | "FIXING" | "VERIFYING" | "ROOT_CAUSE" | "CLOSED";
@@ -38,6 +39,8 @@ export interface Incident {
   durationMinutes: number | null;
   runningMinutes: number | null;
   timeline: ActivityLine[];
+  /** Counts down until it is acknowledged; null after. */
+  ackSla: SlaClock | null;
   actions: IncidentAction[];
 }
 
@@ -52,6 +55,8 @@ export interface IncidentsResponse {
   members: Named[];
   onCall: Named | null;
   canReport: boolean;
+  /** Open incidents nobody acknowledged within the SLA. */
+  ackOverdue: number;
 }
 
 export interface IncidentDetailResponse {
