@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AUTH_ME_QUERY_KEY } from "@/hooks/use-auth";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { createUser, deleteUser, listUsers, updateUser } from "@/lib/api/auth";
+import { getRoles } from "@/lib/api/roles";
 import type { AdminUsersParams, CreateUserPayload, UpdateUserPayload } from "@/types/auth";
 
 const ADMIN_USERS_QUERY_KEY = "admin-users";
@@ -63,4 +64,9 @@ export function useDeleteUser() {
       queryClient.invalidateQueries({ queryKey: [ADMIN_USERS_QUERY_KEY] });
     },
   });
+}
+
+/** Roles with people per role. Under the users key, so a role change in user management refreshes the counts. */
+export function useRoles(options: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: [ADMIN_USERS_QUERY_KEY, "roles"], queryFn: getRoles, enabled: options.enabled ?? true });
 }
