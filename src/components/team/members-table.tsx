@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
-import { AwayBadge, ExperienceBadge, LoadBar, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
+import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
 import { Badge } from "@/components/ui/badge";
 import { EXPERIENCE_LEVELS } from "@/config/team";
 import type { TeamMember } from "@/types/team";
@@ -39,6 +39,7 @@ function Now({ m }: { m: TeamMember }) {
       </Badge>,
     );
   }
+  if (m.role === "ADMIN") items.push(<ManagerBadge key="manager" />);
   if (m.onCallNow) items.push(<OnCallBadge key="on-call" />);
   if (m.away) items.push(<AwayBadge key="away" leave={m.away} />);
   return items.length ? <span className="flex flex-wrap gap-1">{items}</span> : <span className="text-muted-foreground">–</span>;

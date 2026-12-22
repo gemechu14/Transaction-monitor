@@ -19,11 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ROLE_LABELS, TEAM_MEMBER_ROLES } from "@/config/roles";
 import { EXPERIENCE_HINTS, EXPERIENCE_LABELS, EXPERIENCE_LEVELS } from "@/config/team";
 import { useRegisterMember, useUpdateMember } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { validateMember, type MemberForm } from "@/lib/validation/members";
-import type { ExperienceLevel, MembersResponse, TeamMember } from "@/types/team";
+import type { ExperienceLevel, MembersResponse, TeamMember, TeamRole } from "@/types/team";
 
 const NEW_PERSON = "new";
 
@@ -48,6 +49,7 @@ export function MemberFormDialog({
     weeklyHours: String(member?.weeklyHours ?? 32),
     skills: member?.skills.join(", ") ?? "",
     domains: member?.domains.join(", ") ?? "",
+    role: member?.role === "ADMIN" ? "ADMIN" : "USER",
   });
   const [existing, setExisting] = useState(NEW_PERSON);
   const [error, setError] = useState<{ field?: keyof MemberForm; message: string } | null>(null);
@@ -64,7 +66,13 @@ export function MemberFormDialog({
   function pickExisting(id: string) {
     setExisting(id);
     const person = notOnTeam.find((p) => p.id === id);
-    setForm((f) => ({ ...f, email: person?.email ?? "", name: person && person.name !== person.email ? person.name : f.name }));
+    // Keep their current role, so picking an existing manager doesn't demote them.
+    setForm((f) => ({
+      ...f,
+      email: person?.email ?? "",
+      name: person && person.name !== person.email ? person.name : f.name,
+      role: person?.role ?? f.role,
+    }));
     setError(null);
   }
 
@@ -77,8 +85,11 @@ export function MemberFormDialog({
     }
     try {
       if (member) {
-        const { name, jobTitle, experience, weeklyHours, skills, domains } = check.data;
-        await update.mutateAsync({ id: member.id, payload: { name, jobTitle, experience, weeklyHours, skills, domains } });
+        const { name, jobTitle, experience, weeklyHours, skills, domains, role } = check.data;
+        await update.mutateAsync({
+          id: member.id,
+          payload: { name, jobTitle, experience, weeklyHours, skills, domains, ...(role !== member.role && { role }) },
+        });
         onSaved(member.id);
       } else {
         const { id } = await register.mutateAsync(check.data);
@@ -135,6 +146,7 @@ export function MemberFormDialog({
                   {notOnTeam.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
                       {p.name === p.email ? p.email : `${p.name}, ${p.email}`}
+                      {p.role === "ADMIN" && `, ${ROLE_LABELS.ADMIN.toLowerCase()}`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -207,6 +219,32 @@ export function MemberFormDialog({
               ))}
             </ToggleGroup>
             <p className="text-xs text-muted-foreground">{EXPERIENCE_HINTS[form.experience as ExperienceLevel]}</p>
+          </fieldset>
+
+          <fieldset className="space-y-1.5 sm:col-span-2">
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Role on the team</legend>
+            <ToggleGroup
+              variant="outline"
+              aria-label="Role on the team"
+              value={[form.role]}
+              onValueChange={(value) => value[0] && set("role", value[0] as TeamRole)}
+              className="flex flex-wrap justify-start gap-1.5"
+            >
+              {TEAM_MEMBER_ROLES.map((role) => (
+                <ToggleGroupItem
+                  key={role}
+                  value={role}
+                  className="rounded-full px-3.5 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
+                >
+                  {ROLE_LABELS[role]}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <p className="text-xs text-muted-foreground">
+              {form.role === "ADMIN"
+                ? "Plans and assigns work, accepts directives, manages users and settings."
+                : "Works tasks, takes unassigned work and handles incidents."}
+            </p>
           </fieldset>
 
           {field(
