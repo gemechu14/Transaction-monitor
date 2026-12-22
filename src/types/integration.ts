@@ -1,5 +1,7 @@
 /** Types for the integration pages, from the TM backend's /api/apis and /api/requests. */
 
+import type { SlaClock } from "@/types/sla";
+
 export type ApiStage = "Requested" | "Design" | "Development" | "Testing" | "UAT" | "Production" | "Deprecated";
 export type ApiEnvironment = "Test" | "UAT" | "Production";
 
@@ -98,6 +100,10 @@ export interface IntegrationRequest {
   neededBy: string;
   targetDate: string | null;
   overdue: boolean;
+  /** When it reached its current stage. */
+  stageEnteredAt: string;
+  /** The triage or decision clock; null at stages no SLA covers. */
+  sla: SlaClock | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -106,7 +112,8 @@ export type RequestGroup = "waiting" | "delivery" | "done" | "rejected";
 
 export interface RequestListResponse {
   rows: IntegrationRequest[];
-  counts: Record<RequestGroup, number>;
+  /** Per progress group, plus how many are past their SLA. */
+  counts: Record<RequestGroup, number> & { slaBreached?: number };
   members: TeamMember[];
   /** Weights in percent. */
   weights: ScoreInput;

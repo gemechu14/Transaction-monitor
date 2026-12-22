@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { ClipboardList, Plus, Search, X } from "lucide-react";
+import { AlarmClock, ClipboardList, Plus, Search, X } from "lucide-react";
 
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { PriorityWeightsPopover } from "@/components/integration/priority-weights-popover";
@@ -10,6 +10,7 @@ import { RequestsTable } from "@/components/integration/requests-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -83,6 +84,21 @@ function RequestsBody() {
           isRetrying={requests.isFetching}
           onRetry={() => void requests.refetch()}
         />
+      )}
+
+      {!!data?.counts.slaBreached && (
+        <Alert className="border-status-failed/30">
+          <AlarmClock />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {formatNumber(data.counts.slaBreached)} {data.counts.slaBreached === 1 ? "request is" : "requests are"} past the triage or
+              decision time set in Settings.
+            </span>
+            <Button variant="outline" size="sm" onClick={() => update({ stage: "TRIAGE,DECISION" })}>
+              Show triage and decisions
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       <FilterCards
