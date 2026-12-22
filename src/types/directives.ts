@@ -1,17 +1,8 @@
 import type { Note } from "@/components/shared/note-thread";
-import type { TaskPriority, TaskStatus } from "@/types/tasks";
+import type { TaskPriority } from "@/types/priority";
 
 export type DirectiveState = "SENT" | "IN_PROGRESS" | "REPORTED" | "DONE" | "CANCELLED";
 export type DirectiveActionId = "accept" | "report" | "confirm" | "reopen" | "cancel";
-
-export interface DirectiveTask {
-  id: string;
-  title: string;
-  status: TaskStatus;
-  people: string[];
-  dueDate: string | null;
-  overdue: boolean;
-}
 
 export interface Directive {
   /** "DIR-4" */
@@ -24,9 +15,6 @@ export interface Directive {
   state: DirectiveState;
   stateLabel: string;
   issuedBy: { id: string; name: string; role: string };
-  taskCount: number;
-  doneCount: number;
-  tasks: DirectiveTask[];
   overdue: boolean;
   closedAt: string | null;
   createdAt: string;
@@ -58,7 +46,6 @@ export interface DirectiveHistoryLine {
 export interface DirectiveDetailResponse {
   directive: Directive & { comments: Note[]; history: DirectiveHistoryLine[] };
   actions: DirectiveAction[];
-  canAddTasks: boolean;
   canComment: boolean;
 }
 

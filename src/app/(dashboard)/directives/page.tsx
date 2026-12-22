@@ -116,7 +116,7 @@ function DirectivesBody() {
         </CardContent>
       </Card>
 
-      <DirectiveSheet id={params.get("open")} myId={me.data?.user.userId} onClose={() => update({ open: null })} />
+      <DirectiveSheet id={params.get("open")} onClose={() => update({ open: null })} />
 
       {data?.canIssue && params.get("new") === "1" && (
         <IssueDirectiveDialog onClose={() => update({ new: null })} onIssued={(id) => update({ new: null, open: id })} />

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { NewDirectivePayload } from "@/types/directives";
-import type { TaskPriority } from "@/types/tasks";
+import type { TaskPriority } from "@/types/priority";
 
 /** The issue form. Same limits as the backend. */
 export const directiveFormSchema = z

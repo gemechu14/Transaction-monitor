@@ -5,10 +5,10 @@ import type { ReactNode } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { OverdueBadge } from "@/components/integration/request-badges";
-import { PriorityBadge } from "@/components/tasks/task-card";
+import { PriorityBadge } from "@/components/shared/priority-badge";
 import { Badge } from "@/components/ui/badge";
 import { DIRECTIVE_STATE_LABELS, DIRECTIVE_STATE_STYLES, DIRECTIVE_STATES } from "@/config/directives";
-import { TASK_PRIORITIES } from "@/config/tasks";
+import { TASK_PRIORITIES } from "@/config/priority";
 import { addisDay, formatDateLabel } from "@/lib/date";
 import type { Directive, DirectiveState } from "@/types/directives";
 
@@ -17,21 +17,6 @@ export function DirectiveStateBadge({ state }: { state: DirectiveState }) {
     <Badge variant="secondary" className={DIRECTIVE_STATE_STYLES[state]}>
       {DIRECTIVE_STATE_LABELS[state]}
     </Badge>
-  );
-}
-
-/** Tasks done out of all tasks, as a bar with the count. */
-export function DirectiveProgress({ d }: { d: Pick<Directive, "taskCount" | "doneCount"> }) {
-  if (!d.taskCount) return <span className="text-muted-foreground">No tasks yet</span>;
-  return (
-    <span className="flex min-w-28 items-center gap-2">
-      <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-        <span className="block h-full rounded-full bg-primary" style={{ width: `${(d.doneCount / d.taskCount) * 100}%` }} />
-      </span>
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {d.doneCount}/{d.taskCount} done
-      </span>
-    </span>
   );
 }
 
@@ -63,7 +48,6 @@ const COLUMNS: DataTableColumn<Directive>[] = [
     value: (d) => TASK_PRIORITIES.indexOf(d.priority),
     cell: (d) => <PriorityBadge priority={d.priority} />,
   },
-  { key: "progress", header: "Tasks", value: (d) => (d.taskCount ? d.doneCount / d.taskCount : -1), cell: (d) => <DirectiveProgress d={d} /> },
   {
     key: "due",
     header: "Needed by",
