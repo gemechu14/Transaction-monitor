@@ -6,11 +6,10 @@ import {
   Loader2,
   Pencil,
   Plus,
-  Search,
   Trash2,
 } from "lucide-react";
 
-import { DataTable } from "@/components/data-table/data-table";
+import { DataTable, DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -673,17 +672,12 @@ export function ChannelConfigCard() {
 
   const toolbar = (
     <>
-      <div className="relative max-w-md min-w-0 flex-1 basis-60">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          aria-label="Search channels"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by channel, type, description or owner"
-          className="pl-9"
-        />
-      </div>
+      <DataTableSearch
+        label="Search channels"
+        placeholder="Search by channel, type, description or owner"
+        value={search}
+        onChange={setSearch}
+      />
       <Select items={TYPE_FILTER_ITEMS} value={typeFilter} onValueChange={(value) => setTypeFilter(value as TypeFilter)}>
         <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
           <CalendarClock className="text-primary-strong" />
@@ -697,6 +691,13 @@ export function ChannelConfigCard() {
           ))}
         </SelectContent>
       </Select>
+      <DataTableClear
+        show={!!search.trim() || typeFilter !== "all"}
+        onClear={() => {
+          setSearch("");
+          setTypeFilter("all");
+        }}
+      />
     </>
   );
 
@@ -724,7 +725,6 @@ export function ChannelConfigCard() {
           empty={`No channels match this search${typeFilter !== "all" ? " and type" : ""}.`}
           columnMenu
           toolbar={toolbar}
-          pageSize={10}
           onRowClick={edit}
           rowActions={[{ label: "Edit", icon: Pencil, onSelect: edit }]}
         />

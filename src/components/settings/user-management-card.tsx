@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { Briefcase, EllipsisVertical, Loader2, Pencil, Power, Scale, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Briefcase, EllipsisVertical, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
+import { DataTable, DataTableClear, DataTableSearch, type DataTableColumn } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,15 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
@@ -616,18 +608,12 @@ export function UserManagementCard() {
   const isAdmin = meQuery.data?.user.role === "ADMIN";
 
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | UserStatus>("all");
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
   const usersQuery = useAdminUsers(
     {
-      search: debouncedSearch || undefined,
+      search: search.trim() || undefined,
       role: roleFilter === "all" ? undefined : roleFilter,
       status: statusFilter === "all" ? undefined : statusFilter,
     },
@@ -644,6 +630,61 @@ export function UserManagementCard() {
     return updateUserMutation.isPending && updateUserMutation.variables?.id === id;
   }
 
+  const columns: DataTableColumn<AdminUser>[] = [
+    {
+      key: "user",
+      header: "User",
+      fixed: true,
+      value: (u) => (u.displayName ?? u.email).toLowerCase(),
+      className: "whitespace-normal",
+      cell: (user) => {
+        const isSelf = user.id === currentUserId;
+        return (
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                "flex size-[38px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
+                isSelf ? "bg-orange text-[#3a2618]" : "bg-primary-soft text-primary-strong",
+              )}
+              aria-hidden
+            >
+              {initialsFor(user)}
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <span className="truncate">{user.displayName ?? user.email}</span>
+                {isSelf && <Badge variant="warning">You</Badge>}
+              </p>
+              <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
+        );
+      },
+    },
+    { key: "role", header: "Role", value: (u) => ROLE_LABELS[u.role], cell: (u) => <RolePill role={u.role} /> },
+    { key: "status", header: "Status", value: (u) => u.status, cell: (u) => <StatusLabel user={u} /> },
+    {
+      key: "actions",
+      header: "Actions",
+      fixed: true,
+      align: "right",
+      headClassName: "w-14 text-transparent select-none",
+      cell: (user) => (
+        <UserRowActions
+          user={user}
+          isPending={isPendingFor(user.id)}
+          isSelf={user.id === currentUserId}
+          onToggleStatus={() =>
+            updateUserMutation.mutate({
+              id: user.id,
+              payload: { status: user.status === "ACTIVE" ? "DISABLED" : "ACTIVE" },
+            })
+          }
+        />
+      ),
+    },
+  ];
+
   return (
     <section className="rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,43,0.04)] dark:shadow-none">
       <header className="flex flex-wrap items-start justify-between gap-3 px-6 pt-[22px] max-[620px]:px-[18px]">
@@ -656,156 +697,63 @@ export function UserManagementCard() {
         <AddUserDialog onCreated={() => usersQuery.refetch()} />
       </header>
 
-      {/* On phones: search across the full width, then the two filters side by side. */}
-      <div className="flex flex-wrap items-center gap-2 px-6 pt-5 pb-4 max-[620px]:grid max-[620px]:grid-cols-2 max-[620px]:px-[18px]">
-        <div className="relative min-w-[220px] flex-1 max-[620px]:col-span-2 max-[620px]:min-w-0">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search users"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by email"
-            className="pl-9"
-          />
-        </div>
-
-        <Select
-          items={ROLE_FILTER_ITEMS}
-          value={roleFilter}
-          onValueChange={(value) => setRoleFilter(value as "all" | UserRole)}
-        >
-          <SelectTrigger aria-label="Filter by role" className="w-36 max-[620px]:w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(ROLE_FILTER_ITEMS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select
-          items={STATUS_FILTER_ITEMS}
-          value={statusFilter}
-          onValueChange={(value) => setStatusFilter(value as "all" | UserStatus)}
-        >
-          <SelectTrigger aria-label="Filter by status" className="w-40 max-[620px]:w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(STATUS_FILTER_ITEMS).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="px-6 pt-5 pb-4 max-[620px]:px-[18px]">
+        <DataTable
+          label="Users"
+          columns={columns}
+          rows={users}
+          rowKey={(u) => u.id}
+          rowLabel={(u) => u.displayName ?? u.email}
+          isLoading={usersQuery.isLoading}
+          empty="No users match these filters."
+          columnMenu
+          toolbar={
+            <>
+              <DataTableSearch label="Search users" placeholder="Search by email" value={search} onChange={setSearch} />
+              <Select
+                items={ROLE_FILTER_ITEMS}
+                value={roleFilter}
+                onValueChange={(value) => setRoleFilter(value as "all" | UserRole)}
+              >
+                <SelectTrigger aria-label="Filter by role" className="w-40 max-[620px]:w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(ROLE_FILTER_ITEMS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                items={STATUS_FILTER_ITEMS}
+                value={statusFilter}
+                onValueChange={(value) => setStatusFilter(value as "all" | UserStatus)}
+              >
+                <SelectTrigger aria-label="Filter by status" className="w-40 max-[620px]:w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(STATUS_FILTER_ITEMS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <DataTableClear
+                show={!!search.trim() || roleFilter !== "all" || statusFilter !== "all"}
+                onClear={() => {
+                  setSearch("");
+                  setRoleFilter("all");
+                  setStatusFilter("all");
+                }}
+              />
+            </>
+          }
+        />
       </div>
-
-      {/* Under 640px the Role and Status columns fold into the user cell, so nothing scrolls sideways. */}
-      <Table className="max-[640px]:table-fixed">
-          <TableHeader>
-            <TableRow className="border-t border-line-soft hover:bg-transparent">
-              <TableHead scope="col" className="pr-4 pl-6 text-xs text-muted-foreground max-[640px]:pl-[18px]">User</TableHead>
-              <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">Role</TableHead>
-              <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">Status</TableHead>
-              <TableHead scope="col" className="pr-6 pl-4 text-right max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {usersQuery.isLoading ? (
-              Array.from({ length: 4 }).map((_, index) => (
-                <TableRow key={index} className="h-16 hover:bg-transparent">
-                  <TableCell className="pr-4 pl-6 max-[640px]:pl-[18px]">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="size-[38px] shrink-0 rounded-full" />
-                      <div className="min-w-0 space-y-1.5">
-                        <Skeleton className="h-3.5 w-32 max-w-full" />
-                        <Skeleton className="h-3 w-44 max-w-full" />
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 max-[640px]:hidden">
-                    <Skeleton className="h-6 w-16 rounded-full" />
-                  </TableCell>
-                  <TableCell className="px-4 max-[640px]:hidden">
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell className="pr-6 pl-4 max-[640px]:pr-3 max-[640px]:pl-0" />
-                </TableRow>
-              ))
-            ) : users.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={4} className="h-28 text-center text-sm text-muted-foreground">
-                  No users match these filters.
-                </TableCell>
-              </TableRow>
-            ) : (
-              users.map((user) => {
-                const isSelf = user.id === currentUserId;
-                return (
-                  <TableRow key={user.id} className="h-16">
-                    <TableCell className="py-2.5 pr-4 pl-6 whitespace-normal max-[640px]:pl-[18px]">
-                      <div className="flex items-center gap-3 max-[640px]:items-start">
-                        <span
-                          className={cn(
-                            "flex size-[38px] shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
-                            isSelf ? "bg-orange text-[#3a2618]" : "bg-primary-soft text-primary-strong",
-                          )}
-                          aria-hidden
-                        >
-                          {initialsFor(user)}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                            <span className="truncate">{user.displayName ?? user.email}</span>
-                            {isSelf && <Badge variant="warning">You</Badge>}
-                          </p>
-                          <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
-                          {/* Role and status, shown here when their columns are hidden. */}
-                          <div className="mt-2 hidden flex-wrap items-start gap-x-3 gap-y-1 max-[640px]:flex">
-                            <RolePill role={user.role} />
-                            <StatusLabel user={user} />
-                          </div>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-4 max-[640px]:hidden">
-                      <RolePill role={user.role} />
-                    </TableCell>
-                    <TableCell className="px-4 max-[640px]:hidden">
-                      <StatusLabel user={user} />
-                    </TableCell>
-                    <TableCell className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
-                      <UserRowActions
-                        user={user}
-                        isPending={isPendingFor(user.id)}
-                        isSelf={isSelf}
-                        onToggleStatus={() =>
-                          updateUserMutation.mutate({
-                            id: user.id,
-                            payload: { status: user.status === "ACTIVE" ? "DISABLED" : "ACTIVE" },
-                          })
-                        }
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-      </Table>
-
-      <footer className="border-t border-line-soft px-6 py-3.5 text-[13px] text-muted-foreground max-[620px]:px-[18px]">
-        {usersQuery.isLoading
-          ? "Loading users…"
-          : `Showing ${users.length} ${users.length === 1 ? "user" : "users"}`}
-      </footer>
     </section>
   );
 }
