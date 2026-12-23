@@ -5,7 +5,6 @@ import {
   listMembers,
   reactivateMember,
   registerMember,
-  setOnCall,
   updateMember,
 } from "@/lib/api/team";
 import { queryKeys } from "@/lib/query-keys";
@@ -30,5 +29,3 @@ export const useUpdateMember = () =>
 export const useDeactivateMember = () =>
   useTeamMutation(({ id, reason }: { id: string; reason: string }) => deactivateMember(id, reason));
 export const useReactivateMember = () => useTeamMutation((id: string) => reactivateMember(id));
-export const useSetOnCall = () =>
-  useTeamMutation(({ weekStart, memberId }: { weekStart: string; memberId: string }) => setOnCall(weekStart, memberId));

@@ -5,7 +5,7 @@ import { Loader2, Plus, Trash2, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
-import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
+import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -240,10 +240,9 @@ export function MemberSheet({
         )
       }
     >
-      {(member.role === "ADMIN" || member.onCallNow || member.away) && (
+      {(member.role === "ADMIN" || member.away) && (
         <div className="flex flex-wrap gap-2">
           {member.role === "ADMIN" && <ManagerBadge />}
-          {member.onCallNow && <OnCallBadge />}
           {member.away && <AwayBadge leave={member.away} />}
         </div>
       )}

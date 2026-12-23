@@ -92,10 +92,8 @@ export function ApiCatalogTable({
       rowLabel={(api) => `${api.name} ${api.version}`}
       isLoading={isLoading}
       empty="No API matches these filters."
-      columnMenu
       selectable
       toolbar={toolbar}
-      pageSize={20}
       onRowClick={onOpen}
       rowClassName={(api) => (api.id === selectedId ? "bg-muted" : undefined)}
       rowActions={[

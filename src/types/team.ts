@@ -41,21 +41,11 @@ export interface TeamMember {
   deactivatedAt: string | null;
   leave: Leave[];
   away: Leave | null;
-  onCallNow: boolean;
   workload: Workload | null;
-}
-
-export interface OnCallWeek {
-  weekStart: string;
-  weekEnd: string;
-  memberId: string;
-  name: string;
-  current: boolean;
 }
 
 export interface MembersResponse {
   rows: TeamMember[];
-  onCall: OnCallWeek[];
   /** People who can already sign in but aren't on the team. Admin only. */
   notOnTeam: { id: string; email: string; name: string; role: TeamRole }[];
   experienceLevels: { value: ExperienceLevel; label: string }[];

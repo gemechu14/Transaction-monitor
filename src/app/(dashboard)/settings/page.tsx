@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 // } from "lucide-react";
 
 import { ChannelConfigCard } from "@/components/settings/channel-config-card";
-import { BrandingTab, MatchingTab, SlaTab, TargetsTab, WeightsTab } from "@/components/settings/hub-settings-tabs";
+import { BrandingTab, MatchingTab, SlaTab } from "@/components/settings/hub-settings-tabs";
 import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Button } from "@/components/ui/button";
 // import { Card, CardContent } from "@/components/ui/card"; // the disabled sections below use Card
@@ -26,14 +26,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
 
-type SettingsTab = "users" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
+type SettingsTab = "users" | "channels" | "branding" | "sla" | "matching";
 
 const SETTINGS_TABS: { value: SettingsTab; label: string }[] = [
   { value: "branding", label: "Team and branding" },
   { value: "sla", label: "SLAs and thresholds" },
-  { value: "weights", label: "Priority weights" },
   { value: "matching", label: "Matching rules" },
-  { value: "targets", label: "Targets and effort" },
   { value: "users", label: "Users" },
   { value: "channels", label: "Channels" },
 ];
@@ -160,14 +158,8 @@ export default function SettingsPage() {
           <TabsContent value="sla">
             <SlaTab />
           </TabsContent>
-          <TabsContent value="weights">
-            <WeightsTab />
-          </TabsContent>
           <TabsContent value="matching">
             <MatchingTab />
-          </TabsContent>
-          <TabsContent value="targets">
-            <TargetsTab />
           </TabsContent>
         </Tabs>
       ) : (

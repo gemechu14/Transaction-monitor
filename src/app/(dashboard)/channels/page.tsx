@@ -28,7 +28,7 @@ import { SourceOption } from "@/components/sources/source-option";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { WSO2_SOURCE_LABELS, WSO2_SOURCES, type Wso2Source } from "@/config/wso2-sources";
-import { useAllAdvanced, useDailyTransaction, useOverviewDataset } from "@/hooks";
+import { useAllAdvanced, useDailyTransaction } from "@/hooks";
 import {
   LIVE_RANK_ITEMS,
   computeSourceStats,
@@ -52,9 +52,6 @@ export default function ChannelsPage() {
   const totalsQuery = useAllAdvanced({ startDate: period.range.from, endDate: period.range.to });
   const live = useMemo(() => computeSourceStats(sourceRows(totalsQuery.data)), [totalsQuery.data]);
   const selected = source === "all" ? undefined : live.stats.find((s) => s.source === source);
-
-  // Only for the period picker's earliest date.
-  const dataset = useOverviewDataset().data;
 
   const dailyQuery = useDailyTransaction({ startDate: period.range.from, endDate: period.range.to, source });
   const days = useMemo(
@@ -124,7 +121,7 @@ export default function ChannelsPage() {
             </Select>
           )}
           <div className="min-w-0 max-[620px]:col-span-2 max-[620px]:[&>button]:w-full">
-            <PeriodPicker value={period} onChange={setPeriod} dataFrom={dataset?.from} size="sm" />
+            <PeriodPicker value={period} onChange={setPeriod} size="sm" />
           </div>
           {/* <ExportMenu
             disabled={isLoading || !view}

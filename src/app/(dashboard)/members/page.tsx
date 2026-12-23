@@ -1,18 +1,17 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Search, UserPlus, Users } from "lucide-react";
+import { UserPlus, Users } from "lucide-react";
 
+import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { MemberFormDialog } from "@/components/team/member-form-dialog";
 import { MemberSheet } from "@/components/team/member-sheet";
 import { MembersTable } from "@/components/team/members-table";
-import { OnCallCard } from "@/components/team/on-call-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { loadBand } from "@/config/team";
+import { EXPERIENCE_LEVELS, EXPERIENCE_SHORT, loadBand } from "@/config/team";
 import { useMe, useMembers, useSearchParamsState } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import type { TeamMember } from "@/types/team";
@@ -42,9 +41,11 @@ function MembersBody() {
   const active = all.filter((m) => m.active);
   const group = (Object.keys(GROUPS) as Group[]).find((g) => g === params.get("show")) ?? null;
   const text = search.trim().toLowerCase();
+  const experience = (params.get("experience") ?? "").split(",").filter(Boolean);
   const rows = all.filter(
     (m) =>
       (!group || (m.active && GROUPS[group].match(m))) &&
+      (!experience.length || experience.includes(m.experience)) &&
       (!text ||
         [m.name, m.email, m.jobTitle, m.experienceLabel, ...m.skills, ...m.domains].join(" ").toLowerCase().includes(text)),
   );
@@ -67,7 +68,7 @@ function MembersBody() {
           <h1 className="text-base font-bold text-foreground sm:text-lg">
             Members {data && <span className="text-primary tabular-nums">({formatNumber(active.length)})</span>}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">People, experience, workload and who is on call.</p>
+          <p className="mt-1 text-sm text-muted-foreground">The integration team: people, experience and workload.</p>
         </div>
         {canManage && (
           <Button onClick={() => update({ new: "1" })}>
@@ -94,37 +95,47 @@ function MembersBody() {
         isLoading={members.isPending}
       />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="min-w-0">
-          <CardContent className="space-y-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Search members"
-                placeholder="Name, role, skill or business area"
-                className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <MembersTable
-              rows={rows}
-              isLoading={members.isPending}
-              onOpen={(m) => update({ open: m.id })}
-              empty={
-                <span className="flex flex-col items-center gap-1 py-6">
-                  <Users className="size-5 text-muted-foreground" />
-                  <span className="font-medium text-foreground">No members here</span>
-                  <span className="text-sm text-muted-foreground">
-                    {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
-                  </span>
+      <Card className="min-w-0">
+        <CardContent>
+          <MembersTable
+            toolbar={
+              <>
+                <DataTableSearch
+                  label="Search members"
+                  placeholder="Name, role, skill or business area"
+                  value={search}
+                  onChange={setSearch}
+                />
+                <DataTableFilter
+                  label="Experience"
+                  items={{ all: "All experience", ...Object.fromEntries(EXPERIENCE_LEVELS.map((e) => [e, EXPERIENCE_SHORT[e]])) }}
+                  value={experience.length === 1 ? experience[0] : "all"}
+                  onChange={(value) => update({ experience: value === "all" ? null : value })}
+                />
+                <DataTableClear
+                  show={!!text || experience.length > 0}
+                  onClear={() => {
+                    setSearch("");
+                    update({ experience: null });
+                  }}
+                />
+              </>
+            }
+            rows={rows}
+            isLoading={members.isPending}
+            onOpen={(m) => update({ open: m.id })}
+            empty={
+              <span className="flex flex-col items-center gap-1 py-6">
+                <Users className="size-5 text-muted-foreground" />
+                <span className="font-medium text-foreground">No members here</span>
+                <span className="text-sm text-muted-foreground">
+                  {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
                 </span>
-              }
-            />
-          </CardContent>
-        </Card>
-        {data && <OnCallCard weeks={data.onCall} members={all} canManage={canManage} />}
-      </div>
+              </span>
+            }
+          />
+        </CardContent>
+      </Card>
 
       <MemberSheet
         member={open}

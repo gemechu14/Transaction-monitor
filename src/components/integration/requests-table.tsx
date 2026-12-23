@@ -132,10 +132,8 @@ export function RequestsTable({
       rowLabel={(r) => `${r.id} ${r.title}`}
       isLoading={isLoading}
       empty={empty}
-      columnMenu
       selectable
       toolbar={toolbar}
-      pageSize={20}
       onRowClick={onOpen}
       rowClassName={(r) => (r.id === selectedId ? "bg-muted" : undefined)}
       rowActions={onOpen ? [{ label: "Open", icon: ClipboardList, onSelect: onOpen }] : undefined}

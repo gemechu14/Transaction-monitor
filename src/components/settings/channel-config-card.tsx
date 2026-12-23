@@ -2,15 +2,13 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import {
-  CalendarClock,
   Loader2,
   Pencil,
   Plus,
-  Search,
   Trash2,
 } from "lucide-react";
 
-import { DataTable } from "@/components/data-table/data-table";
+import { DataTable, DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -673,30 +671,25 @@ export function ChannelConfigCard() {
 
   const toolbar = (
     <>
-      <div className="relative max-w-md min-w-0 flex-1 basis-60">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          aria-label="Search channels"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by channel, type, description or owner"
-          className="pl-9"
-        />
-      </div>
-      <Select items={TYPE_FILTER_ITEMS} value={typeFilter} onValueChange={(value) => setTypeFilter(value as TypeFilter)}>
-        <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
-          <CalendarClock className="text-primary-strong" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(Object.keys(TYPE_FILTER_ITEMS) as TypeFilter[]).map((value) => (
-            <SelectItem key={value} value={value}>
-              {TYPE_FILTER_ITEMS[value]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <DataTableSearch
+        label="Search channels"
+        placeholder="Search by channel, type, description or owner"
+        value={search}
+        onChange={setSearch}
+      />
+      <DataTableFilter
+        label="Type"
+        items={TYPE_FILTER_ITEMS}
+        value={typeFilter}
+        onChange={(value) => setTypeFilter(value as TypeFilter)}
+      />
+      <DataTableClear
+        show={!!search.trim() || typeFilter !== "all"}
+        onClear={() => {
+          setSearch("");
+          setTypeFilter("all");
+        }}
+      />
     </>
   );
 
@@ -722,9 +715,7 @@ export function ChannelConfigCard() {
           rowLabel={(r) => WSO2_SOURCE_LABELS[r.source]}
           isLoading={infoQuery.isLoading}
           empty={`No channels match this search${typeFilter !== "all" ? " and type" : ""}.`}
-          columnMenu
           toolbar={toolbar}
-          pageSize={10}
           onRowClick={edit}
           rowActions={[{ label: "Edit", icon: Pencil, onSelect: edit }]}
         />
