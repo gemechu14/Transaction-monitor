@@ -17,7 +17,7 @@ import { compareValues, type DataTableColumn, type DataTableSort, type SortDirec
 export type { DataTablePaging } from "./data-table-pagination";
 export type { DataTableRowAction } from "./data-table-row-actions";
 export type { DataTableColumn, DataTableSort } from "./data-table-utils";
-export { DataTableClear, DataTableSearch } from "./data-table-toolbar";
+export { DataTableClear, DataTableFilter, DataTableSearch } from "./data-table-toolbar";
 
 export interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
@@ -81,7 +81,7 @@ export function DataTable<T>({
   containerClassName,
   stickyHeader,
   defaultSort,
-  pageSize: initialPageSize = PAGE_SIZE_OPTIONS[0],
+  pageSize: initialPageSize = 20,
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   paging,
   columnMenu,
