@@ -9,7 +9,7 @@ import { PriorityBadge } from "@/components/tasks/task-card";
 import { Badge } from "@/components/ui/badge";
 import { DIRECTIVE_STATE_LABELS, DIRECTIVE_STATE_STYLES, DIRECTIVE_STATES } from "@/config/directives";
 import { TASK_PRIORITIES } from "@/config/tasks";
-import { formatDateLabel } from "@/lib/date";
+import { addisDay, formatDateLabel } from "@/lib/date";
 import type { Directive, DirectiveState } from "@/types/directives";
 
 export function DirectiveStateBadge({ state }: { state: DirectiveState }) {
@@ -75,7 +75,7 @@ const COLUMNS: DataTableColumn<Directive>[] = [
       </span>
     ),
   },
-  { key: "sent", header: "Sent", hidden: true, value: (d) => d.createdAt, cell: (d) => formatDateLabel(d.createdAt.slice(0, 10)) },
+  { key: "sent", header: "Sent", hidden: true, value: (d) => d.createdAt, cell: (d) => formatDateLabel(addisDay(d.createdAt)) },
 ];
 
 export function DirectivesTable({

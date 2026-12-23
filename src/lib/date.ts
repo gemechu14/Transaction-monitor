@@ -109,9 +109,22 @@ export function formatDateTimeUTC(iso: string): string {
   return `${day} ${month} ${year}, ${hours}:${minutes}`;
 }
 
-const DATE_TIME = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const ADDIS = "Africa/Addis_Ababa";
+const DATE_TIME = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: ADDIS,
+});
+const DAY = new Intl.DateTimeFormat("en-CA", { timeZone: ADDIS });
 
-/** "22 Dec, 14:30" in the viewer's time, for comments and history. */
+/** "22 Dec, 14:30" in Addis Ababa time, for comments and history. */
 export function formatDateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
+}
+
+/** The Addis Ababa day of a timestamp as "YYYY-MM-DD", so late-evening events don't land on the next UTC day. */
+export function addisDay(iso: string): string {
+  return DAY.format(new Date(iso));
 }
