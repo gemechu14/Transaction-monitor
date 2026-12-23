@@ -115,7 +115,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
             <DialogTitle className="text-base font-semibold">New request</DialogTitle>
             <DialogDescription className="text-[13px]">
               {isApi
-                ? "Goes through triage, scoring, approval, build and your acceptance test."
+                ? "Start with these few fields. Add the integration details on the request afterwards."
                 : "Goes to the integration team, who review it and assign someone."}
             </DialogDescription>
           </div>

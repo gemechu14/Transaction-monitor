@@ -16,6 +16,7 @@ import type {
   RequestListParams,
   RequestDetailResponse,
   RequestListResponse,
+  RequestIntake,
 } from "@/types/integration";
 
 /** Every API in the catalog, with the people who can own one. */
@@ -80,6 +81,11 @@ export function getRequest(id: string): Promise<RequestDetailResponse> {
 /** Takes one action on a request, moving it to its next stage. */
 export function advanceRequest(id: string, payload: AdvanceRequestPayload): Promise<{ stage: string }> {
   return authFetch(`/api/requests/${encodeURIComponent(id)}/advance`, { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** Fills in or fixes an API request's integration details. */
+export function saveRequestIntake(id: string, intake: RequestIntake): Promise<{ intake: RequestIntake }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/intake`, { method: "PUT", body: JSON.stringify(intake) });
 }
 
 /** Sets the catalog APIs a request covers. */

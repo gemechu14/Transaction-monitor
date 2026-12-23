@@ -8,11 +8,12 @@ import {
   getRequest,
   listRequests,
   moveRequest,
+  saveRequestIntake,
   setRequestApis,
   suggestOwners,
 } from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
-import type { AdvanceRequestPayload, BoardColumn, NewRequestPayload, RequestListParams } from "@/types/integration";
+import type { AdvanceRequestPayload, BoardColumn, NewRequestPayload, RequestIntake, RequestListParams } from "@/types/integration";
 import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 /** The request queue; keeps showing the last list while a new filter loads. */
@@ -96,6 +97,14 @@ export function useSetRequestApis(id: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
         queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
       ]),
+  });
+}
+
+export function useSaveRequestIntake(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (intake: RequestIntake) => saveRequestIntake(id, intake),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
   });
 }
 

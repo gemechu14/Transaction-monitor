@@ -174,6 +174,31 @@ export type RequestStage =
   | "CLOSED"
   | "REJECTED";
 
+export type DataFlow = "SEND" | "RECEIVE" | "BOTH";
+export type DataClassification = "PUBLIC" | "INTERNAL" | "CONFIDENTIAL" | "RESTRICTED";
+export type Connectivity = "INTERNAL_NETWORK" | "VPN" | "PRIVATE_LINK" | "INTERNET";
+export type IntegrationStyle = "REST" | "SOAP" | "FILE" | "MESSAGING" | "OTHER";
+/** Tier 1 Critical, Tier 2 Elevated, Tier 3 Standard. */
+export type RiskTier = "TIER_1" | "TIER_2" | "TIER_3";
+export type IntegrationSize = "MINOR" | "MAJOR" | "COMPLEX";
+
+/** The request form's integration details (API requests). */
+export interface RequestIntake {
+  /** Owns the integration after go-live. */
+  businessOwner: string;
+  dataFlow: DataFlow;
+  classification: DataClassification;
+  personalData: boolean;
+  /** Account, balance or transaction data. */
+  financialData: boolean;
+  connectivity: Connectivity;
+  style: IntegrationStyle;
+  /** The company's country; needed when a company asks. */
+  country: string | null;
+  /** Where the company's servers are. */
+  serverLocation: string | null;
+}
+
 /** The four 1–5 ratings behind a request's priority score. */
 export interface ScoreInput {
   businessValue: number;
@@ -206,6 +231,13 @@ export interface IntegrationRequest {
   estimateHours: number | null;
   /** Weighted 1–5; null until scored. */
   score: number | null;
+  /** Set when an API request is assigned. */
+  riskTier: RiskTier | null;
+  size: IntegrationSize | null;
+  /** Working days the size allows from the start of the build to the test sign-off. */
+  buildDays: number | null;
+  /** The integration details; null until someone fills them in. */
+  intake: RequestIntake | null;
   /** Place in the queue of open requests; null once finished. */
   queuePosition: number | null;
   /** "YYYY-MM-DD" */
@@ -306,7 +338,7 @@ export interface IntegrationRequestDetail extends IntegrationRequest {
 export interface RequestAction {
   id: string;
   label: string;
-  needs: ("note" | "score" | "owner")[];
+  needs: ("note" | "score" | "owner" | "sizing")[];
 }
 
 export interface RequestDetailResponse {
@@ -316,6 +348,8 @@ export interface RequestDetailResponse {
   flow: RequestStage[];
   /** The manager or the owner, while the request is open. */
   canEditApis: boolean;
+  /** The manager, the owner or whoever logged it, while an API request is open. */
+  canEditIntake: boolean;
   members: TeamMember[];
   weights: ScoreInput;
   /** A starting deadline rating from how soon the request is needed. */
@@ -331,4 +365,6 @@ export interface AdvanceRequestPayload {
   targetDate?: string;
   /** Whole hours; needed with an owner. */
   estimateHours?: number;
+  riskTier?: RiskTier;
+  size?: IntegrationSize;
 }
