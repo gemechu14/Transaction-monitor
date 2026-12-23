@@ -19,12 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { PRIORITY_LABELS, TASK_PRIORITIES } from "@/config/tasks";
+import { PRIORITY_LABELS, TASK_PRIORITIES } from "@/config/priority";
 import { useIssueDirective } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { toISODate } from "@/lib/date";
 import { validateDirective, type DirectiveForm } from "@/lib/validation/directives";
-import type { TaskPriority } from "@/types/tasks";
+import type { TaskPriority } from "@/types/priority";
 
 /** A director sends an order to the integration manager. */
 export function IssueDirectiveDialog({ onClose, onIssued }: { onClose: () => void; onIssued: (id: string) => void }) {

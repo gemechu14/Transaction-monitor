@@ -1,8 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { addRequestComment, advanceRequest, createRequest, getRequest, listRequests } from "@/lib/api/integration";
+import {
+  addRequestComment,
+  advanceRequest,
+  createRequest,
+  getBoard,
+  getRequest,
+  listRequests,
+  moveRequest,
+  suggestOwners,
+} from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
-import type { AdvanceRequestPayload, NewRequestPayload, RequestListParams } from "@/types/integration";
+import type { AdvanceRequestPayload, BoardColumn, NewRequestPayload, RequestListParams } from "@/types/integration";
+import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 /** The request queue; keeps showing the last list while a new filter loads. */
 export function useRequests(params: RequestListParams) {
@@ -31,12 +41,47 @@ export function useRequest(id: string | null) {
   });
 }
 
-/** Moves a request on; refreshes the queue and the request afterwards. */
-export function useAdvanceRequest(id: string) {
+/** Requests and the team's workload both change when a request is assigned or moved. */
+function useRefreshAfterMove() {
   const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.teamAll() }),
+    ]);
+}
+
+/** Moves a request on; refreshes the queue, the board and workload afterwards. */
+export function useAdvanceRequest(id: string) {
+  const refresh = useRefreshAfterMove();
   return useMutation({
     mutationFn: (payload: AdvanceRequestPayload) => advanceRequest(id, payload),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
+    onSettled: refresh,
+  });
+}
+
+/** The project board: assigned requests by delivery stage. */
+export function useBoard() {
+  return useQuery({ queryKey: queryKeys.board(), queryFn: getBoard, staleTime: 15_000 });
+}
+
+/** Drags a card; the request moves to that column's stage. */
+export function useMoveRequest() {
+  const refresh = useRefreshAfterMove();
+  return useMutation({
+    mutationFn: ({ id, column }: { id: string; column: BoardColumn }) => moveRequest(id, column),
+    onSettled: refresh,
+  });
+}
+
+/** Who should own a request; follows the hours and date typed in the assign form. */
+export function useOwnerSuggestions(params: OwnerSuggestionParams, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.ownerSuggestions(params),
+    queryFn: () => suggestOwners(params),
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
   });
 }
 

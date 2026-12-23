@@ -1,8 +1,11 @@
 import { authFetch } from "@/lib/api/auth-client";
+import type { OwnerSuggestionParams, Suggestion } from "@/types/suggestions";
 import type {
   AdvanceRequestPayload,
   ApiCatalogResponse,
   ApiPayload,
+  BoardColumn,
+  BoardResponse,
   CatalogApi,
   NewRequestPayload,
   RequestListParams,
@@ -51,4 +54,22 @@ export function advanceRequest(id: string, payload: AdvanceRequestPayload): Prom
 
 export function addRequestComment(id: string, text: string): Promise<{ id: string }> {
   return authFetch(`/api/requests/${encodeURIComponent(id)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
+}
+
+/** Assigned requests by delivery stage. */
+export function getBoard(): Promise<BoardResponse> {
+  return authFetch("/api/requests/board");
+}
+
+/** Moves a request's card, which moves the request to that column's stage. */
+export function moveRequest(id: string, column: BoardColumn): Promise<{ stage: string }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/move`, { method: "POST", body: JSON.stringify({ column }) });
+}
+
+/** The team ranked to own a request, with the reasons for each place. */
+export function suggestOwners({ requestId, ...params }: OwnerSuggestionParams): Promise<{ suggestions: Suggestion[] }> {
+  const search = new URLSearchParams(
+    Object.entries(params).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])),
+  ).toString();
+  return authFetch(`/api/requests/${encodeURIComponent(requestId)}/suggestions${search ? `?${search}` : ""}`);
 }

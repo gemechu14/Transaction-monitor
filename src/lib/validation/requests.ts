@@ -17,6 +17,8 @@ export const newRequestSchema = z
       .trim()
       .min(20, "Explain what you need and why in at least 20 characters.")
       .max(2000, "Keep the explanation under 2,000 characters."),
+    requesterKind: z.enum(["INTERNAL", "EXTERNAL"]),
+    requesterOrg: z.string().trim().max(80, "Keep the name under 80 characters."),
     source: z.string(),
     neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date you need it by."),
     expectedVolume: z.string(),
@@ -24,6 +26,13 @@ export const newRequestSchema = z
     today: z.string(),
   })
   .superRefine((form, ctx) => {
+    if (form.requesterOrg.length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["requesterOrg"],
+        message: form.requesterKind === "EXTERNAL" ? "Name the company asking." : "Name the team asking.",
+      });
+    }
     if (form.neededBy && form.neededBy < form.today) {
       ctx.addIssue({ code: "custom", path: ["neededBy"], message: "The needed-by date can't be in the past." });
     }
@@ -42,6 +51,8 @@ export const newRequestSchema = z
       type: form.type,
       title: form.title,
       reason: form.reason,
+      requesterKind: form.requesterKind,
+      requesterOrg: form.requesterOrg,
       source: form.source || null,
       neededBy: form.neededBy,
       expectedVolume: API_TYPES.includes(form.type) ? parseNumber(form.expectedVolume) : null,
