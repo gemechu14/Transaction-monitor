@@ -64,6 +64,11 @@ export function advanceRequest(id: string, payload: AdvanceRequestPayload): Prom
   return authFetch(`/api/requests/${encodeURIComponent(id)}/advance`, { method: "POST", body: JSON.stringify(payload) });
 }
 
+/** Sets the catalog APIs a request covers. */
+export function setRequestApis(id: string, apiIds: string[]): Promise<{ apiIds: string[] }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/apis`, { method: "PUT", body: JSON.stringify({ apiIds }) });
+}
+
 export function addRequestComment(id: string, text: string): Promise<{ id: string }> {
   return authFetch(`/api/requests/${encodeURIComponent(id)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
 }

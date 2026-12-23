@@ -8,6 +8,7 @@ import {
   getRequest,
   listRequests,
   moveRequest,
+  setRequestApis,
   suggestOwners,
 } from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
@@ -82,6 +83,19 @@ export function useOwnerSuggestions(params: OwnerSuggestionParams, enabled = tru
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+  });
+}
+
+/** Changes a request's APIs; the catalog lists which requests each API belongs to, so it refreshes too. */
+export function useSetRequestApis(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (apiIds: string[]) => setRequestApis(id, apiIds),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
+      ]),
   });
 }
 

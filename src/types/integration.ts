@@ -82,12 +82,14 @@ export interface ApiDocsPayload {
   endpoints: ApiEndpoint[];
 }
 
-/** The catalog API a request is about. */
+/** A catalog API a request (a project) covers, with a short list of its endpoints. */
 export interface LinkedApi {
   id: string;
   name: string;
   version: string;
+  context: string;
   stage: ApiStage;
+  endpoints: Pick<ApiEndpoint, "method" | "path" | "summary">[];
 }
 
 export interface ApiCatalogResponse {
@@ -143,8 +145,8 @@ export interface IntegrationRequest {
   title: string;
   /** WSO2 source id of the consumer app it concerns, if any. */
   source: string | null;
-  /** The catalog API it is about; a new-API request gets one when it is assigned. */
-  api: LinkedApi | null;
+  /** The catalog APIs it covers; a new-API request gets its first one when it is assigned. */
+  apis: LinkedApi[];
   stage: RequestStage;
   /** Who or what it is waiting on, e.g. "Build"; null once finished. */
   step: string | null;
@@ -266,6 +268,8 @@ export interface RequestDetailResponse {
   actions: RequestAction[];
   /** The stages shown as progress, in order. */
   flow: RequestStage[];
+  /** The manager or the owner, while the request is open. */
+  canEditApis: boolean;
   members: TeamMember[];
   weights: ScoreInput;
   /** A starting deadline rating from how soon the request is needed. */
