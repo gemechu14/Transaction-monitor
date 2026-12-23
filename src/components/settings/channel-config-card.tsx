@@ -197,7 +197,7 @@ function EditChannelDialog({
               Edit {label}
             </DialogTitle>
             <DialogDescription className="text-[13px]">
-              Set the channel&apos;s type, owners and consumer app details. The
+              Set the channel&apos;s type, owners and app details. The
               description shows when people hover over this channel on the dashboard.
             </DialogDescription>
           </div>
@@ -271,7 +271,7 @@ function EditChannelDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor={`channel-app-kind-${source}`} className={FIELD_LABEL}>
-                Consumer app
+                App type
               </Label>
               <Select
                 items={APP_KIND_ITEMS}

@@ -35,7 +35,7 @@ const COLUMNS: DataTableColumn<CatalogApi>[] = [
   },
   {
     key: "consumers",
-    header: "Consumers",
+    header: "Channels",
     className: "max-w-64",
     value: (api) => api.consumers.length,
     cell: (api) =>

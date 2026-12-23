@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ExternalLink, Pencil } from "lucide-react";
 
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
@@ -73,21 +72,17 @@ export function ApiSheet({
             />
           </DetailSection>
 
-          <DetailSection title="Consumers">
+          <DetailSection title="Channels using it">
             {api.consumers.length ? (
               <div className="flex flex-wrap gap-2">
                 {api.consumers.map((source) => (
-                  <Badge
-                    key={source}
-                    variant="info"
-                    render={<Link href={`/consumer-apps?open=${encodeURIComponent(source)}`} />}
-                  >
+                  <Badge key={source} variant="info">
                     {sourceLabel(source)}
                   </Badge>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No app uses this API yet.</p>
+              <p className="text-sm text-muted-foreground">No channel uses this API yet.</p>
             )}
           </DetailSection>
 

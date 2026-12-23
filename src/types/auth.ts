@@ -1,6 +1,6 @@
 /**
  * RECONCILIATION users get the reconciliation dashboard instead of the monitoring one.
- * DIRECTOR users follow the integration pages (requests, API catalog, consumer apps).
+ * DIRECTOR users follow the integration pages (requests and API catalog).
  */
 export type UserRole = "ADMIN" | "USER" | "RECONCILIATION" | "DIRECTOR";
 export type UserStatus = "ACTIVE" | "DISABLED";

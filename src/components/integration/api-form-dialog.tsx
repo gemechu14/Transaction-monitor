@@ -255,11 +255,11 @@ export function ApiFormDialog({
           )}
 
           <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Consumer apps</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Channels using it</legend>
             <ToggleGroup
               multiple
               variant="outline"
-              aria-label="Consumer apps"
+              aria-label="Channels using it"
               value={values.consumers}
               onValueChange={(v) => set("consumers", v as string[])}
               className="flex flex-wrap justify-start gap-1.5"
