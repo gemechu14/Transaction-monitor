@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { AlarmClock, ClipboardList, Plus, Search, X } from "lucide-react";
+import { AlarmClock, ClipboardList, Plus } from "lucide-react";
 
+import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { PriorityWeightsPopover } from "@/components/integration/priority-weights-popover";
 import { RequestSheet } from "@/components/integration/request-sheet";
@@ -13,7 +14,6 @@ import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   REQUEST_GROUPS,
   REQUEST_STAGE_LABELS,
@@ -54,7 +54,7 @@ function RequestsBody() {
     value: formatNumber(data?.counts[g] ?? 0),
     accentClassName: REQUEST_GROUPS[g].accent,
   }));
-  const filtered = stage.length > 0 || type.length > 0 || mine;
+  const filtered = stage.length > 0 || type.length > 0 || mine || text !== "";
 
   return (
     <div className="space-y-4">
@@ -111,46 +111,44 @@ function RequestsBody() {
       />
 
       <Card>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterMenu
-              label="Stage"
-              options={REQUEST_STAGES.map((s) => ({ id: s, label: REQUEST_STAGE_LABELS[s] }))}
-              value={stage}
-              onChange={(value) => update({ stage: value.join(",") })}
-            />
-            <FilterMenu
-              label="Type"
-              options={REQUEST_TYPES.map((t) => ({ id: t, label: REQUEST_TYPE_LABELS[t] }))}
-              value={type}
-              onChange={(value) => update({ type: value.join(",") })}
-            />
-            <Button
-              variant={mine ? "secondary" : "ghost"}
-              aria-pressed={mine}
-              onClick={() => update({ mine: mine ? null : "1" })}
-            >
-              Submitted by me
-            </Button>
-            {filtered && (
-              <Button variant="ghost" onClick={() => update({ stage: null, type: null, mine: null })}>
-                <X data-icon="inline-start" />
-                Clear
-              </Button>
-            )}
-            <div className="relative w-full sm:ml-auto sm:w-72">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Search requests"
-                placeholder="Title, number or person"
-                className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-
+        <CardContent>
           <RequestsTable
+            toolbar={
+              <>
+                <DataTableSearch
+                  label="Search requests"
+                  placeholder="Title, number or person"
+                  value={search}
+                  onChange={setSearch}
+                />
+                <FilterMenu
+                  label="Stage"
+                  options={REQUEST_STAGES.map((s) => ({ id: s, label: REQUEST_STAGE_LABELS[s] }))}
+                  value={stage}
+                  onChange={(value) => update({ stage: value.join(",") })}
+                />
+                <FilterMenu
+                  label="Type"
+                  options={REQUEST_TYPES.map((t) => ({ id: t, label: REQUEST_TYPE_LABELS[t] }))}
+                  value={type}
+                  onChange={(value) => update({ type: value.join(",") })}
+                />
+                <Button
+                  variant={mine ? "secondary" : "ghost"}
+                  aria-pressed={mine}
+                  onClick={() => update({ mine: mine ? null : "1" })}
+                >
+                  Submitted by me
+                </Button>
+                <DataTableClear
+                  show={filtered}
+                  onClear={() => {
+                    setSearch("");
+                    update({ stage: null, type: null, mine: null });
+                  }}
+                />
+              </>
+            }
             rows={rows}
             isLoading={requests.isPending}
             selectedId={params.get("open")}
