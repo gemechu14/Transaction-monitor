@@ -15,7 +15,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const ROLE_HINTS: Record<UserRole, string> = {
   ADMIN: "Runs the integration team, users and settings",
   USER: "Integration developer on the team",
-  DIRECTOR: "Follows the team, submits requests, issues directives",
+  DIRECTOR: "Follows the team and submits requests",
   RECONCILIATION: "Reconciliation team; sees reconciliation only",
 };
 
