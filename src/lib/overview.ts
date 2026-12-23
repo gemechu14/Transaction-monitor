@@ -331,6 +331,13 @@ export function dailySeries(totals: DailyTransactionTotals | undefined, range: D
 }
 
 /** KPIs filled from live WSO2 totals; the rest still come from the mock dataset. */
+/** The Overview's tiles before the WSO2 totals arrive; `applyLiveTotals` fills them. */
+export const LIVE_KPI_TILES: OverviewKpi[] = [
+  { id: "total-value", label: "Total transaction amount (ETB)", shortLabel: "Total amount", value: "—", detail: "" },
+  { id: "total-volume", label: "Total transaction volume", shortLabel: "Transactions", value: "—", detail: "" },
+  { id: "avg-value", label: "Average transaction amount (ETB)", shortLabel: "Avg amount", value: "—", detail: "" },
+];
+
 export const LIVE_KPI_IDS = new Set<OverviewKpi["id"]>(["total-value", "total-volume", "avg-value"]);
 
 /**

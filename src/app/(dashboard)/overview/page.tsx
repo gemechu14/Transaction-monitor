@@ -19,14 +19,13 @@ import { ValueMixCard } from "@/components/overview/value-mix-card";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { usePeriod } from "@/components/providers/period-provider";
-import type { ChannelId } from "@/config/channels";
 import { SourceOption } from "@/components/sources/source-option";
 import { WSO2_SOURCE_LABELS, WSO2_SOURCES, type Wso2Source } from "@/config/wso2-sources";
-import { useAllAdvanced, useDailyTransaction, useMe, useOverviewDataset } from "@/hooks";
+import { useAllAdvanced, useDailyTransaction, useMe } from "@/hooks";
 import {
   LIVE_KPI_IDS,
+  LIVE_KPI_TILES,
   applyLiveTotals,
-  computeOverview,
   dailySeries,
   formatRangeLabel,
   pickSourceTotals,
@@ -38,27 +37,17 @@ const USER_VISIBLE_KPI_IDS = new Set(["total-value", "total-volume", "avg-value"
 export default function OverviewPage() {
   // Shared across pages; kept until the user picks another period.
   const { period, setPeriod } = usePeriod();
-  // `source` (the dropdown, or a click on the distribution card) drives the live
-  // WSO2 totals. The sample dataset no longer has a channel filter, so it stays on "all".
+  // `source` (the dropdown, or a click on the distribution card) drives the live WSO2 totals.
   const [source, setSource] = useState<Wso2Source>("all");
-  const channel: ChannelId | "all" = "all";
 
   const meQuery = useMe();
   const isAdmin = meQuery.data?.user.role === "ADMIN";
 
-  const datasetQuery = useOverviewDataset();
-  const dataset = datasetQuery.data;
   // One call per period returns every source, so switching source needs no refetch.
   const totalsQuery = useAllAdvanced({ startDate: period.range.from, endDate: period.range.to });
-  const isLoading = datasetQuery.isLoading || !dataset;
-
-  const view = useMemo(
-    () => (dataset ? computeOverview(dataset, period.range, channel) : undefined),
-    [dataset, period.range, channel],
-  );
 
   const kpis = applyLiveTotals(
-    (view?.kpis ?? []).filter((kpi) => isAdmin || USER_VISIBLE_KPI_IDS.has(kpi.id)),
+    LIVE_KPI_TILES.filter((kpi) => isAdmin || USER_VISIBLE_KPI_IDS.has(kpi.id)),
     pickSourceTotals(totalsQuery.data, source),
     period.range,
     totalsQuery.error?.message,
@@ -109,7 +98,7 @@ export default function OverviewPage() {
             className="w-48 px-3.5 max-[620px]:col-span-2 max-[620px]:w-full"
           />
           <div className="min-w-0 max-[620px]:[&>button]:w-full">
-            <PeriodPicker value={period} onChange={setPeriod} dataFrom={dataset?.from} size="sm" />
+            <PeriodPicker value={period} onChange={setPeriod} size="sm" />
           </div>
           <ExportMenu
             // The export holds only live API figures, so it waits for (and needs) the totals.
@@ -146,9 +135,9 @@ export default function OverviewPage() {
 
       <OverviewKpiGrid
         kpis={kpis}
-        isLoading={isLoading}
+        isLoading={meQuery.isPending}
         loadingIds={totalsQuery.isPending ? LIVE_KPI_IDS : undefined}
-        skeletonCount={isAdmin ? 6 : USER_VISIBLE_KPI_IDS.size}
+        skeletonCount={isAdmin ? LIVE_KPI_TILES.length : USER_VISIBLE_KPI_IDS.size}
       />
 
       <DailyTransactionsCard
