@@ -68,8 +68,7 @@ export function SlaTab() {
             title="Service levels"
             description="How fast the team commits to answer requests and exceptions."
             fields={[
-              { key: "triageHours", label: "Triage a request within", unit: "hours" },
-              { key: "decisionHours", label: "Decide on a request within", unit: "hours" },
+              { key: "triageHours", label: "Score and assign a new request within", unit: "hours" },
               { key: "exceptionHours", label: "Handle an exception within", unit: "hours", hint: "Used once reconciliation runs on live data." },
             ]}
           />

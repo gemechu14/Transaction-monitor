@@ -9,13 +9,11 @@ export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
   SUPPORT: "Support or issue",
 };
 
-/** New and changed APIs go through scoring, approval, build and acceptance testing. */
+/** New and changed APIs go through triage, build, testing, acceptance and release. */
 export const isApiRequestType = (type: RequestType) => type === "NEW_API" || type === "CHANGE_API";
 
 export const REQUEST_STAGES: readonly RequestStage[] = [
   "TRIAGE",
-  "SCORING",
-  "DECISION",
   "BUILD",
   "TEST",
   "UAT",
@@ -30,8 +28,6 @@ export const REQUEST_STAGES: readonly RequestStage[] = [
 
 export const REQUEST_STAGE_LABELS: Record<RequestStage, string> = {
   TRIAGE: "Triage",
-  SCORING: "Scoring",
-  DECISION: "Decision",
   BUILD: "Build",
   TEST: "Test",
   UAT: "UAT",
@@ -48,7 +44,7 @@ export const REQUEST_STAGE_LABELS: Record<RequestStage, string> = {
 export const REQUEST_GROUPS: Record<RequestGroup, { label: string; stages: RequestStage[]; accent: string }> = {
   waiting: {
     label: "Waiting for a decision",
-    stages: ["TRIAGE", "SCORING", "DECISION", "REVIEW", "INFO_NEEDED"],
+    stages: ["TRIAGE", "REVIEW", "INFO_NEEDED"],
     accent: "bg-status-pending",
   },
   delivery: { label: "In delivery", stages: ["BUILD", "TEST", "UAT", "RELEASE", "IN_WORK", "CONFIRM"], accent: "bg-primary" },

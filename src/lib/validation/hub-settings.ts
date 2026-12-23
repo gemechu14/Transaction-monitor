@@ -31,7 +31,6 @@ export const brandingSchema = z.object({
 
 export const slaSchema = z.object({
   triageHours: num(1, 720, "the triage hours"),
-  decisionHours: num(1, 720, "the decision hours"),
   exceptionHours: num(1, 720, "the exception hours"),
 });
 

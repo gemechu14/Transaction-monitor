@@ -115,8 +115,6 @@ export type RequestType = "NEW_API" | "CHANGE_API" | "ACCESS" | "SUPPORT";
 
 export type RequestStage =
   | "TRIAGE"
-  | "SCORING"
-  | "DECISION"
   | "BUILD"
   | "TEST"
   | "UAT"

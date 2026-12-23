@@ -103,11 +103,11 @@ function RequestsBody() {
           <AlarmClock />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              {formatNumber(data.counts.slaBreached)} {data.counts.slaBreached === 1 ? "request is" : "requests are"} past the triage or
-              decision time set in Settings.
+              {formatNumber(data.counts.slaBreached)} {data.counts.slaBreached === 1 ? "request is" : "requests are"} past the triage time set in
+              Settings.
             </span>
-            <Button variant="outline" size="sm" onClick={() => update({ stage: "TRIAGE,DECISION" })}>
-              Show triage and decisions
+            <Button variant="outline" size="sm" onClick={() => update({ stage: "TRIAGE,REVIEW" })}>
+              Show requests waiting for triage
             </Button>
           </AlertDescription>
         </Alert>
