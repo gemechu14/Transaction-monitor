@@ -5,6 +5,7 @@ import { ClipboardList, Plus, Search, X } from "lucide-react";
 
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { PriorityWeightsPopover } from "@/components/integration/priority-weights-popover";
+import { RequestSheet } from "@/components/integration/request-sheet";
 import { RequestsTable } from "@/components/integration/requests-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { FilterMenu } from "@/components/shared/filter-menu";
@@ -136,6 +137,8 @@ function RequestsBody() {
           <RequestsTable
             rows={rows}
             isLoading={requests.isPending}
+            selectedId={params.get("open")}
+            onOpen={(r) => update({ open: r.id })}
             empty={
               <span className="flex flex-col items-center gap-1 py-6">
                 <ClipboardList className="size-5 text-muted-foreground" />
@@ -148,6 +151,8 @@ function RequestsBody() {
           />
         </CardContent>
       </Card>
+
+      <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
 
       {params.get("new") === "1" && (
         <NewRequestDialog onClose={() => update({ new: null })} onCreated={(id) => update({ new: null, open: id })} />
