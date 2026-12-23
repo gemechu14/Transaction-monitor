@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 import { UserPlus, Users } from "lucide-react";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
@@ -31,6 +32,7 @@ const GROUPS: Record<Group, { label: string; accent: string; match: (m: TeamMemb
 
 function MembersBody() {
   const [params, update] = useSearchParamsState();
+  const router = useRouter();
   const members = useMembers();
   const me = useMe();
   const canManage = me.data?.user.role === "ADMIN";
@@ -123,7 +125,7 @@ function MembersBody() {
             }
             rows={rows}
             isLoading={members.isPending}
-            onOpen={(m) => update({ open: m.id })}
+            onOpen={(m) => router.push(`/members/${m.id}`)}
             empty={
               <span className="flex flex-col items-center gap-1 py-6">
                 <Users className="size-5 text-muted-foreground" />

@@ -52,5 +52,6 @@ export const queryKeys = {
   /** Prefix of everything that shows team workload, for invalidating after a change. */
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
+  member: (id: string) => ["team", "members", id] as const,
   /** Under "team" because delivered requests change it. */
 };

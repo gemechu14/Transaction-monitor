@@ -1,11 +1,16 @@
 import { authFetch } from "@/lib/api/auth-client";
-import type { MemberUpdatePayload, MembersResponse, NewMemberPayload } from "@/types/team";
+import type { MemberDetailResponse, MemberUpdatePayload, MembersResponse, NewMemberPayload } from "@/types/team";
 
 const json = (method: string, body?: unknown) => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 /** The team with experience, workload and leave. */
 export function listMembers(): Promise<MembersResponse> {
   return authFetch("/api/team/members");
+}
+
+/** One member with every project and API they own. */
+export function getMember(id: string): Promise<MemberDetailResponse> {
+  return authFetch(`/api/team/members/${encodeURIComponent(id)}`);
 }
 
 /** Admin only. Pre-approves their Coop email for sign-in and adds them to the team. */
