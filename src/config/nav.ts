@@ -155,7 +155,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/settings",
     section: "Administration",
     icon: Settings,
-    description: "Manage who can access the workspace and what they can do",
+    description: "Branding, service levels, targets, users and channels",
     roles: ["ADMIN"],
   },
 ];
