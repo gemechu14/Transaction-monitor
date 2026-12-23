@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   FileBarChart,
   Settings,
+  SquareKanban,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -128,6 +129,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Boxes,
     description: "Every internal and external app that calls the team's APIs",
     roles: INTEGRATION,
+  },
+  {
+    title: "Task board",
+    href: "/task-board",
+    section: "Team",
+    icon: SquareKanban,
+    description: "Who is doing what, what is blocked and what is due",
+    roles: TEAM,
   },
   {
     title: "Members",
