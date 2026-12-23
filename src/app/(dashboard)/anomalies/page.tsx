@@ -1,21 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
 
+import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { AnomalyDaysTable } from "@/components/anomalies/anomaly-days-table";
 import { AnomalySourcesTable } from "@/components/anomalies/anomaly-sources-table";
 import { DateRangePicker } from "@/components/overview/date-range-picker";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Wso2ChannelSource } from "@/config/wso2-sources";
 import { useDailyTransactionsBySource } from "@/hooks";
 import { analyseSources } from "@/lib/anomalies";
 import { formatDateRangeLabel, getLastNDays, type DateRange } from "@/lib/date";
 import { formatNumber } from "@/lib/format";
 import type { SpikeKind } from "@/lib/spikes";
+
+const KIND_ITEMS: Record<string, string> = { all: "Spikes and dips", spike: "Spikes", dip: "Dips" };
 
 export default function AnomaliesPage() {
   const [range, setRange] = useState<DateRange>(() => getLastNDays(30));
@@ -24,11 +25,19 @@ export default function AnomaliesPage() {
 
   const daily = useDailyTransactionsBySource(range);
   const { summaries, days } = analyseSources(daily.bySource, range);
+  const [search, setSearch] = useState("");
+  const text = search.trim().toLowerCase();
+  const sourceItems: Record<string, string> = {
+    all: "All sources",
+    ...Object.fromEntries(summaries.map((row) => [row.source, row.name])),
+  };
 
   const shownDays = days.filter(
-    (day) => (!kind || day.kind === kind) && (!source || day.source === source),
+    (day) =>
+      (!kind || day.kind === kind) &&
+      (!source || day.source === source) &&
+      (!text || `${day.name} ${day.date}`.toLowerCase().includes(text)),
   );
-  const selectedName = summaries.find((row) => row.source === source)?.name;
 
   const kindCard = (id: SpikeKind, label: string, accentClassName: string): FilterCardItem<SpikeKind> => {
     const matching = days.filter((day) => day.kind === id);
@@ -91,12 +100,29 @@ export default function AnomaliesPage() {
         isLoading={daily.isPending}
         description="Newest first. A day is unusual when it is far outside the source's day-to-day spread and at least 20% off its typical day. Today is left out until it is over."
         toolbar={
-          selectedName ? (
-            <Button variant="outline" size="sm" onClick={() => setSource(null)}>
-              {selectedName}
-              <X />
-            </Button>
-          ) : undefined
+          <>
+            <DataTableSearch label="Search unusual days" placeholder="Search source or date" value={search} onChange={setSearch} />
+            <DataTableFilter
+              label="Source"
+              items={sourceItems}
+              value={source ?? "all"}
+              onChange={(value) => setSource(value === "all" ? null : (value as Wso2ChannelSource))}
+            />
+            <DataTableFilter
+              label="Type"
+              items={KIND_ITEMS}
+              value={kind ?? "all"}
+              onChange={(value) => setKind(value === "all" ? null : (value as SpikeKind))}
+            />
+            <DataTableClear
+              show={!!source || !!kind || !!search.trim()}
+              onClear={() => {
+                setSource(null);
+                setKind(null);
+                setSearch("");
+              }}
+            />
+          </>
         }
       />
     </div>
