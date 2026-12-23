@@ -20,7 +20,7 @@ import {
   REQUEST_TYPE_LABELS,
   REQUEST_TYPES,
 } from "@/config/request-stages";
-import { useRequests, useSearchParamsState } from "@/hooks";
+import { useMe, useRequests, useSearchParamsState } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import type { RequestGroup, RequestStage } from "@/types/integration";
 
@@ -32,7 +32,7 @@ const TYPE_ITEMS: Record<string, string> = {
   all: "All types",
   ...Object.fromEntries(REQUEST_TYPES.map((t) => [t, REQUEST_TYPE_LABELS[t]])),
 };
-const REQUESTER_ITEMS = { all: "Anyone", mine: "Submitted by me" };
+const REQUESTER_ITEMS = { all: "Anyone", mine: "Logged by me" };
 
 const sameStages = (a: RequestStage[], b: RequestStage[]) => a.length === b.length && a.every((s) => b.includes(s));
 
@@ -42,6 +42,8 @@ function RequestsBody() {
   const type = listParam(params.get("type"), REQUEST_TYPES);
   const mine = params.get("mine") === "1";
   const requests = useRequests({ stage, type, mine });
+  // Directors follow the queue; the manager and the team log requests for the companies and teams asking.
+  const canCreate = useMe().data?.user.role !== "DIRECTOR";
   const [search, setSearch] = useState("");
 
   const data = requests.data;
@@ -82,10 +84,12 @@ function RequestsBody() {
         </div>
         <div className="flex flex-wrap gap-2">
           {data && <PriorityWeightsPopover weights={data.weights} />}
-          <Button onClick={() => update({ new: "1" })}>
-            <Plus data-icon="inline-start" />
-            New request
-          </Button>
+          {canCreate && (
+            <Button onClick={() => update({ new: "1" })}>
+              <Plus data-icon="inline-start" />
+              New request
+            </Button>
+          )}
         </div>
       </div>
 
@@ -179,7 +183,7 @@ function RequestsBody() {
 
       <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
 
-      {params.get("new") === "1" && (
+      {canCreate && params.get("new") === "1" && (
         <NewRequestDialog onClose={() => update({ new: null })} onCreated={(id) => update({ new: null, open: id })} />
       )}
     </div>

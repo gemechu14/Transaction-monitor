@@ -39,7 +39,7 @@ export function ScoreBar({ score, className }: { score: number | null; className
   );
 }
 
-/** The asking team or company, marked internal or external, with the person who sent it. */
+/** The asking team or company, marked internal or external, with who logged it. */
 export function RequestFrom({ request }: { request: Pick<IntegrationRequest, "requesterKind" | "requesterOrg" | "requester"> }) {
   const external = request.requesterKind === "EXTERNAL";
   return (
@@ -48,7 +48,7 @@ export function RequestFrom({ request }: { request: Pick<IntegrationRequest, "re
         <span className="font-medium text-foreground">{request.requesterOrg ?? request.requester.name}</span>
         <Badge variant={external ? "info" : "outline"}>{external ? "External" : "Internal"}</Badge>
       </span>
-      {request.requesterOrg && <span className="text-xs text-muted-foreground">{request.requester.name}</span>}
+      {request.requesterOrg && <span className="text-xs text-muted-foreground">Logged by {request.requester.name}</span>}
     </span>
   );
 }
