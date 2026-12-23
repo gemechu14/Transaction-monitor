@@ -130,7 +130,10 @@ export interface LinkedApi {
   name: string;
   version: string;
   context: string;
+  /** The outside company it is for; null for internal APIs. */
+  company: string | null;
   stage: ApiStage;
+  securityStage: ApiSecurityStage;
   endpoints: Pick<ApiEndpoint, "method" | "path" | "summary">[];
 }
 

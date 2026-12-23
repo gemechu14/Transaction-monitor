@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { AlarmClock, ClipboardList, Plus } from "lucide-react";
+import { AlarmClock, ClipboardList, Plus, ShieldAlert } from "lucide-react";
+import { securityHold } from "@/config/api-stages";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
@@ -41,6 +42,8 @@ function RequestsBody() {
   const stage = listParam(params.get("stage"), REQUEST_STAGES);
   const type = listParam(params.get("type"), REQUEST_TYPES);
   const mine = params.get("mine") === "1";
+  // "security=1": only requests held up by the security team.
+  const onSecurity = params.get("security") === "1";
   const requests = useRequests({ stage, type, mine });
   // Directors follow the queue; the manager and the team log requests for the companies and teams asking.
   const canCreate = useMe().data?.user.role !== "DIRECTOR";
@@ -48,10 +51,12 @@ function RequestsBody() {
 
   const data = requests.data;
   const text = search.trim().toLowerCase();
+  const heldBySecurity = (data?.rows ?? []).filter((r) => securityHold(r));
   const rows = (data?.rows ?? []).filter(
     (r) =>
-      !text ||
-      [r.id, r.title, r.requester.name, r.requester.email, r.owner?.name].join(" ").toLowerCase().includes(text),
+      (!onSecurity || securityHold(r)) &&
+      (!text ||
+        [r.id, r.title, r.requesterOrg, r.requester.name, r.requester.email, r.owner?.name].join(" ").toLowerCase().includes(text)),
   );
   const activeGroup =
     (Object.keys(REQUEST_GROUPS) as RequestGroup[]).find((g) => sameStages(stage, REQUEST_GROUPS[g].stages)) ?? null;
@@ -68,7 +73,7 @@ function RequestsBody() {
     ...Object.fromEntries(REQUEST_STAGES.map((s) => [s, REQUEST_STAGE_LABELS[s]])),
   };
   if (stage.length && !(stage.join(",") in stageItems)) stageItems[stage.join(",")] = `${stage.length} stages`;
-  const filtered = stage.length > 0 || type.length > 0 || mine || text !== "";
+  const filtered = stage.length > 0 || type.length > 0 || mine || onSecurity || text !== "";
 
   return (
     <div className="space-y-4">
@@ -100,6 +105,21 @@ function RequestsBody() {
           isRetrying={requests.isFetching}
           onRetry={() => void requests.refetch()}
         />
+      )}
+
+      {heldBySecurity.length > 0 && !onSecurity && (
+        <Alert className="border-status-pending/40">
+          <ShieldAlert />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {formatNumber(heldBySecurity.length)} open {heldBySecurity.length === 1 ? "request is" : "requests are"} waiting on the
+              security team: a meeting, the VPN form or the connection.
+            </span>
+            <Button variant="outline" size="sm" onClick={() => update({ security: "1" })}>
+              Show them
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {!!data?.counts.slaBreached && (
@@ -159,7 +179,7 @@ function RequestsBody() {
                   show={filtered}
                   onClear={() => {
                     setSearch("");
-                    update({ stage: null, type: null, mine: null });
+                    update({ stage: null, type: null, mine: null, security: null });
                   }}
                 />
               </>

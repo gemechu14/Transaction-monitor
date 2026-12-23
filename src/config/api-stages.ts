@@ -16,6 +16,17 @@ export const API_SECURITY_LABELS: Record<ApiSecurityStage, string> = {
   COMPLETED: "Completed",
 };
 
+/** Security stages where the work waits on the security team (VPN, meetings). */
+export const SECURITY_HOLD_STAGES: readonly ApiSecurityStage[] = ["NOT_STARTED", "MEETING", "VPN_FORM_SENT"];
+
+/** The API furthest from done whose security work holds an open request up, or null. */
+export function securityHold<T extends { securityStage: ApiSecurityStage }>(request: { stage: string; apis: T[] }): T | null {
+  if (request.stage === "CLOSED" || request.stage === "REJECTED") return null;
+  const held = request.apis.filter((a) => SECURITY_HOLD_STAGES.includes(a.securityStage));
+  held.sort((a, b) => API_SECURITY_STAGES.indexOf(a.securityStage) - API_SECURITY_STAGES.indexOf(b.securityStage));
+  return held[0] ?? null;
+}
+
 export const API_SECURITY_STYLES: Record<ApiSecurityStage, string> = {
   NOT_NEEDED: "bg-muted text-muted-foreground",
   NOT_STARTED: "bg-muted text-foreground-2",
