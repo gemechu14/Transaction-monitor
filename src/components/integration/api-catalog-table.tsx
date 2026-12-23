@@ -95,7 +95,6 @@ export function ApiCatalogTable({
       columnMenu
       selectable
       toolbar={toolbar}
-      pageSize={20}
       onRowClick={onOpen}
       rowClassName={(api) => (api.id === selectedId ? "bg-muted" : undefined)}
       rowActions={[

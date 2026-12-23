@@ -1,14 +1,14 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { LayoutGrid, List, Plus, Search, X } from "lucide-react";
+import { LayoutGrid, List, Plus } from "lucide-react";
 
+import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
 import { ApiCatalogTable } from "@/components/integration/api-catalog-table";
 import { ApiFormDialog } from "@/components/integration/api-form-dialog";
 import { ApiPipeline } from "@/components/integration/api-pipeline";
 import { ApiSheet } from "@/components/integration/api-sheet";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
-import { DebouncedInput } from "@/components/shared/debounced-input";
 import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,24 @@ function ApiCatalogBody() {
   const open = apis.find((api) => api.id === params.get("open"));
   const filtered = !!(text || stage || domains.length);
 
+  const filters = (
+    <>
+      <DataTableSearch
+        label="Search APIs"
+        placeholder="Name, path, owner or app"
+        value={params.get("q") ?? ""}
+        onChange={(q) => update({ q })}
+      />
+      <FilterMenu
+        label="Domain"
+        options={allDomains.map((d) => ({ id: d, label: d }))}
+        value={domains}
+        onChange={(value) => update({ domain: value.join(",") })}
+      />
+      <DataTableClear show={filtered} onClear={() => update({ q: null, stage: null, domain: null })} />
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -64,12 +82,32 @@ function ApiCatalogBody() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">Every API the team owns, from request to retirement</p>
         </div>
-        {canEdit && (
-          <Button onClick={() => setEditing("new")}>
-            <Plus data-icon="inline-start" />
-            Add API
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <ToggleGroup
+            variant="outline"
+            aria-label="View"
+            value={[view]}
+            onValueChange={(value) => {
+              const next = value[0] as View | undefined;
+              if (next) update({ view: next === "list" ? null : next });
+            }}
+          >
+            <ToggleGroupItem value="list">
+              <List />
+              List
+            </ToggleGroupItem>
+            <ToggleGroupItem value="pipeline">
+              <LayoutGrid />
+              Pipeline
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {canEdit && (
+            <Button onClick={() => setEditing("new")}>
+              <Plus data-icon="inline-start" />
+              Add API
+            </Button>
+          )}
+        </div>
       </div>
 
       {catalog.error && (
@@ -107,56 +145,16 @@ function ApiCatalogBody() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <DebouncedInput
-            aria-label="Search APIs"
-            placeholder="Name, path, owner or app"
-            className="pl-9"
-            value={params.get("q") ?? ""}
-            onCommit={(q) => update({ q })}
-          />
-        </div>
-        <FilterMenu
-          label="Domain"
-          options={allDomains.map((d) => ({ id: d, label: d }))}
-          value={domains}
-          onChange={(value) => update({ domain: value.join(",") })}
-        />
-        {filtered && (
-          <Button variant="ghost" onClick={() => update({ q: null, stage: null, domain: null })}>
-            <X data-icon="inline-start" />
-            Clear filters
-          </Button>
-        )}
-        <ToggleGroup
-          variant="outline"
-          aria-label="View"
-          className="ml-auto"
-          value={[view]}
-          onValueChange={(value) => {
-            const next = value[0] as View | undefined;
-            if (next) update({ view: next === "list" ? null : next });
-          }}
-        >
-          <ToggleGroupItem value="list">
-            <List />
-            List
-          </ToggleGroupItem>
-          <ToggleGroupItem value="pipeline">
-            <LayoutGrid />
-            Pipeline
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-
       {view === "pipeline" ? (
-        <ApiPipeline apis={rows} selectedId={open?.id ?? null} onOpen={(api) => update({ open: api.id })} />
+        <>
+          <div className="flex flex-wrap items-center gap-2">{filters}</div>
+          <ApiPipeline apis={rows} selectedId={open?.id ?? null} onOpen={(api) => update({ open: api.id })} />
+        </>
       ) : (
         <Card>
           <CardContent>
           <ApiCatalogTable
+            toolbar={filters}
             apis={rows}
             isLoading={catalog.isPending}
             selectedId={open?.id ?? null}
