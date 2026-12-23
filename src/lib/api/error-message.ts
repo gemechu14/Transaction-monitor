@@ -5,7 +5,9 @@ export type ErrorKind = "offline" | "access" | "missing" | "slow" | "busy" | "se
 
 export interface ErrorExplanation {
   kind: ErrorKind;
-  /** What happened, in a few words. */
+  /** Replaces the page's "X couldn't load" title, e.g. "Not found"; null keeps it. */
+  title: string | null;
+  /** What happened, in one sentence. */
   message: string;
   /** The HTTP status, if there was one. */
   status: number | null;
@@ -17,15 +19,28 @@ function statusOf(error: unknown): number | null {
   return null;
 }
 
-const MESSAGES: Record<Exclude<ErrorKind, "request">, string> = {
-  offline: "Can't reach the server.",
-  access: "You don't have access to this.",
-  missing: "It wasn't found.",
-  slow: "The server took too long.",
-  busy: "Too many requests right now.",
-  server: "Something went wrong.",
-  unknown: "Something went wrong.",
+/** A title of its own for errors where "X couldn't load" reads wrong. */
+const TITLES: Partial<Record<ErrorKind, string>> = {
+  missing: "Not found",
+  access: "No access",
+  offline: "You're offline",
 };
+
+const MESSAGES: Record<Exclude<ErrorKind, "request">, string> = {
+  offline: "We can't reach the server. Check your connection, then try again.",
+  access: "You don't have permission to see this. Ask the manager if you need it.",
+  missing: "It may have been removed, or the link is wrong.",
+  slow: "The server is taking too long to answer. Try again in a moment.",
+  busy: "There are too many requests right now. Wait a moment, then try again.",
+  server: "The server ran into a problem while loading this. Try again in a moment.",
+  unknown: "Something unexpected happened while loading this. Try again.",
+};
+
+/** The server's own sentence, e.g. "Request not found", when it gave one. */
+function serverSentence(error: unknown): string | null {
+  const text = error instanceof Error ? error.message.trim() : "";
+  return /^[A-Z][^{}<>]{3,200}$/.test(text) && !/^(Internal|HTTP)\b|failed with status/i.test(text) ? text : null;
+}
 
 function kindOf(error: unknown, status: number | null): ErrorKind {
   // fetch() throws a TypeError when the server can't be reached at all.
@@ -38,13 +53,16 @@ function kindOf(error: unknown, status: number | null): ErrorKind {
   return "request";
 }
 
-/** Why a data request failed, in a few plain words. */
+/** Why a data request failed, in one plain sentence. */
 export function explainError(error: unknown): ErrorExplanation {
   const status = statusOf(error);
   const kind = kindOf(error, status);
-  const message =
-    kind === "request" ? (error instanceof Error && error.message) || "The request was refused." : MESSAGES[kind];
-  return { kind, message, status };
+  const server = serverSentence(error);
+  let message: string;
+  if (kind === "request") message = server ?? "The server turned this request down.";
+  else if (kind === "missing" && server) message = `${server.replace(/\.$/, "")}. It may have been removed, or the link is wrong.`;
+  else message = MESSAGES[kind];
+  return { kind, title: TITLES[kind] ?? null, message, status };
 }
 
 /** A short, plain explanation of why a data request failed. */

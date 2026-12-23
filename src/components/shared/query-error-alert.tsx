@@ -42,8 +42,8 @@ export function QueryErrorAlert({
       <span className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive ring-8 ring-destructive/5">
         <Icon className="size-5" />
       </span>
-      <h2 className="mt-4 text-sm font-semibold text-foreground">{title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{why.message}</p>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">{why.title ?? title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-pretty text-muted-foreground">{why.message}</p>
       {onRetry && (
         <Button variant="outline" size="sm" className="mt-5" onClick={onRetry} disabled={isRetrying}>
           <RefreshCw data-icon="inline-start" className={cn(isRetrying && "animate-spin")} />
