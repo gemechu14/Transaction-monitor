@@ -137,7 +137,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/members",
     section: "Integration",
     icon: UsersRound,
-    description: "People, experience, workload and who is on call",
+    description: "The integration team: experience and workload",
     roles: TEAM,
     module: "team",
   },

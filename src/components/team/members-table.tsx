@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
-import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
+import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Badge } from "@/components/ui/badge";
 import { EXPERIENCE_LEVELS } from "@/config/team";
 import type { TeamMember } from "@/types/team";
@@ -29,7 +29,7 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
-/** What stands out about someone right now: overdue work, on call, or away. */
+/** What stands out about someone right now: overdue work or away. */
 function Now({ m }: { m: TeamMember }) {
   const items: ReactNode[] = [];
   if (m.workload?.overdue) {
@@ -40,7 +40,6 @@ function Now({ m }: { m: TeamMember }) {
     );
   }
   if (m.role === "ADMIN") items.push(<ManagerBadge key="manager" />);
-  if (m.onCallNow) items.push(<OnCallBadge key="on-call" />);
   if (m.away) items.push(<AwayBadge key="away" leave={m.away} />);
   return items.length ? <span className="flex flex-wrap gap-1">{items}</span> : <span className="text-muted-foreground">–</span>;
 }

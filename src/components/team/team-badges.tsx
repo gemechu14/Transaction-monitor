@@ -1,4 +1,4 @@
-import { PhoneCall, Plane, ShieldCheck } from "lucide-react";
+import { Plane, ShieldCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -67,15 +67,6 @@ export function LoadBar({ load, className }: { load: number | null; className?: 
         {percent === null ? "Away" : `${percent}%`}
       </span>
     </span>
-  );
-}
-
-export function OnCallBadge() {
-  return (
-    <Badge variant="secondary" className="bg-primary-soft text-primary-strong">
-      <PhoneCall data-icon="inline-start" />
-      On call
-    </Badge>
   );
 }
 

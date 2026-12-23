@@ -8,7 +8,6 @@ import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { MemberFormDialog } from "@/components/team/member-form-dialog";
 import { MemberSheet } from "@/components/team/member-sheet";
 import { MembersTable } from "@/components/team/members-table";
-import { OnCallCard } from "@/components/team/on-call-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -67,7 +66,7 @@ function MembersBody() {
           <h1 className="text-base font-bold text-foreground sm:text-lg">
             Members {data && <span className="text-primary tabular-nums">({formatNumber(active.length)})</span>}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">People, experience, workload and who is on call.</p>
+          <p className="mt-1 text-sm text-muted-foreground">The integration team: people, experience and workload.</p>
         </div>
         {canManage && (
           <Button onClick={() => update({ new: "1" })}>
@@ -94,37 +93,34 @@ function MembersBody() {
         isLoading={members.isPending}
       />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="min-w-0">
-          <CardContent className="space-y-3">
-            <div className="relative w-full sm:w-80">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                aria-label="Search members"
-                placeholder="Name, role, skill or business area"
-                className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <MembersTable
-              rows={rows}
-              isLoading={members.isPending}
-              onOpen={(m) => update({ open: m.id })}
-              empty={
-                <span className="flex flex-col items-center gap-1 py-6">
-                  <Users className="size-5 text-muted-foreground" />
-                  <span className="font-medium text-foreground">No members here</span>
-                  <span className="text-sm text-muted-foreground">
-                    {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
-                  </span>
-                </span>
-              }
+      <Card className="min-w-0">
+        <CardContent className="space-y-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search members"
+              placeholder="Name, role, skill or business area"
+              className="pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-          </CardContent>
-        </Card>
-        {data && <OnCallCard weeks={data.onCall} members={all} canManage={canManage} />}
-      </div>
+          </div>
+          <MembersTable
+            rows={rows}
+            isLoading={members.isPending}
+            onOpen={(m) => update({ open: m.id })}
+            empty={
+              <span className="flex flex-col items-center gap-1 py-6">
+                <Users className="size-5 text-muted-foreground" />
+                <span className="font-medium text-foreground">No members here</span>
+                <span className="text-sm text-muted-foreground">
+                  {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
+                </span>
+              </span>
+            }
+          />
+        </CardContent>
+      </Card>
 
       <MemberSheet
         member={open}
