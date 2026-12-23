@@ -22,3 +22,4 @@ export * from "@/hooks/use-tasks";
 export * from "@/hooks/use-directives";
 export * from "@/hooks/use-incidents";
 export * from "@/hooks/use-impact";
+export * from "@/hooks/use-hub-settings";
