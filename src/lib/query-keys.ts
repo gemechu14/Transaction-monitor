@@ -51,12 +51,6 @@ export const queryKeys = {
   /** Prefix of everything that shows team workload, for invalidating after a change. */
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
-  /** Under "team" because tasks link to directives and finishing one changes its progress. */
-  directives: () => ["team", "directives"] as const,
-  directive: (id: string) => ["team", "directive", id] as const,
-  /** Under "team" because tasks link to open incidents. */
-  incidents: (all: boolean) => ["team", "incidents", all] as const,
-  incident: (id: string) => ["team", "incident", id] as const,
-  /** Under "team" because finished tasks and resolved incidents change it. */
+  /** Under "team" because delivered requests change it. */
   impact: (params: ImpactParams) => ["team", "impact", params] as const,
 };

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, GitCompareArrows, KeyRound, Radio, Scale, Target, Timer, Users } from "lucide-react";
 // import {
 //   AlertTriangle,
 //   Mail,
@@ -15,7 +14,6 @@ import { Building2, GitCompareArrows, KeyRound, Radio, Scale, Target, Timer, Use
 
 import { ChannelConfigCard } from "@/components/settings/channel-config-card";
 import { BrandingTab, MatchingTab, SlaTab, TargetsTab, WeightsTab } from "@/components/settings/hub-settings-tabs";
-import { RolesCard } from "@/components/settings/roles-card";
 import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Button } from "@/components/ui/button";
 // import { Card, CardContent } from "@/components/ui/card"; // the disabled sections below use Card
@@ -28,18 +26,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
 
-type SettingsTab = "users" | "roles" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
+type SettingsTab = "users" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
 
-const SETTINGS_TABS: { value: SettingsTab; label: string; icon: typeof Users }[] = [
-  { value: "users", label: "User management", icon: Users },
-  { value: "roles", label: "Roles and access", icon: KeyRound },
-  { value: "channels", label: "Channel configuration", icon: Radio },
-  { value: "branding", label: "Team and branding", icon: Building2 },
-  { value: "sla", label: "SLAs and thresholds", icon: Timer },
-  { value: "weights", label: "Priority weights", icon: Scale },
-  { value: "matching", label: "Matching rules", icon: GitCompareArrows },
-  { value: "targets", label: "Targets and effort", icon: Target },
+const SETTINGS_TABS: { value: SettingsTab; label: string }[] = [
+  { value: "branding", label: "Team and branding" },
+  { value: "sla", label: "SLAs and thresholds" },
+  { value: "weights", label: "Priority weights" },
+  { value: "matching", label: "Matching rules" },
+  { value: "targets", label: "Targets and effort" },
+  { value: "users", label: "Users" },
+  { value: "channels", label: "Channels" },
 ];
+
+/** The user and channel cards keep their own headers but lose their frame inside the Settings card. */
+const FRAMELESS = "[&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:shadow-none";
 
 // interface ChannelThreshold {
 //   failureRatePct: number;
@@ -84,7 +84,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (isNonAdmin) router.replace("/overview");
   }, [isNonAdmin, router]);
-  const [tab, setTab] = useState<SettingsTab>("users");
+  const [tab, setTab] = useState<SettingsTab>("branding");
   // const user = meQuery.data?.user; // only used by the disabled "Signed in" card below
   // const [thresholds, setThresholds] = useState(DEFAULT_THRESHOLDS);
   // const [notify, setNotify] = useState<Record<NotifyKey, boolean>>({
@@ -101,16 +101,11 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <h2 className="text-[22px] font-bold tracking-[-0.02em] text-foreground">Settings</h2>
-          {isAdmin && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong">
-              <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-              Manager
-            </span>
-          )}
-        </div>
+      <div className="min-w-0">
+        <h1 className="text-[28px] font-bold tracking-[-0.02em] text-foreground">Settings</h1>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          Limits, rules, people and branding. Another team can reuse the hub by changing these.
+        </p>
 
         {/*
         "Save changes" belonged to the alert-thresholds / notification-channel forms below,
@@ -133,29 +128,30 @@ export default function SettingsPage() {
       */}
 
       {isAdmin ? (
-        <Tabs value={tab} onValueChange={(value) => setTab(value as SettingsTab)} className="gap-4">
-          {/* Pinned flush to the top border while the content scrolls under it; the negative `top` cancels <main>'s padding. */}
-          <div className="sticky -top-4 z-20 -mx-4 bg-background px-4 py-2 sm:-top-6 sm:-mx-6 sm:px-6">
-            <TabsList aria-label="Settings sections" className="h-auto! max-w-full justify-start overflow-x-auto rounded-[10px] p-1">
-              {SETTINGS_TABS.map((option) => (
-                <TabsTrigger
-                  key={option.value}
-                  value={option.value}
-                  className="h-9 flex-none rounded-lg px-3.5 text-[13px] font-semibold text-muted-foreground data-active:bg-card max-[420px]:px-2.5"
-                >
-                  <option.icon className="size-4" />
-                  {option.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-          <TabsContent value="users">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => setTab(value as SettingsTab)}
+          className="gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,43,0.04)] dark:shadow-none"
+        >
+          <TabsList
+            variant="line"
+            aria-label="Settings sections"
+            className="h-auto! w-full justify-start gap-2 overflow-x-auto border-b border-border px-4 py-0"
+          >
+            {SETTINGS_TABS.map((option) => (
+              <TabsTrigger
+                key={option.value}
+                value={option.value}
+                className="h-14 flex-none px-3 text-[15px] font-medium text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-primary"
+              >
+                {option.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value="users" className={FRAMELESS}>
             <UserManagementCard />
           </TabsContent>
-          <TabsContent value="roles">
-            <RolesCard />
-          </TabsContent>
-          <TabsContent value="channels">
+          <TabsContent value="channels" className={FRAMELESS}>
             <ChannelConfigCard />
           </TabsContent>
           <TabsContent value="branding">

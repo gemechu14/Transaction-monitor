@@ -16,13 +16,8 @@ export interface ImpactResponse {
   range: { from: string; to: string; days: number };
   apis: { production: number; inDelivery: number; stages: { stage: ApiStage; count: number }[] };
   apps: { enabled: number; internal: number; external: number };
-  /** 0..1, share of the range without SEV1 or SEV2 downtime. */
-  uptime: number;
-  downMinutes: number;
-  incidents: { resolved: number; averageHours: number | null };
   delivery: {
     requestsDelivered: number;
-    tasksCompleted: number;
     averageDays: number | null;
     inDeliveryNow: number;
     delivered: { id: string; title: string; owner: string | null; closedAt: string }[];

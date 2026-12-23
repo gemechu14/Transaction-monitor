@@ -1,7 +1,7 @@
 import { AlarmClock, AlertTriangle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { formatMinutes } from "@/config/incidents";
+import { formatMinutes } from "@/lib/format";
 import { formatDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { SlaClock } from "@/types/sla";

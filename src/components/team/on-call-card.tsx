@@ -16,7 +16,7 @@ import { AuthApiError } from "@/lib/api/auth-client";
 import { formatDateLabel, toISODate } from "@/lib/date";
 import type { OnCallWeek, TeamMember } from "@/types/team";
 
-/** Who answers incidents each week, and (for the admin) setting a week. */
+/** Who answers outages and anomalies each week, and (for the admin) setting a week. */
 export function OnCallCard({ weeks, members, canManage }: { weeks: OnCallWeek[]; members: TeamMember[]; canManage: boolean }) {
   const setOnCall = useSetOnCall();
   const [week, setWeek] = useState(toISODate(new Date()));
@@ -44,7 +44,7 @@ export function OnCallCard({ weeks, members, canManage }: { weeks: OnCallWeek[];
           <PhoneCall className="size-4 text-primary" />
           On call
         </CardTitle>
-        <CardDescription>New incidents go to the person on call unless someone else is chosen.</CardDescription>
+        <CardDescription>The person on call answers outages and anomalies that week.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {weeks.length ? (

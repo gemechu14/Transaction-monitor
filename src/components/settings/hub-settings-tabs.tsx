@@ -19,29 +19,25 @@ function WithSettings({ children }: { children: (s: HubSettings) => ReactNode })
       <QueryErrorAlert title="Settings couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
     );
   }
-  if (!query.data) return <Skeleton className="h-80 w-full rounded-2xl" />;
-  return <div className="space-y-4">{children(query.data.settings)}</div>;
+  if (!query.data) return <Skeleton className="m-6 h-72 rounded-xl" />;
+  return <div className="divide-y divide-border">{children(query.data.settings)}</div>;
 }
 
 const BRANDING_FIELDS: FieldSpec[] = [
-  { key: "productName", label: "Product name", type: "text", hint: "Shown in the header and on exports." },
+  { key: "productName", label: "Product name", type: "text" },
   { key: "team", label: "Team", type: "text" },
   { key: "company", label: "Company", type: "text" },
   { key: "process", label: "Process", type: "text" },
-  { key: "subProcess", label: "Sub-process", type: "text", wide: true },
-];
-
-const SESSION_FIELDS: FieldSpec[] = [
-  { key: "idleMinutes", label: "Lock after being idle for", unit: "minutes" },
-  { key: "exportRetentionDays", label: "Keep exports for", unit: "days" },
-  { key: "backgroundExportRows", label: "Export in the background above", unit: "rows", hint: "Bigger exports are prepared and downloaded later." },
+  { key: "subProcess", label: "Sub-process", type: "text" },
+  { key: "idleMinutes", label: "Idle sign-out", unit: "minutes" },
+  { key: "exportRetentionDays", label: "Keep export files", unit: "days" },
+  { key: "backgroundExportRows", label: "Background export above", unit: "rows" },
 ];
 
 const MODULE_SWITCHES: SwitchSpec[] = [
   { group: "modules", key: "value", label: "Value", hint: "Team impact and the value pages" },
-  { group: "modules", key: "integration", label: "Integration", hint: "Requests, API catalog and consumer apps" },
-  { group: "modules", key: "team", label: "Team", hint: "Task board, directives and members" },
-  { group: "modules", key: "operations", label: "Operations", hint: "Incidents" },
+  { group: "modules", key: "integration", label: "Integration", hint: "Requests and API catalog" },
+  { group: "modules", key: "team", label: "Team", hint: "Project board and members" },
 ];
 
 export function BrandingTab() {
@@ -54,7 +50,7 @@ export function BrandingTab() {
             saved={s.branding}
             title="Team and branding"
             description="Who runs the hub, the session lock and exports, and which sections show in the sidebar."
-            fields={[...BRANDING_FIELDS, ...SESSION_FIELDS]}
+            fields={BRANDING_FIELDS}
             switches={MODULE_SWITCHES}
           />
       )}
@@ -71,25 +67,26 @@ export function SlaTab() {
             key={JSON.stringify(s.sla)}
             section="sla"
             saved={s.sla}
+            showHeader
             title="Service levels"
-            description="How fast the team commits to answer requests, exceptions and incidents."
+            description="How fast the team commits to answer requests and exceptions."
             fields={[
-              { key: "triageHours", label: "Triage a new request within", unit: "hours" },
+              { key: "triageHours", label: "Triage a request within", unit: "hours" },
               { key: "decisionHours", label: "Decide on a request within", unit: "hours" },
               { key: "exceptionHours", label: "Handle an exception within", unit: "hours" },
-              { key: "incidentAckMinutes", label: "Acknowledge an incident within", unit: "minutes" },
             ]}
           />
           <SettingsSectionForm
             key={JSON.stringify(s.thresholds)}
             section="thresholds"
             saved={s.thresholds}
+            showHeader
             title="Alert thresholds"
             description="When an API or channel counts as unhealthy."
             fields={[
-              { key: "successRate", label: "Alert when success rate falls below", unit: "%" },
-              { key: "latencyMs", label: "Alert when response time is above", unit: "ms" },
-              { key: "failureBurst", label: "Failures in a row that count as a burst", unit: "failures" },
+              { key: "successRate", label: "Alert below success rate", unit: "%" },
+              { key: "latencyMs", label: "Alert above response time", unit: "ms" },
+              { key: "failureBurst", label: "Failures in a row for a burst", unit: "failures" },
             ]}
           />
         </>
@@ -147,8 +144,8 @@ export function MatchingTab() {
           title="Matching rules"
           description="How close two records must be to count as the same transaction when reconciling."
           fields={[
-            { key: "amountTolerance", label: "Amounts may differ by up to", unit: "Birr", hint: "0 means amounts must match exactly." },
-            { key: "timeToleranceMinutes", label: "Times may differ by up to", unit: "minutes" },
+            { key: "amountTolerance", label: "Amount tolerance", unit: "Birr", hint: "0 means amounts must match exactly." },
+            { key: "timeToleranceMinutes", label: "Time tolerance", unit: "minutes" },
           ]}
         />
       )}
@@ -165,6 +162,7 @@ export function TargetsTab() {
             key={JSON.stringify(s.targets)}
             section="targets"
             saved={s.targets}
+            showHeader
             title="Targets"
             description="The team's monthly goals for value, volume and success rate."
             fields={[
@@ -177,6 +175,7 @@ export function TargetsTab() {
             key={JSON.stringify(s.effort)}
             section="effort"
             saved={s.effort}
+            showHeader
             title="Effort saved"
             description="Used to estimate the hours and cost the integrations save compared with doing the work by hand."
             fields={[

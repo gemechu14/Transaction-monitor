@@ -1,15 +1,14 @@
 "use client";
 
 import { Suspense } from "react";
-import { Activity, AppWindow, Clock, Rocket, Timer, Wrench } from "lucide-react";
+import { AppWindow, Clock, Rocket, Timer } from "lucide-react";
 
-import { ApiStagesCard, formatUptime, StatTile } from "@/components/impact/impact-stats";
+import { ApiStagesCard, StatTile } from "@/components/impact/impact-stats";
 import { DeliveredCard } from "@/components/impact/delivered-card";
 import { MilestonesCard } from "@/components/impact/milestones-card";
 import { ValueSection } from "@/components/impact/value-section";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatMinutes } from "@/config/incidents";
 import { IMPACT_RANGES } from "@/config/impact";
 import { useImpact, useSearchParamsState } from "@/hooks";
 import { formatDateRangeLabel } from "@/lib/date";
@@ -28,7 +27,7 @@ function TeamImpactBody() {
         <div className="min-w-0">
           <h1 className="text-base font-bold text-foreground sm:text-lg">Team impact</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            What the integration team delivered and kept running
+            What the integration team delivered
             {data && <>, {formatDateRangeLabel(data.range)}</>}.
           </p>
         </div>
@@ -50,7 +49,7 @@ function TeamImpactBody() {
         <QueryErrorAlert title="Team impact couldn't load" error={impact.error} isRetrying={impact.isFetching} onRetry={() => void impact.refetch()} />
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label="APIs in production"
           icon={<Rocket />}
@@ -66,29 +65,11 @@ function TeamImpactBody() {
           hint={data && `${formatNumber(data.apps.internal)} internal, ${formatNumber(data.apps.external)} external`}
         />
         <StatTile
-          label="Uptime"
-          icon={<Activity />}
-          isLoading={loading}
-          tone={data && data.uptime < 0.999 ? "bad" : "good"}
-          value={data && formatUptime(data.uptime)}
-          hint={data && (data.downMinutes ? `${formatMinutes(data.downMinutes)} of SEV1 or SEV2 downtime` : "No SEV1 or SEV2 downtime")}
-        />
-        <StatTile
-          label="Incidents resolved"
-          icon={<Wrench />}
-          isLoading={loading}
-          value={data && formatNumber(data.incidents.resolved)}
-          hint={
-            data &&
-            (data.incidents.averageHours === null ? "None in this period" : `${data.incidents.averageHours} h on average to fix`)
-          }
-        />
-        <StatTile
           label="Requests delivered"
           icon={<Clock />}
           isLoading={loading}
           value={data && formatNumber(data.delivery.requestsDelivered)}
-          hint={data && `${formatNumber(data.delivery.tasksCompleted)} tasks finished`}
+          hint={data && `${formatNumber(data.delivery.inDeliveryNow)} in delivery now`}
         />
         <StatTile
           label="Time to deliver"
