@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { DEFAULT_POLL_INTERVAL_MS } from "@/config/query";
-import { isPlaceholderSource, WSO2_CHANNEL_SOURCES, type Wso2ChannelSource } from "@/config/wso2-sources";
+import { REPORTED_SOURCES, type Wso2ChannelSource } from "@/config/wso2-sources";
 import { getDailyTransaction } from "@/lib/api/dashboard";
 import { queryKeys } from "@/lib/query-keys";
 import type { DailyTransactionParams, DailyTransactionTotals } from "@/types/api";
@@ -15,9 +15,6 @@ export function useDailyTransaction(params: DailyTransactionParams, options: { e
     enabled: options.enabled,
   });
 }
-
-/** Sources WSO2 actually reports (placeholders are always zero, so they are skipped). */
-const REPORTED_SOURCES = WSO2_CHANNEL_SOURCES.filter((source) => !isPlaceholderSource(source));
 
 /**
  * Daily totals for every reported source over one range: one request per source,

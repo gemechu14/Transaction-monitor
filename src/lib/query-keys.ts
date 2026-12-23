@@ -36,4 +36,5 @@ export const queryKeys = {
     ["all-advanced", params] as const,
   dailyTransaction: (params: DailyTransactionParams) =>
     ["daily-transaction", params] as const,
+  apiCatalog: () => ["api-catalog"] as const,
 };
