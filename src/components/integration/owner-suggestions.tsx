@@ -114,7 +114,7 @@ export function OwnerSuggestions({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Register team members to see who fits.</p>
+        <p className="text-sm text-muted-foreground">Add team members to see who fits.</p>
       )}
     </section>
   );

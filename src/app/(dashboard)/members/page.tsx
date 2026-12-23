@@ -73,7 +73,7 @@ function MembersBody() {
         {canManage && (
           <Button onClick={() => update({ new: "1" })}>
             <UserPlus data-icon="inline-start" />
-            Register member
+            Add member
           </Button>
         )}
       </div>
@@ -129,7 +129,7 @@ function MembersBody() {
                 <Users className="size-5 text-muted-foreground" />
                 <span className="font-medium text-foreground">No members here</span>
                 <span className="text-sm text-muted-foreground">
-                  {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
+                  {canManage ? "Add the team so work can be planned and suggested." : "Nobody matches."}
                 </span>
               </span>
             }
