@@ -12,6 +12,7 @@ import type {
   TransactionListParams,
   TransactionTrendParams,
 } from "@/types/api";
+import type { RequestListParams } from "@/types/integration";
 
 export const queryKeys = {
   kpis: (params: KpiParams = {}) => ["kpis", params] as const,
@@ -37,4 +38,7 @@ export const queryKeys = {
   dailyTransaction: (params: DailyTransactionParams) =>
     ["daily-transaction", params] as const,
   apiCatalog: () => ["api-catalog"] as const,
+  /** Prefix of every request query, for invalidating after a change. */
+  requestsAll: () => ["requests"] as const,
+  requests: (params: RequestListParams) => ["requests", "list", params] as const,
 };

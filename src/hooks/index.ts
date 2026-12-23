@@ -16,3 +16,4 @@ export * from "@/hooks/use-media-query";
 export * from "@/hooks/use-channel-info";
 export * from "@/hooks/use-search-params-state";
 export * from "@/hooks/use-api-catalog";
+export * from "@/hooks/use-requests";

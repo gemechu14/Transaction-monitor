@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+import type { NewRequestPayload, RequestType } from "@/types/integration";
+
+const API_TYPES: RequestType[] = ["NEW_API", "CHANGE_API"];
+
+/** A whole or decimal number typed with optional thousands commas: "12,500" or "120000.50". */
+const parseNumber = (text: string) => Number(text.replace(/,/g, "").trim());
+
+/** The New request form. Same rules as the backend, so most mistakes are caught before sending. */
+export const newRequestSchema = z
+  .object({
+    type: z.enum(["NEW_API", "CHANGE_API", "ACCESS", "SUPPORT"]),
+    title: z.string().trim().min(6, "Give the request a clear title (at least 6 characters).").max(120),
+    reason: z
+      .string()
+      .trim()
+      .min(20, "Explain what you need and why in at least 20 characters.")
+      .max(2000, "Keep the explanation under 2,000 characters."),
+    source: z.string(),
+    neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date you need it by."),
+    expectedVolume: z.string(),
+    expectedValue: z.string(),
+    today: z.string(),
+  })
+  .superRefine((form, ctx) => {
+    if (form.neededBy && form.neededBy < form.today) {
+      ctx.addIssue({ code: "custom", path: ["neededBy"], message: "The needed-by date can't be in the past." });
+    }
+    if (!API_TYPES.includes(form.type)) return;
+    if (!form.source) ctx.addIssue({ code: "custom", path: ["source"], message: "Choose the app that will use the API." });
+    const volume = parseNumber(form.expectedVolume);
+    if (!/^[\d,\s]+$/.test(form.expectedVolume) || !Number.isInteger(volume) || volume < 1) {
+      ctx.addIssue({ code: "custom", path: ["expectedVolume"], message: "Enter a whole number of transactions a month." });
+    }
+    if (!/^[\d,\s]+(\.\d{1,2})?$/.test(form.expectedValue)) {
+      ctx.addIssue({ code: "custom", path: ["expectedValue"], message: "Enter the expected value a month in birr." });
+    }
+  })
+  .transform(
+    (form): NewRequestPayload => ({
+      type: form.type,
+      title: form.title,
+      reason: form.reason,
+      source: form.source || null,
+      neededBy: form.neededBy,
+      expectedVolume: API_TYPES.includes(form.type) ? parseNumber(form.expectedVolume) : null,
+      expectedValue: API_TYPES.includes(form.type) ? parseNumber(form.expectedValue) : null,
+    }),
+  );
+
+export type NewRequestForm = z.input<typeof newRequestSchema>;
+
+/** The first problem with the form, keyed by field, or the payload to send. */
+export function validateNewRequest(
+  form: NewRequestForm,
+): { success: true; data: NewRequestPayload } | { success: false; field: keyof NewRequestForm; message: string } {
+  const result = newRequestSchema.safeParse(form);
+  if (result.success) return { success: true, data: result.data };
+  const issue = result.error.issues[0];
+  return { success: false, field: issue.path[0] as keyof NewRequestForm, message: issue.message };
+}
