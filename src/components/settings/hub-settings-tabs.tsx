@@ -5,10 +5,7 @@ import type { ReactNode } from "react";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { SettingsSectionForm, type FieldSpec, type SwitchSpec } from "@/components/settings/settings-section-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SCORE_CRITERIA } from "@/config/request-stages";
 import { useHubSettings } from "@/hooks";
-import { formatNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import type { HubSettings } from "@/types/settings";
 
 /** Loads the settings once for whichever tab is open. */
@@ -95,44 +92,6 @@ export function SlaTab() {
   );
 }
 
-/** The four weights and their live total; saving re-scores the request queue. */
-export function WeightsTab() {
-  return (
-    <WithSettings>
-      {(s) => (
-        <SettingsSectionForm
-          key={JSON.stringify(s.weights)}
-          section="weights"
-          saved={s.weights}
-          title="Priority weights"
-          description="How much each criterion counts in a request's priority score. They must add up to 100."
-          fields={SCORE_CRITERIA.map((c) => ({ key: c.key, label: c.label, unit: "%" }))}
-          summary={(text) => {
-            const total = SCORE_CRITERIA.reduce((sum, c) => sum + (Number(text[c.key]) || 0), 0);
-            return (
-              <div className="space-y-1.5">
-                <div className="flex h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-                  {SCORE_CRITERIA.map((c, i) => (
-                    <span
-                      key={c.key}
-                      className={cn("h-full bg-primary", i > 0 && "border-l-2 border-card")}
-                      style={{ width: `${Math.min(100, Number(text[c.key]) || 0)}%`, opacity: 1 - i * 0.2 }}
-                    />
-                  ))}
-                </div>
-                <p className={cn("text-sm tabular-nums", total === 100 ? "text-muted-foreground" : "font-medium text-destructive")}>
-                  Total {formatNumber(total)} of 100
-                  {total !== 100 && `, ${total > 100 ? "remove" : "add"} ${formatNumber(Math.abs(100 - total))}`}
-                </p>
-              </div>
-            );
-          }}
-        />
-      )}
-    </WithSettings>
-  );
-}
-
 export function MatchingTab() {
   return (
     <WithSettings>
@@ -149,43 +108,6 @@ export function MatchingTab() {
             { key: "timeToleranceMinutes", label: "Time tolerance", unit: "minutes" },
           ]}
         />
-      )}
-    </WithSettings>
-  );
-}
-
-export function TargetsTab() {
-  return (
-    <WithSettings>
-      {(s) => (
-        <>
-          <SettingsSectionForm
-            key={JSON.stringify(s.targets)}
-            section="targets"
-            saved={s.targets}
-            showHeader
-            title="Targets"
-            description="The team's monthly goals for value, volume and success rate."
-            fields={[
-              { key: "monthlyValue", label: "Monthly value", unit: "Birr" },
-              { key: "monthlyVolume", label: "Monthly volume", unit: "transactions" },
-              { key: "successRate", label: "Success rate", unit: "%", hint: "Tracked once WSO2 reports failed transactions." },
-            ]}
-          />
-          <SettingsSectionForm
-            key={JSON.stringify(s.effort)}
-            section="effort"
-            saved={s.effort}
-            showHeader
-            title="Effort saved"
-            description="Used to estimate the hours and cost the integrations save compared with doing the work by hand."
-            fields={[
-              { key: "minutesPerTransaction", label: "Manual work per transaction", unit: "minutes" },
-              { key: "automatedShare", label: "Share of that work automated", unit: "%" },
-              { key: "hourlyCost", label: "Cost of an hour of staff time", unit: "Birr" },
-            ]}
-          />
-        </>
       )}
     </WithSettings>
   );
