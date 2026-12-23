@@ -231,7 +231,7 @@ export default function ApprovalsPage() {
       </div>
 
       {query.error && (
-        <QueryErrorAlert title="Approvals couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
+        <QueryErrorAlert page title="Approvals couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
       )}
 
       {!data ? (

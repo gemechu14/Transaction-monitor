@@ -47,7 +47,7 @@ function ProjectBoardBody() {
       </div>
 
       {board.error && (
-        <QueryErrorAlert title="The board couldn't load" error={board.error} isRetrying={board.isFetching} onRetry={() => void board.refetch()} />
+        <QueryErrorAlert page title="The board couldn't load" error={board.error} isRetrying={board.isFetching} onRetry={() => void board.refetch()} />
       )}
 
       <Card>
