@@ -40,6 +40,8 @@ export const queryKeys = {
   dailyTransaction: (params: DailyTransactionParams) =>
     ["daily-transaction", params] as const,
   apiCatalog: () => ["api-catalog"] as const,
+  /** Under the catalog, so saving the catalog refreshes it. */
+  apiDetail: (id: string) => ["api-catalog", "detail", id] as const,
   /** Prefix of every request query, for invalidating after a change. */
   requestsAll: () => ["requests"] as const,
   requests: (params: RequestListParams) => ["requests", "list", params] as const,

@@ -3,6 +3,8 @@ import type { OwnerSuggestionParams, Suggestion } from "@/types/suggestions";
 import type {
   AdvanceRequestPayload,
   ApiCatalogResponse,
+  ApiDetailResponse,
+  ApiDocsPayload,
   ApiPayload,
   BoardColumn,
   BoardResponse,
@@ -16,6 +18,16 @@ import type {
 /** Every API in the catalog, with the people who can own one. */
 export function listApis(): Promise<ApiCatalogResponse> {
   return authFetch("/api/apis");
+}
+
+/** One API with its docs and the requests about it. */
+export function getApi(id: string): Promise<ApiDetailResponse> {
+  return authFetch(`/api/apis/${encodeURIComponent(id)}`);
+}
+
+/** The manager or the API's owner. */
+export function saveApiDocs(id: string, payload: ApiDocsPayload): Promise<{ ok: true }> {
+  return authFetch(`/api/apis/${encodeURIComponent(id)}/docs`, { method: "PUT", body: JSON.stringify(payload) });
 }
 
 /** Admin only. */
