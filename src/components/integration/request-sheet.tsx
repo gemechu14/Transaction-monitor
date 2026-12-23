@@ -201,7 +201,7 @@ export function RequestSheet({ id, onClose }: { id: string | null; onClose: () =
       }
     >
       {query.error ? (
-        <QueryErrorAlert page
+        <QueryErrorAlert
           title="This request couldn't load"
           error={query.error}
           isRetrying={query.isFetching}

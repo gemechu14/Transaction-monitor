@@ -45,7 +45,7 @@ export default function ApiDetailPage() {
       </Button>
 
       {query.error && (
-        <QueryErrorAlert page title="This API couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
+        <QueryErrorAlert title="This API couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
       )}
 
       {!api ? (

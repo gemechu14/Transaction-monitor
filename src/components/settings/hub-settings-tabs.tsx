@@ -13,7 +13,7 @@ function WithSettings({ children }: { children: (s: HubSettings) => ReactNode })
   const query = useHubSettings();
   if (query.error) {
     return (
-      <QueryErrorAlert page title="Settings couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
+      <QueryErrorAlert title="Settings couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
     );
   }
   if (!query.data) return <Skeleton className="m-6 h-72 rounded-xl" />;
