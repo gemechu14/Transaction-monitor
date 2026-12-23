@@ -32,7 +32,6 @@ const BRANDING_FIELDS: FieldSpec[] = [
 ];
 
 const MODULE_SWITCHES: SwitchSpec[] = [
-  { group: "modules", key: "value", label: "Value", hint: "Team impact and the value pages" },
   { group: "modules", key: "integration", label: "Integration", hint: "Requests and API catalog" },
   { group: "modules", key: "team", label: "Team", hint: "Project board and members" },
 ];

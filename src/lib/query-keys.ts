@@ -13,7 +13,6 @@ import type {
   TransactionTrendParams,
 } from "@/types/api";
 import type { RequestListParams } from "@/types/integration";
-import type { ImpactParams } from "@/types/impact";
 import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 export const queryKeys = {
@@ -54,5 +53,4 @@ export const queryKeys = {
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
   /** Under "team" because delivered requests change it. */
-  impact: (params: ImpactParams) => ["team", "impact", params] as const,
 };

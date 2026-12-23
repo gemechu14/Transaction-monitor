@@ -14,7 +14,7 @@ const num = (min: number, max: number, label: string) =>
 const whole = (min: number, max: number, label: string) => num(min, max, label).int(`Use a whole number for ${label}.`);
 const name = (max: number, label: string) => z.string().trim().min(2, `Enter the ${label}.`).max(max);
 
-export const MODULES = ["value", "integration", "team"] as const;
+export const MODULES = ["integration", "team"] as const;
 export type HubModule = (typeof MODULES)[number];
 
 export const brandingSchema = z.object({
@@ -54,26 +54,12 @@ export const matchingSchema = z.object({
   timeToleranceMinutes: whole(1, 1440, "the time tolerance"),
 });
 
-export const targetsSchema = z.object({
-  monthlyValue: whole(1, Number.MAX_SAFE_INTEGER, "the monthly value target"),
-  monthlyVolume: whole(1, Number.MAX_SAFE_INTEGER, "the monthly volume target"),
-  successRate: num(1, 100, "the success rate target"),
-});
-
-export const effortSchema = z.object({
-  minutesPerTransaction: num(0.1, 120, "the minutes per transaction"),
-  automatedShare: num(0, 100, "the automated share"),
-  hourlyCost: whole(0, 10_000_000, "the hourly cost"),
-});
-
 export const SECTION_SCHEMAS = {
   branding: brandingSchema,
   sla: slaSchema,
   thresholds: thresholdsSchema,
   weights: weightsSchema,
   matching: matchingSchema,
-  targets: targetsSchema,
-  effort: effortSchema,
 } as const;
 
 export type SettingsSection = keyof typeof SECTION_SCHEMAS;
