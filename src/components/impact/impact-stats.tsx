@@ -56,11 +56,6 @@ export function StatTile({
   );
 }
 
-/** "99.95%": two decimals, since the difference between 99.9 and 99.99 matters. */
-export function formatUptime(fraction: number): string {
-  return `${(Math.floor(fraction * 10_000) / 100).toFixed(2)}%`;
-}
-
 /** How many APIs sit in each stage, as one-colour bars with the count beside each. */
 export function ApiStagesCard({ apis, isLoading }: { apis?: ImpactResponse["apis"]; isLoading: boolean }) {
   const max = Math.max(1, ...(apis?.stages.map((s) => s.count) ?? [0]));

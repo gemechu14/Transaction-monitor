@@ -39,9 +39,8 @@ const SESSION_FIELDS: FieldSpec[] = [
 
 const MODULE_SWITCHES: SwitchSpec[] = [
   { group: "modules", key: "value", label: "Value", hint: "Team impact and the value pages" },
-  { group: "modules", key: "integration", label: "Integration", hint: "Requests, API catalog and consumer apps" },
-  { group: "modules", key: "team", label: "Team", hint: "Task board, directives and members" },
-  { group: "modules", key: "operations", label: "Operations", hint: "Incidents" },
+  { group: "modules", key: "integration", label: "Integration", hint: "Requests and API catalog" },
+  { group: "modules", key: "team", label: "Team", hint: "Project board and members" },
 ];
 
 export function BrandingTab() {
@@ -72,12 +71,11 @@ export function SlaTab() {
             section="sla"
             saved={s.sla}
             title="Service levels"
-            description="How fast the team commits to answer requests, exceptions and incidents."
+            description="How fast the team commits to answer requests and exceptions."
             fields={[
               { key: "triageHours", label: "Triage a new request within", unit: "hours" },
               { key: "decisionHours", label: "Decide on a request within", unit: "hours" },
               { key: "exceptionHours", label: "Handle an exception within", unit: "hours" },
-              { key: "incidentAckMinutes", label: "Acknowledge an incident within", unit: "minutes" },
             ]}
           />
           <SettingsSectionForm

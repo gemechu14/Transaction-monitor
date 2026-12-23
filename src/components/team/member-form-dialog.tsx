@@ -242,8 +242,8 @@ export function MemberFormDialog({
             </ToggleGroup>
             <p className="text-xs text-muted-foreground">
               {form.role === "ADMIN"
-                ? "Plans and assigns work, accepts directives, manages users and settings."
-                : "Works tasks, takes unassigned work and handles incidents."}
+                ? "Assigns requests, manages users and settings."
+                : "Delivers the requests assigned to them."}
             </p>
           </fieldset>
 

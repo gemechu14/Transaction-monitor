@@ -22,14 +22,10 @@ export function DeliveredCard({ delivery, isLoading }: { delivery?: ImpactRespon
           <Skeleton className="h-32 w-full" />
         ) : (
           <>
-            <dl className="grid grid-cols-3 gap-3 text-sm">
+            <dl className="grid grid-cols-2 gap-3 text-sm">
               <div>
                 <dt className="text-muted-foreground">Requests</dt>
                 <dd className="text-lg font-bold tabular-nums">{formatNumber(delivery.requestsDelivered)}</dd>
-              </div>
-              <div>
-                <dt className="text-muted-foreground">Tasks done</dt>
-                <dd className="text-lg font-bold tabular-nums">{formatNumber(delivery.tasksCompleted)}</dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">In delivery now</dt>

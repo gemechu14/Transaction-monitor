@@ -14,7 +14,7 @@ const num = (min: number, max: number, label: string) =>
 const whole = (min: number, max: number, label: string) => num(min, max, label).int(`Use a whole number for ${label}.`);
 const name = (max: number, label: string) => z.string().trim().min(2, `Enter the ${label}.`).max(max);
 
-export const MODULES = ["value", "integration", "team", "operations"] as const;
+export const MODULES = ["value", "integration", "team"] as const;
 export type HubModule = (typeof MODULES)[number];
 
 export const brandingSchema = z.object({
@@ -26,14 +26,13 @@ export const brandingSchema = z.object({
   idleMinutes: whole(2, 120, "the idle minutes"),
   exportRetentionDays: whole(1, 90, "the days to keep exports"),
   backgroundExportRows: whole(500, 100_000, "the background export rows"),
-  modules: z.object({ value: z.boolean(), integration: z.boolean(), team: z.boolean(), operations: z.boolean() }),
+  modules: z.object({ value: z.boolean(), integration: z.boolean(), team: z.boolean() }),
 });
 
 export const slaSchema = z.object({
   triageHours: num(1, 720, "the triage hours"),
   decisionHours: num(1, 720, "the decision hours"),
   exceptionHours: num(1, 720, "the exception hours"),
-  incidentAckMinutes: whole(1, 1440, "the incident acknowledgement minutes"),
 });
 
 export const thresholdsSchema = z.object({
