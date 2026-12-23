@@ -1,3 +1,5 @@
+import type { AppKind } from "@/config/app-kinds";
+
 /** Admin-edited details for one channel, from the TM backend's `/api/channels`. */
 export interface ChannelInfo {
   /** The channel's source id, e.g. "ips". */
@@ -9,6 +11,10 @@ export interface ChannelInfo {
   channelType?: ChannelType | null;
   /** Months 1–12 a seasonal channel is active in; only used when `channelType` is "seasonal". */
   activeMonths?: number[] | null;
+  /** Whether the consumer app behind the channel is internal or external; null when not set. */
+  appKind?: AppKind | null;
+  /** The business unit or person who owns the consumer app, e.g. "Digital Channels". */
+  businessOwner?: string | null;
   updatedAt: string;
   /** Email of the admin who last saved it. */
   updatedBy: string | null;
@@ -21,6 +27,8 @@ export interface UpdateChannelInfoPayload {
   owners?: ChannelOwner[];
   channelType?: ChannelType | null;
   activeMonths?: number[] | null;
+  appKind?: AppKind | null;
+  businessOwner?: string | null;
 }
 
 /**
