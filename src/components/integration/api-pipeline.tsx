@@ -41,7 +41,7 @@ export function ApiPipeline({
                 >
                   <span className="text-sm font-semibold text-foreground">{api.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {api.version}, {api.domain}
+                    {api.version}, {api.company ?? "Internal"}
                   </span>
                   <span className="mt-2 text-[13px] text-foreground">{api.owner?.name ?? "No owner yet"}</span>
                 </Button>

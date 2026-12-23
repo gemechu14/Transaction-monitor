@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { API_ENVIRONMENTS, API_STAGES } from "@/config/api-stages";
+import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -37,6 +37,8 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         version: api.version,
         context: api.context,
         domain: api.domain,
+        company: api.company ?? "",
+        securityStage: api.securityStage,
         stage: api.stage,
         environment: api.environment,
         description: api.description,
@@ -49,6 +51,8 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         version: "v1.0",
         context: "/",
         domain: "",
+        company: "",
+        securityStage: "NOT_NEEDED",
         stage: "Requested",
         environment: "Test",
         description: "",
@@ -167,6 +171,37 @@ export function ApiFormDialog({
                 ))}
               </datalist>
             </>,
+          )}
+          {field(
+            "company",
+            "Company",
+            <Input
+              id="api-company"
+              placeholder="Leave empty for an internal API"
+              aria-invalid={invalid("company")}
+              value={values.company ?? ""}
+              onChange={(e) => set("company", e.target.value)}
+            />,
+          )}
+          {field(
+            "securityStage",
+            "Security stage",
+            <Select
+              items={API_SECURITY_LABELS}
+              value={values.securityStage}
+              onValueChange={(v) => set("securityStage", v as ApiFormValues["securityStage"])}
+            >
+              <SelectTrigger id="api-securityStage" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {API_SECURITY_STAGES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {API_SECURITY_LABELS[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>,
           )}
           {field(
             "stage",

@@ -4,6 +4,8 @@ import type { SlaClock } from "@/types/sla";
 
 export type ApiStage = "Requested" | "Design" | "Development" | "Testing" | "UAT" | "Production" | "Deprecated";
 export type ApiEnvironment = "Test" | "UAT" | "Production";
+/** Where the security work with the API's company stands; NOT_NEEDED for internal APIs. */
+export type ApiSecurityStage = "NOT_NEEDED" | "NOT_STARTED" | "MEETING" | "VPN_FORM_SENT" | "COMPLETED";
 
 /** A person on the integration team: anyone who can own an API or a request. */
 export interface TeamMember {
@@ -55,6 +57,9 @@ export interface CatalogApi {
   /** The gateway path, e.g. "/transfers/internal". */
   context: string;
   domain: string;
+  /** The outside company it is for; null for internal APIs. */
+  company: string | null;
+  securityStage: ApiSecurityStage;
   stage: ApiStage;
   environment: ApiEnvironment;
   description: string;
@@ -103,6 +108,9 @@ export interface ApiPayload {
   version: string;
   context: string;
   domain: string;
+  /** The outside company it is for; null for internal APIs. */
+  company: string | null;
+  securityStage: ApiSecurityStage;
   stage: ApiStage;
   environment: ApiEnvironment;
   description: string;

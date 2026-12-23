@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { API_ENVIRONMENTS, API_STAGES } from "@/config/api-stages";
+import { API_ENVIRONMENTS, API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
 
 /** The add/edit API form. Same rules as the backend, so most mistakes are caught before saving. */
 export const apiFormSchema = z.object({
@@ -12,6 +12,13 @@ export const apiFormSchema = z.object({
     .transform((path) => path.toLowerCase().replace(/\/+$/, ""))
     .pipe(z.string().regex(/^\/[a-z0-9\-_/]+$/, "Use a path such as /accounts/balance.")),
   domain: z.string().trim().min(2, "Enter a domain, e.g. Payments.").max(60),
+  /** Empty for an internal API. */
+  company: z
+    .string()
+    .trim()
+    .max(80, "Keep the company name under 80 characters.")
+    .transform((name) => name || null),
+  securityStage: z.enum(API_SECURITY_STAGES),
   stage: z.enum(API_STAGES),
   environment: z.enum(API_ENVIRONMENTS),
   description: z.string().trim().max(400, "Keep the description under 400 characters."),

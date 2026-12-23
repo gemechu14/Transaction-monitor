@@ -23,6 +23,8 @@ import type { ApiStage, CatalogApi } from "@/types/integration";
 
 type View = "list" | "pipeline";
 
+/** The company filter's value for APIs with no company. */
+const INTERNAL = "internal";
 const STAGE_ITEMS: Record<string, string> = { all: "All stages", ...Object.fromEntries(API_STAGES.map((s) => [s, s])) };
 
 function ApiCatalogBody() {
@@ -37,37 +39,40 @@ function ApiCatalogBody() {
   const text = (params.get("q") ?? "").trim().toLowerCase();
   const stageParam = params.get("stage") as ApiStage | null;
   const stage = stageParam && API_STAGES.includes(stageParam) ? stageParam : null;
-  const domains = (params.get("domain") ?? "").split(",").filter(Boolean);
+  // "internal", or a company's name.
+  const company = params.get("company");
   const view: View = params.get("view") === "pipeline" ? "pipeline" : "list";
   const allDomains = [...new Set(apis.map((api) => api.domain))].sort();
+  const companies = [...new Set(apis.flatMap((api) => (api.company ? [api.company] : [])))].sort();
 
   const matches = apis.filter(
     (api) =>
       (!text ||
-        [api.name, api.context, api.owner?.name, api.owner?.email, ...api.consumers.map(sourceLabel)]
+        [api.name, api.context, api.company, api.owner?.name, api.owner?.email, ...api.consumers.map(sourceLabel)]
           .join(" ")
           .toLowerCase()
           .includes(text)) &&
-      (!domains.length || domains.includes(api.domain)),
+      (!company || (company === INTERNAL ? !api.company : api.company === company)),
   );
   // The pipeline already splits by stage, so the stage filter only narrows the list.
   const rows = view === "list" && stage ? matches.filter((api) => api.stage === stage) : matches;
   const open = apis.find((api) => api.id === params.get("open"));
-  const filtered = !!(text || stage || domains.length);
+  const filtered = !!(text || stage || company);
 
   const filters = (
     <>
       <DataTableSearch
         label="Search APIs"
-        placeholder="Name, path, owner or app"
+        placeholder="Name, path, company, owner or app"
         value={params.get("q") ?? ""}
         onChange={(q) => update({ q })}
       />
       <DataTableFilter
-        label="Domain"
-        items={{ all: "All domains", ...Object.fromEntries(allDomains.map((d) => [d, d])) }}
-        value={domains.length === 1 ? domains[0] : "all"}
-        onChange={(value) => update({ domain: value === "all" ? null : value })}
+        label="Company"
+        className="w-44"
+        items={{ all: "All companies", [INTERNAL]: "Internal", ...Object.fromEntries(companies.map((c) => [c, c])) }}
+        value={company && (company === INTERNAL || companies.includes(company)) ? company : "all"}
+        onChange={(value) => update({ company: value === "all" ? null : value })}
       />
       {view === "list" && (
         <DataTableFilter
@@ -77,7 +82,7 @@ function ApiCatalogBody() {
           onChange={(value) => update({ stage: value === "all" ? null : value })}
         />
       )}
-      <DataTableClear show={filtered} onClear={() => update({ q: null, stage: null, domain: null })} />
+      <DataTableClear show={filtered} onClear={() => update({ q: null, stage: null, company: null })} />
     </>
   );
 
