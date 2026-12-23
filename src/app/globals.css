@@ -420,27 +420,32 @@
   line-height: 1.45;
 }
 
-/* No scrollbars anywhere: pages, tables and panels still scroll, just without the bar. */
-* {
-  scrollbar-width: none;
-}
-*::-webkit-scrollbar {
-  display: none;
-}
-
-/* The one exception: the sidebar shows a thin brand-coloured bar along its edge. */
-.scrollbar-thin {
-  scrollbar-width: thin;
-  scrollbar-color: var(--primary) transparent;
+/* Scrollbars: hidden everywhere (wheel, trackpad, touch and keys still scroll), except a thin
+   brand-blue one on the sidebar. Chrome and Edge use the -webkit- rules; only Firefox gets
+   scrollbar-width, because once Chrome sees scrollbar-width it ignores the -webkit- sizes. */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 .scrollbar-thin::-webkit-scrollbar {
-  display: block;
-  width: 3px;
+  width: 2px;
 }
 .scrollbar-thin::-webkit-scrollbar-track {
   background: transparent;
 }
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--primary);
-  border-radius: 9999px;
+  background: #00adef;
+  border-radius: 2px;
+}
+.scrollbar-thin::-webkit-scrollbar-button {
+  display: none;
+}
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: none;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #00adef transparent;
+  }
 }
