@@ -66,7 +66,7 @@ export function TopNav() {
               </p>
             </div>
           </SheetHeader>
-          <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pt-2 pb-4">
+          <div className="menu-scroll min-h-0 flex-1 overflow-y-auto pt-2 pb-4">
             <p className="px-6 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
               Menu
             </p>
