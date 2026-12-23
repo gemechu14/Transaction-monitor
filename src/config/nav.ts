@@ -1,5 +1,6 @@
 import {
   Blocks,
+  ClipboardCheck,
   ClipboardList,
   GitCompareArrows,
   LayoutDashboard,
@@ -131,6 +132,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Blocks,
     description: "Every API the team owns, from request to retirement",
     roles: INTEGRATION,
+    module: "integration",
+  },
+  {
+    title: "Approvals",
+    href: "/approvals",
+    section: "Integration",
+    icon: ClipboardCheck,
+    description: "Members' API edits and deletes waiting for the manager",
+    roles: ["ADMIN", "USER"],
     module: "integration",
   },
   {

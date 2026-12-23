@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink, FileCode2, Mail } from "lucide-react";
+import { ArrowLeft, Clock, Download, ExternalLink, FileCode2, Mail, Trash2 } from "lucide-react";
 
 import { ApiDocsDialog } from "@/components/integration/api-docs-dialog";
+import { DeleteApiDialog } from "@/components/integration/delete-api-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EndpointCard } from "@/components/integration/api-endpoint";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { RequestStageBadge } from "@/components/integration/request-badges";
@@ -29,8 +31,11 @@ export default function ApiDetailPage() {
   const { id } = useParams<{ id: string }>();
   const query = useApi(id);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const api = query.data?.api;
   const canEditDocs = !!query.data?.canEditDocs;
+  const needsApproval = !!query.data?.changesNeedApproval;
+  const pending = query.data?.pendingChange;
 
   return (
     <div className="space-y-4">
@@ -72,6 +77,12 @@ export default function ApiDetailPage() {
                   Edit docs
                 </Button>
               )}
+              {canEditDocs && (
+                <Button variant="outline" disabled={!!pending} onClick={() => setDeleting(true)}>
+                  <Trash2 data-icon="inline-start" />
+                  Delete
+                </Button>
+              )}
               <Button
                 disabled={!api.endpoints.length}
                 title={api.endpoints.length ? undefined : "Add an endpoint first"}
@@ -82,6 +93,16 @@ export default function ApiDetailPage() {
               </Button>
             </div>
           </div>
+
+          {pending && (
+            <Alert>
+              <Clock />
+              <AlertDescription>
+                {pending.askedBy} asked to {pending.kind === "DELETE" ? "delete this API" : pending.kind === "DOCS" ? "change its endpoints" : "change its details"}
+                , {formatDateLabel(addisDay(pending.askedAt))}. It waits for the manager&apos;s approval; until then the API stays as it is.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
             <div className="min-w-0 space-y-4">
@@ -184,6 +205,7 @@ export default function ApiDetailPage() {
           </div>
 
           {editing && <ApiDocsDialog api={api} onClose={() => setEditing(false)} />}
+          {deleting && <DeleteApiDialog api={api} needsApproval={needsApproval} onClose={() => setDeleting(false)} />}
         </>
       )}
     </div>

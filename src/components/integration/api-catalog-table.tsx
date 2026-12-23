@@ -91,7 +91,8 @@ export function ApiCatalogTable({
   apis: CatalogApi[];
   isLoading: boolean;
   selectedId: string | null;
-  canEdit: boolean;
+  /** Whether the viewer may edit this API: the manager, or its owner. */
+  canEdit: (api: CatalogApi) => boolean;
   onOpen: (api: CatalogApi) => void;
   onEdit: (api: CatalogApi) => void;
   toolbar?: React.ReactNode;
@@ -111,7 +112,7 @@ export function ApiCatalogTable({
       rowClassName={(api) => (api.id === selectedId ? "bg-muted" : undefined)}
       rowActions={[
         { label: "Open", icon: Blocks, onSelect: onOpen },
-        ...(canEdit ? [{ label: "Edit", icon: Pencil, onSelect: onEdit }] : []),
+        { label: "Edit", icon: Pencil, onSelect: onEdit, hidden: (api: CatalogApi) => !canEdit(api) },
       ]}
     />
   );

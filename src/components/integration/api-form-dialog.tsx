@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Blocks, Loader2 } from "lucide-react";
 
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
@@ -62,20 +63,33 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
       };
 }
 
-/** Adds an API (`api` null) or edits one. Admins only. Mount it fresh for each open. */
+const NO_PROJECT = "none";
+
+/**
+ * Adds an API (`api` null) or edits one. The manager picks the owner; a member's APIs are
+ * theirs, can go under one of their projects, and their edits wait for the manager's
+ * approval. Mount it fresh for each open.
+ */
 export function ApiFormDialog({
   api,
   members,
   domains,
+  ownOnly = false,
+  projects = [],
   onClose,
   onSaved,
 }: {
   api: CatalogApi | null;
   members: TeamMember[];
   domains: string[];
+  /** A member: the owner is themselves and edits need approval. */
+  ownOnly?: boolean;
+  /** Projects a new API can go under. */
+  projects?: { id: string; title: string }[];
   onClose: () => void;
   onSaved: (api: CatalogApi) => void;
 }) {
+  const [projectId, setProjectId] = useState<string>(NO_PROJECT);
   const [values, setValues] = useState<ApiFormValues>(() => initialValues(api));
   const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
   const save = useSaveApi();
@@ -95,8 +109,17 @@ export function ApiFormDialog({
       return;
     }
     try {
-      const { api: saved } = await save.mutateAsync({ id: api?.id, payload: check.data });
-      onSaved(saved);
+      const result = await save.mutateAsync({
+        id: api?.id,
+        payload: check.data,
+        requestId: projectId === NO_PROJECT ? null : projectId,
+      });
+      if (result.pending) {
+        toast.success("Sent to the manager for approval", { description: "The API stays as it is until they approve." });
+        onClose();
+        return;
+      }
+      onSaved(result.api);
     } catch (err) {
       setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
     }
@@ -122,7 +145,13 @@ export function ApiFormDialog({
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold">{api ? `Edit ${api.name}` : "Add API"}</DialogTitle>
             <DialogDescription className="text-[13px]">
-              {api ? "Changes show in the catalog straight away." : "Add an API the team owns, from request to retirement."}
+              {api
+                ? ownOnly
+                  ? "Your changes go to the manager for approval. The API stays as it is until then."
+                  : "Changes show in the catalog straight away."
+                : ownOnly
+                  ? "Add an API you own. It shows in the catalog straight away."
+                  : "Add an API the team owns, from request to retirement."}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -243,26 +272,52 @@ export function ApiFormDialog({
               </SelectContent>
             </Select>,
           )}
-          {field(
-            "ownerId",
-            "Owner",
-            <Select
-              items={{ [NO_OWNER]: "No owner yet", ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
-              value={values.ownerId ?? NO_OWNER}
-              onValueChange={(v) => set("ownerId", v === NO_OWNER ? null : (v as string))}
-            >
-              <SelectTrigger id="api-ownerId" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_OWNER}>No owner yet</SelectItem>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>,
+          {!ownOnly &&
+            field(
+              "ownerId",
+              "Owner",
+              <Select
+                items={{ [NO_OWNER]: "No owner yet", ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
+                value={values.ownerId ?? NO_OWNER}
+                onValueChange={(v) => set("ownerId", v === NO_OWNER ? null : (v as string))}
+              >
+                <SelectTrigger id="api-ownerId" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_OWNER}>No owner yet</SelectItem>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>,
+            )}
+
+          {!api && projects.length > 0 && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="api-project" className={FIELD_LABEL}>
+                Project
+              </Label>
+              <Select
+                items={{ [NO_PROJECT]: "Not under a project", ...Object.fromEntries(projects.map((p) => [p.id, p.title])) }}
+                value={projectId}
+                onValueChange={(v) => setProjectId((v as string) ?? NO_PROJECT)}
+              >
+                <SelectTrigger id="api-project" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PROJECT}>Not under a project</SelectItem>
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
           {field(
             "docUrl",

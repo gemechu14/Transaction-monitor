@@ -80,6 +80,43 @@ export interface ApiDetailResponse {
   api: CatalogApi;
   /** The manager, or the member who owns the API. */
   canEditDocs: boolean;
+  /** True for members: their edits and deletes wait for the manager. */
+  changesNeedApproval: boolean;
+  /** A member's edit or delete waiting for the manager, if any. */
+  pendingChange: { id: string; kind: ApiChangeKind; askedAt: string; askedBy: string } | null;
+}
+
+export type ApiChangeKind = "DETAILS" | "DOCS" | "DELETE";
+export type ApiChangeStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+/** A save that applied, or one that now waits for the manager's approval. */
+export type ApiSaveResult = { api: CatalogApi; pending?: undefined } | { pending: true; changeId: string };
+export type ApiDocsSaveResult = { ok: true; pending?: undefined } | { pending: true; changeId: string };
+
+/** A member's change to an API, as the Approvals page lists it. */
+export interface ApiChange {
+  id: string;
+  kind: ApiChangeKind;
+  label: string;
+  /** Null once the API is deleted. */
+  apiId: string | null;
+  apiName: string;
+  before: Record<string, unknown>;
+  after: Record<string, unknown> | null;
+  /** The detail fields a DETAILS change touches. */
+  fields: string[];
+  status: ApiChangeStatus;
+  askedBy: string;
+  askedAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+}
+
+export interface ApprovalsResponse {
+  canReview: boolean;
+  reviewedDays: number;
+  rows: ApiChange[];
 }
 
 export interface ApiDocsPayload {

@@ -54,8 +54,9 @@ export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () =
       return;
     }
     try {
-      await save.mutateAsync(check.data);
-      toast.success(`${api.name} docs saved`);
+      const result = await save.mutateAsync(check.data);
+      if (result.pending) toast.success("Sent to the manager for approval", { description: "New endpoints save at once; edits and removals wait for the manager." });
+      else toast.success(`${api.name} docs saved`);
       onClose();
     } catch (err) {
       setError(err instanceof AuthApiError ? err.message : "That wasn't saved. Please try again.");

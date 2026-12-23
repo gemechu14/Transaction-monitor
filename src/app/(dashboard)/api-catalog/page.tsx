@@ -15,7 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { API_STAGES } from "@/config/api-stages";
-import { useApiCatalog, useMe, useSearchParamsState } from "@/hooks";
+import { useApiCatalog, useMe, useRequests, useSearchParamsState } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import { sourceLabel } from "@/lib/source-label";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,16 @@ function ApiCatalogBody() {
   const [params, update] = useSearchParamsState();
   const catalog = useApiCatalog();
   const me = useMe();
-  const canEdit = me.data?.user.role === "ADMIN";
+  const role = me.data?.user.role;
+  // The manager edits any API; a member adds their own and edits those, with the manager's approval.
+  const isManager = role === "ADMIN";
+  const canAdd = role === "ADMIN" || role === "USER";
+  const canEditApi = (api: CatalogApi) => isManager || (role === "USER" && api.ownerId === me.data?.user.userId);
+  // A member's own open projects, to put a new API under.
+  const requests = useRequests({});
+  const projects = (requests.data?.rows ?? [])
+    .filter((r) => r.owner?.id === me.data?.user.userId && r.stage !== "CLOSED" && r.stage !== "REJECTED")
+    .map((r) => ({ id: r.id, title: `${r.id}, ${r.title}` }));
   // null: closed; "new": adding; otherwise the API being edited.
   const [editing, setEditing] = useState<CatalogApi | "new" | null>(null);
 
@@ -115,7 +124,7 @@ function ApiCatalogBody() {
               Pipeline
             </ToggleGroupItem>
           </ToggleGroup>
-          {canEdit && (
+          {canAdd && (
             <Button onClick={() => setEditing("new")}>
               <Plus data-icon="inline-start" />
               Add API
@@ -172,7 +181,7 @@ function ApiCatalogBody() {
             apis={rows}
             isLoading={catalog.isPending}
             selectedId={open?.id ?? null}
-            canEdit={canEdit}
+            canEdit={canEditApi}
             onOpen={(api) => update({ open: api.id })}
             onEdit={setEditing}
           />
@@ -182,11 +191,11 @@ function ApiCatalogBody() {
 
       {!catalog.isPending && !apis.length && !catalog.error && (
         <p className="text-center text-sm text-muted-foreground">
-          The catalog is empty.{canEdit ? " Use Add API to add the first one." : ""}
+          The catalog is empty.{canAdd ? " Use Add API to add the first one." : ""}
         </p>
       )}
 
-      <ApiSheet api={open} canEdit={canEdit} onEdit={setEditing} onClose={() => update({ open: null })} />
+      <ApiSheet api={open} canEdit={!!open && canEditApi(open)} onEdit={setEditing} onClose={() => update({ open: null })} />
 
       {editing && (
         <ApiFormDialog
@@ -194,6 +203,8 @@ function ApiCatalogBody() {
           api={editing === "new" ? null : editing}
           members={catalog.data?.members ?? []}
           domains={allDomains}
+          ownOnly={!isManager}
+          projects={isManager ? [] : projects}
           onClose={() => setEditing(null)}
           onSaved={(api) => {
             setEditing(null);
