@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { UserRound } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
@@ -113,11 +114,13 @@ export function MembersTable({
   isLoading,
   onOpen,
   empty,
+  toolbar,
 }: {
   rows: TeamMember[];
   isLoading: boolean;
   onOpen: (m: TeamMember) => void;
   empty: ReactNode;
+  toolbar?: ReactNode;
 }) {
   return (
     <DataTable
@@ -131,6 +134,8 @@ export function MembersTable({
       onRowClick={onOpen}
       rowClassName={(m) => (m.active ? undefined : "opacity-60")}
       columnMenu
+      toolbar={toolbar}
+      rowActions={[{ label: "Open", icon: UserRound, onSelect: onOpen }]}
     />
   );
 }

@@ -1,17 +1,18 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { Search, UserPlus, Users } from "lucide-react";
+import { UserPlus, Users } from "lucide-react";
 
+import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
+import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { MemberFormDialog } from "@/components/team/member-form-dialog";
 import { MemberSheet } from "@/components/team/member-sheet";
 import { MembersTable } from "@/components/team/members-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { loadBand } from "@/config/team";
+import { EXPERIENCE_LEVELS, EXPERIENCE_SHORT, loadBand } from "@/config/team";
 import { useMe, useMembers, useSearchParamsState } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import type { TeamMember } from "@/types/team";
@@ -41,9 +42,11 @@ function MembersBody() {
   const active = all.filter((m) => m.active);
   const group = (Object.keys(GROUPS) as Group[]).find((g) => g === params.get("show")) ?? null;
   const text = search.trim().toLowerCase();
+  const experience = (params.get("experience") ?? "").split(",").filter(Boolean);
   const rows = all.filter(
     (m) =>
       (!group || (m.active && GROUPS[group].match(m))) &&
+      (!experience.length || experience.includes(m.experience)) &&
       (!text ||
         [m.name, m.email, m.jobTitle, m.experienceLabel, ...m.skills, ...m.domains].join(" ").toLowerCase().includes(text)),
   );
@@ -94,18 +97,31 @@ function MembersBody() {
       />
 
       <Card className="min-w-0">
-        <CardContent className="space-y-3">
-          <div className="relative w-full sm:w-80">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Search members"
-              placeholder="Name, role, skill or business area"
-              className="pl-9"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+        <CardContent>
           <MembersTable
+            toolbar={
+              <>
+                <DataTableSearch
+                  label="Search members"
+                  placeholder="Name, role, skill or business area"
+                  value={search}
+                  onChange={setSearch}
+                />
+                <FilterMenu
+                  label="Experience"
+                  options={EXPERIENCE_LEVELS.map((e) => ({ id: e, label: EXPERIENCE_SHORT[e] }))}
+                  value={experience}
+                  onChange={(value) => update({ experience: value.join(",") })}
+                />
+                <DataTableClear
+                  show={!!text || experience.length > 0}
+                  onClear={() => {
+                    setSearch("");
+                    update({ experience: null });
+                  }}
+                />
+              </>
+            }
             rows={rows}
             isLoading={members.isPending}
             onOpen={(m) => update({ open: m.id })}
