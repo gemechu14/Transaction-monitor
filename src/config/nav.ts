@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   FileBarChart,
   Settings,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,6 +45,8 @@ const MONITORING: readonly UserRole[] = ["ADMIN", "USER"];
 const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
 /** The integration pages: the monitoring roles plus directors. */
 const INTEGRATION: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
+/** The team pages: the team itself plus directors, who follow its work. */
+const TEAM: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
 
 export const NAV_ITEMS: NavItem[] = [
   {
@@ -125,6 +128,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Boxes,
     description: "Every internal and external app that calls the team's APIs",
     roles: INTEGRATION,
+  },
+  {
+    title: "Members",
+    href: "/members",
+    section: "Team",
+    icon: UsersRound,
+    description: "People, experience, workload and who is on call",
+    roles: TEAM,
   },
   {
     title: "Settings",
