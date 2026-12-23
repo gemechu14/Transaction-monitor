@@ -7,6 +7,7 @@ import { RequestActionPanel } from "@/components/integration/request-action-pane
 import { RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { RequestProgress } from "@/components/integration/request-progress";
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,6 +114,7 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
             { label: "Type", value: REQUEST_TYPE_LABELS[request.type] },
             ...(request.source ? [{ label: "App", value: sourceLabel(request.source) }] : []),
             { label: "Needed by", value: formatDateLabel(request.neededBy) },
+            ...(request.sla ? [{ label: "Service level", value: <SlaBadge clock={request.sla} /> }] : []),
             ...(request.expectedVolume !== null
               ? [{ label: "Expected volume", value: `${formatNumber(request.expectedVolume)} a month` }]
               : []),

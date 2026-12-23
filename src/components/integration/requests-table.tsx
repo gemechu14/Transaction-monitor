@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { OverdueBadge, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
@@ -85,6 +86,7 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
       r.step ? (
         <span className="flex flex-col items-start gap-1">
           {r.step}
+          <SlaBadge clock={r.sla} />
           {r.overdue && <OverdueBadge />}
         </span>
       ) : (

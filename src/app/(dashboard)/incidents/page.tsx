@@ -1,13 +1,14 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { PhoneCall, Search, ShieldCheck, Siren } from "lucide-react";
+import { AlarmClock, PhoneCall, Search, ShieldCheck, Siren } from "lucide-react";
 
 import { IncidentSheet } from "@/components/incidents/incident-sheet";
 import { IncidentsTable } from "@/components/incidents/incidents-table";
 import { ReportIncidentDialog } from "@/components/incidents/report-incident-dialog";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -88,6 +89,21 @@ function IncidentsBody() {
           isRetrying={incidents.isFetching}
           onRetry={() => void incidents.refetch()}
         />
+      )}
+
+      {!!data?.ackOverdue && (
+        <Alert className="border-status-failed/30">
+          <AlarmClock />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {formatNumber(data.ackOverdue)} {data.ackOverdue === 1 ? "incident has" : "incidents have"} not been acknowledged
+              within the time set in Settings.
+            </span>
+            <Button variant="outline" size="sm" onClick={() => update({ stage: "new" })}>
+              Show not acknowledged
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       <FilterCards

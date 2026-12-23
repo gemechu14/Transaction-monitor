@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { IncidentDuration, IncidentStateBadge, SeverityBadge } from "@/components/incidents/incidents-table";
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
 import { ActivityList, NoteThread } from "@/components/shared/note-thread";
+import { SlaBadge } from "@/components/shared/sla-badge";
 import { StepActions } from "@/components/shared/step-actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,6 +55,7 @@ function Body({ detail, canNote }: { detail: IncidentDetailResponse; canNote: bo
   return (
     <>
       <StepTrack state={incident.state} />
+      {incident.ackSla && <SlaBadge clock={incident.ackSla} />}
 
       <StepActions
         key={incident.state}
