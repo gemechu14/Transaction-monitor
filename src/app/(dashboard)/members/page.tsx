@@ -3,9 +3,8 @@
 import { Suspense, useState } from "react";
 import { UserPlus, Users } from "lucide-react";
 
-import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
+import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
-import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { MemberFormDialog } from "@/components/team/member-form-dialog";
 import { MemberSheet } from "@/components/team/member-sheet";
@@ -107,11 +106,11 @@ function MembersBody() {
                   value={search}
                   onChange={setSearch}
                 />
-                <FilterMenu
+                <DataTableFilter
                   label="Experience"
-                  options={EXPERIENCE_LEVELS.map((e) => ({ id: e, label: EXPERIENCE_SHORT[e] }))}
-                  value={experience}
-                  onChange={(value) => update({ experience: value.join(",") })}
+                  items={{ all: "All experience", ...Object.fromEntries(EXPERIENCE_LEVELS.map((e) => [e, EXPERIENCE_SHORT[e]])) }}
+                  value={experience.length === 1 ? experience[0] : "all"}
+                  onChange={(value) => update({ experience: value === "all" ? null : value })}
                 />
                 <DataTableClear
                   show={!!text || experience.length > 0}

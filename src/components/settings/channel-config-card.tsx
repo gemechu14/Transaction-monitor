@@ -2,14 +2,13 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import {
-  CalendarClock,
   Loader2,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
 
-import { DataTable, DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
+import { DataTable, DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -678,19 +677,12 @@ export function ChannelConfigCard() {
         value={search}
         onChange={setSearch}
       />
-      <Select items={TYPE_FILTER_ITEMS} value={typeFilter} onValueChange={(value) => setTypeFilter(value as TypeFilter)}>
-        <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
-          <CalendarClock className="text-primary-strong" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {(Object.keys(TYPE_FILTER_ITEMS) as TypeFilter[]).map((value) => (
-            <SelectItem key={value} value={value}>
-              {TYPE_FILTER_ITEMS[value]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <DataTableFilter
+        label="Type"
+        items={TYPE_FILTER_ITEMS}
+        value={typeFilter}
+        onChange={(value) => setTypeFilter(value as TypeFilter)}
+      />
       <DataTableClear
         show={!!search.trim() || typeFilter !== "all"}
         onClear={() => {
@@ -723,7 +715,6 @@ export function ChannelConfigCard() {
           rowLabel={(r) => WSO2_SOURCE_LABELS[r.source]}
           isLoading={infoQuery.isLoading}
           empty={`No channels match this search${typeFilter !== "all" ? " and type" : ""}.`}
-          columnMenu
           toolbar={toolbar}
           onRowClick={edit}
           rowActions={[{ label: "Edit", icon: Pencil, onSelect: edit }]}

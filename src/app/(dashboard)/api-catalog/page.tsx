@@ -3,13 +3,12 @@
 import { Suspense, useState } from "react";
 import { LayoutGrid, List, Plus } from "lucide-react";
 
-import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
+import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { ApiCatalogTable } from "@/components/integration/api-catalog-table";
 import { ApiFormDialog } from "@/components/integration/api-form-dialog";
 import { ApiPipeline } from "@/components/integration/api-pipeline";
 import { ApiSheet } from "@/components/integration/api-sheet";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
-import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +22,8 @@ import { cn } from "@/lib/utils";
 import type { ApiStage, CatalogApi } from "@/types/integration";
 
 type View = "list" | "pipeline";
+
+const STAGE_ITEMS: Record<string, string> = { all: "All stages", ...Object.fromEntries(API_STAGES.map((s) => [s, s])) };
 
 function ApiCatalogBody() {
   const [params, update] = useSearchParamsState();
@@ -62,12 +63,20 @@ function ApiCatalogBody() {
         value={params.get("q") ?? ""}
         onChange={(q) => update({ q })}
       />
-      <FilterMenu
+      <DataTableFilter
         label="Domain"
-        options={allDomains.map((d) => ({ id: d, label: d }))}
-        value={domains}
-        onChange={(value) => update({ domain: value.join(",") })}
+        items={{ all: "All domains", ...Object.fromEntries(allDomains.map((d) => [d, d])) }}
+        value={domains.length === 1 ? domains[0] : "all"}
+        onChange={(value) => update({ domain: value === "all" ? null : value })}
       />
+      {view === "list" && (
+        <DataTableFilter
+          label="Stage"
+          items={STAGE_ITEMS}
+          value={stage ?? "all"}
+          onChange={(value) => update({ stage: value === "all" ? null : value })}
+        />
+      )}
       <DataTableClear show={filtered} onClear={() => update({ q: null, stage: null, domain: null })} />
     </>
   );

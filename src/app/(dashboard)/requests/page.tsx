@@ -3,13 +3,12 @@
 import { Suspense, useState } from "react";
 import { AlarmClock, ClipboardList, Plus } from "lucide-react";
 
-import { DataTableClear, DataTableSearch } from "@/components/data-table/data-table";
+import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { PriorityWeightsPopover } from "@/components/integration/priority-weights-popover";
 import { RequestSheet } from "@/components/integration/request-sheet";
 import { RequestsTable } from "@/components/integration/requests-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
-import { FilterMenu } from "@/components/shared/filter-menu";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,6 +27,12 @@ import type { RequestGroup, RequestStage } from "@/types/integration";
 function listParam<T extends string>(value: string | null, allowed: readonly T[]): T[] {
   return (value ?? "").split(",").filter((v): v is T => (allowed as readonly string[]).includes(v));
 }
+
+const TYPE_ITEMS: Record<string, string> = {
+  all: "All types",
+  ...Object.fromEntries(REQUEST_TYPES.map((t) => [t, REQUEST_TYPE_LABELS[t]])),
+};
+const REQUESTER_ITEMS = { all: "Anyone", mine: "Submitted by me" };
 
 const sameStages = (a: RequestStage[], b: RequestStage[]) => a.length === b.length && a.every((s) => b.includes(s));
 
@@ -54,6 +59,13 @@ function RequestsBody() {
     value: formatNumber(data?.counts[g] ?? 0),
     accentClassName: REQUEST_GROUPS[g].accent,
   }));
+  // A progress card picks several stages at once; the dropdown names that group.
+  const stageItems: Record<string, string> = {
+    all: "All stages",
+    ...(activeGroup ? { [REQUEST_GROUPS[activeGroup].stages.join(",")]: REQUEST_GROUPS[activeGroup].label } : {}),
+    ...Object.fromEntries(REQUEST_STAGES.map((s) => [s, REQUEST_STAGE_LABELS[s]])),
+  };
+  if (stage.length && !(stage.join(",") in stageItems)) stageItems[stage.join(",")] = `${stage.length} stages`;
   const filtered = stage.length > 0 || type.length > 0 || mine || text !== "";
 
   return (
@@ -121,25 +133,24 @@ function RequestsBody() {
                   value={search}
                   onChange={setSearch}
                 />
-                <FilterMenu
+                <DataTableFilter
                   label="Stage"
-                  options={REQUEST_STAGES.map((s) => ({ id: s, label: REQUEST_STAGE_LABELS[s] }))}
-                  value={stage}
-                  onChange={(value) => update({ stage: value.join(",") })}
+                  items={stageItems}
+                  value={stage.length ? stage.join(",") : "all"}
+                  onChange={(value) => update({ stage: value === "all" ? null : value })}
                 />
-                <FilterMenu
+                <DataTableFilter
                   label="Type"
-                  options={REQUEST_TYPES.map((t) => ({ id: t, label: REQUEST_TYPE_LABELS[t] }))}
-                  value={type}
-                  onChange={(value) => update({ type: value.join(",") })}
+                  items={TYPE_ITEMS}
+                  value={type.length === 1 ? type[0] : "all"}
+                  onChange={(value) => update({ type: value === "all" ? null : value })}
                 />
-                <Button
-                  variant={mine ? "secondary" : "ghost"}
-                  aria-pressed={mine}
-                  onClick={() => update({ mine: mine ? null : "1" })}
-                >
-                  Submitted by me
-                </Button>
+                <DataTableFilter
+                  label="Requester"
+                  items={REQUESTER_ITEMS}
+                  value={mine ? "mine" : "all"}
+                  onChange={(value) => update({ mine: value === "mine" ? "1" : null })}
+                />
                 <DataTableClear
                   show={filtered}
                   onClear={() => {

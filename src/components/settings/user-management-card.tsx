@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Briefcase, EllipsisVertical, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
-import { DataTable, DataTableClear, DataTableSearch, type DataTableColumn } from "@/components/data-table/data-table";
+import { DataTable, DataTableClear, DataTableFilter, DataTableSearch, type DataTableColumn } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -706,42 +706,21 @@ export function UserManagementCard() {
           rowLabel={(u) => u.displayName ?? u.email}
           isLoading={usersQuery.isLoading}
           empty="No users match these filters."
-          columnMenu
           toolbar={
             <>
               <DataTableSearch label="Search users" placeholder="Search by email" value={search} onChange={setSearch} />
-              <Select
+              <DataTableFilter
+                label="Role"
                 items={ROLE_FILTER_ITEMS}
                 value={roleFilter}
-                onValueChange={(value) => setRoleFilter(value as "all" | UserRole)}
-              >
-                <SelectTrigger aria-label="Filter by role" className="w-40 max-[620px]:w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(ROLE_FILTER_ITEMS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
+                onChange={(value) => setRoleFilter(value as "all" | UserRole)}
+              />
+              <DataTableFilter
+                label="Status"
                 items={STATUS_FILTER_ITEMS}
                 value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as "all" | UserStatus)}
-              >
-                <SelectTrigger aria-label="Filter by status" className="w-40 max-[620px]:w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(STATUS_FILTER_ITEMS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(value) => setStatusFilter(value as "all" | UserStatus)}
+              />
               <DataTableClear
                 show={!!search.trim() || roleFilter !== "all" || statusFilter !== "all"}
                 onClear={() => {
