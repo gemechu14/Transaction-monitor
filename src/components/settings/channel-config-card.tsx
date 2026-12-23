@@ -10,6 +10,8 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { DataTable } from "@/components/data-table/data-table";
+import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,15 +39,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -561,116 +554,106 @@ function AllOwners({ owners, rest }: { owners: ChannelOwner[]; rest: number }) {
   );
 }
 
-function ChannelRow({
-  source,
-  info,
-}: {
+interface ChannelRowData {
   source: Wso2ChannelSource;
   info: ChannelInfo | undefined;
-}) {
-  const [editing, setEditing] = useState(false);
-  // Bumped on each open so the dialog remounts with the latest saved values.
-  const [openCount, setOpenCount] = useState(0);
-  const label = WSO2_SOURCE_LABELS[source];
+}
+
+/** Name with initials, plus type, description and owners on small screens where those columns hide. */
+function ChannelCell({ source, info }: ChannelRowData) {
   const custom = info?.description;
   const owners = namedOwners(info?.owners);
-
   return (
-    <TableRow className="h-16">
-      <TableCell className="py-2.5 pr-4 pl-6 whitespace-normal max-[640px]:pl-[18px]">
-        <div className="flex items-center gap-3 max-[640px]:items-start">
-          <span
-            className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-bold text-primary-strong"
-            aria-hidden
-          >
-            {WSO2_SOURCE_INITIALS[source]}
-          </span>
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <span className="truncate">{label}</span>
-              {isPlaceholderSource(source) && (
-                <Badge variant="outline" className="text-muted-foreground">
-                  Not reported yet
-                </Badge>
-              )}
-            </p>
-            {/* Type, description and owner, shown here when their columns are hidden. */}
-            <TypePill info={info} className="mt-1 hidden max-[640px]:block" />
-            <p className="mt-0.5 hidden text-[13px] text-muted-foreground max-[640px]:line-clamp-2">
-              {custom || WSO2_SOURCE_DESCRIPTIONS[source]}
-            </p>
-            {owners.length > 0 && (
-              <div className="mt-0.5 hidden text-xs text-foreground-2 max-[640px]:flex max-[640px]:gap-1">
-                <span className="shrink-0">
-                  {owners.length === 1 ? "Owner:" : "Owners:"}
-                </span>
-                <OwnerList owners={owners} />
-              </div>
-            )}
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="px-4 max-[640px]:hidden">
-        <TypePill info={info} />
-      </TableCell>
-      <TableCell className="px-4 whitespace-normal max-[640px]:hidden">
-        <p
-          className={cn(
-            "line-clamp-2 text-[13px]",
-            custom ? "text-foreground" : "text-muted-foreground",
+    <div className="flex items-center gap-3 whitespace-normal max-[640px]:items-start">
+      <span
+        className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-bold text-primary-strong"
+        aria-hidden
+      >
+        {WSO2_SOURCE_INITIALS[source]}
+      </span>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <span className="truncate">{WSO2_SOURCE_LABELS[source]}</span>
+          {isPlaceholderSource(source) && (
+            <Badge variant="outline" className="text-muted-foreground">
+              Not reported yet
+            </Badge>
           )}
-        >
+        </p>
+        <TypePill info={info} className="mt-1 hidden max-[640px]:block" />
+        <p className="mt-0.5 hidden text-[13px] text-muted-foreground max-[640px]:line-clamp-2">
           {custom || WSO2_SOURCE_DESCRIPTIONS[source]}
         </p>
-        {!custom && (
-          <p className="text-[11px] text-muted-foreground/80">Default</p>
+        {owners.length > 0 && (
+          <div className="mt-0.5 hidden text-xs text-foreground-2 max-[640px]:flex max-[640px]:gap-1">
+            <span className="shrink-0">{owners.length === 1 ? "Owner:" : "Owners:"}</span>
+            <OwnerList owners={owners} />
+          </div>
         )}
-      </TableCell>
-      <TableCell className="px-4 whitespace-normal max-[640px]:hidden">
-        {owners.length ? (
-          <OwnerList
-            owners={owners}
-            stacked
-            className="text-sm font-medium text-foreground"
-          />
-        ) : (
-          <span className="text-[13px] text-muted-foreground">—</span>
-        )}
-      </TableCell>
-      <TableCell className="pr-6 pl-4 text-right max-[640px]:pr-3 max-[640px]:pl-0">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Edit ${label}`}
-          title={`Edit ${label}`}
-          onClick={() => {
-            setOpenCount((count) => count + 1);
-            setEditing(true);
-          }}
-          className="text-foreground-2 hover:text-primary-strong"
-        >
-          <Pencil />
-        </Button>
-        <EditChannelDialog
-          key={openCount}
-          source={source}
-          info={info}
-          open={editing}
-          onOpenChange={setEditing}
-        />
-      </TableCell>
-    </TableRow>
+      </div>
+    </div>
   );
 }
+
+const COLUMNS: DataTableColumn<ChannelRowData>[] = [
+  {
+    key: "channel",
+    header: "Channel",
+    fixed: true,
+    value: (r) => WSO2_SOURCE_LABELS[r.source],
+    cell: (r) => <ChannelCell {...r} />,
+  },
+  {
+    key: "type",
+    header: "Type",
+    value: (r) => CHANNEL_TYPE_LABELS[channelType(r.info)],
+    cell: (r) => <TypePill info={r.info} />,
+    className: "max-[640px]:hidden",
+    headClassName: "max-[640px]:hidden",
+  },
+  {
+    key: "description",
+    header: "Description",
+    value: (r) => r.info?.description || WSO2_SOURCE_DESCRIPTIONS[r.source],
+    cell: (r) => (
+      <div className="max-w-md whitespace-normal">
+        <p className={cn("line-clamp-2 text-[13px]", r.info?.description ? "text-foreground" : "text-muted-foreground")}>
+          {r.info?.description || WSO2_SOURCE_DESCRIPTIONS[r.source]}
+        </p>
+        {!r.info?.description && <p className="text-[11px] text-muted-foreground/80">Default</p>}
+      </div>
+    ),
+    className: "max-[640px]:hidden",
+    headClassName: "max-[640px]:hidden",
+  },
+  {
+    key: "owners",
+    header: "Owners",
+    value: (r) => namedOwners(r.info?.owners)[0]?.name,
+    cell: (r) => {
+      const owners = namedOwners(r.info?.owners);
+      return owners.length ? (
+        <OwnerList owners={owners} stacked className="text-sm font-medium whitespace-normal text-foreground" />
+      ) : (
+        <span className="text-[13px] text-muted-foreground">—</span>
+      );
+    },
+    className: "max-[640px]:hidden",
+    headClassName: "max-[640px]:hidden",
+  },
+];
 
 export function ChannelConfigCard() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [editing, setEditing] = useState<Wso2ChannelSource | null>(null);
+  // Bumped on each open so the dialog remounts with the latest saved values.
+  const [openCount, setOpenCount] = useState(0);
   const infoQuery = useChannelInfo({ fresh: true });
   const info = infoQuery.data ?? {};
 
   const query = search.trim().toLowerCase();
-  const channels = WSO2_CHANNEL_SOURCES.filter((source) => {
+  const rows: ChannelRowData[] = WSO2_CHANNEL_SOURCES.filter((source) => {
     const saved = info[source];
     const type = channelType(saved);
     if (typeFilter !== "all" && type !== typeFilter) return false;
@@ -681,126 +664,81 @@ export function ChannelConfigCard() {
       ...(saved?.owners ?? []).flatMap((o) => [o.name, o.email]),
       CHANNEL_TYPE_LABELS[type],
     ].some((text) => text?.toLowerCase().includes(query));
-  });
+  }).map((source) => ({ source, info: info[source] }));
+
+  const edit = (r: ChannelRowData) => {
+    setOpenCount((count) => count + 1);
+    setEditing(r.source);
+  };
+
+  const toolbar = (
+    <>
+      <div className="relative max-w-md min-w-0 flex-1 basis-60">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          aria-label="Search channels"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by channel, type, description or owner"
+          className="pl-9"
+        />
+      </div>
+      <Select items={TYPE_FILTER_ITEMS} value={typeFilter} onValueChange={(value) => setTypeFilter(value as TypeFilter)}>
+        <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
+          <CalendarClock className="text-primary-strong" />
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(Object.keys(TYPE_FILTER_ITEMS) as TypeFilter[]).map((value) => (
+            <SelectItem key={value} value={value}>
+              {TYPE_FILTER_ITEMS[value]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
 
   return (
     <section className="rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,43,0.04)] dark:shadow-none">
       <header className="px-6 pt-[22px] max-[620px]:px-[18px]">
-        <h2 className="text-base font-semibold text-foreground">
-          Channel configuration
-        </h2>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
-          Describe each channel and record who owns it
-        </p>
+        <h2 className="text-base font-semibold text-foreground">Channel configuration</h2>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">Describe each channel and record who owns it</p>
       </header>
 
-      <div className="flex flex-wrap items-center gap-3 px-6 pt-5 pb-4 max-[620px]:px-[18px]">
-        <div className="relative max-w-md min-w-0 flex-1 basis-60">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search channels"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by channel, type, description or owner"
-            className="pl-9"
-          />
-        </div>
-        <Select
-          items={TYPE_FILTER_ITEMS}
-          value={typeFilter}
-          onValueChange={(value) => setTypeFilter(value as TypeFilter)}
-        >
-          <SelectTrigger aria-label="Filter by type" className="w-56 max-[620px]:w-full">
-            <CalendarClock className="text-primary-strong" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(TYPE_FILTER_ITEMS) as TypeFilter[]).map((value) => (
-              <SelectItem key={value} value={value}>
-                {TYPE_FILTER_ITEMS[value]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
       {infoQuery.isError && (
-        <Alert variant="destructive" className="mx-6 mb-4 w-auto max-[620px]:mx-[18px]">
-          <AlertDescription>
-            Couldn&apos;t load saved channel details; showing defaults.
-          </AlertDescription>
+        <Alert variant="destructive" className="mx-6 mt-4 w-auto max-[620px]:mx-[18px]">
+          <AlertDescription>Couldn&apos;t load saved channel details; showing defaults.</AlertDescription>
         </Alert>
       )}
 
-      <Table className="max-[640px]:table-fixed">
-        <TableHeader>
-          <TableRow className="border-t border-line-soft hover:bg-transparent">
-            <TableHead
-              scope="col"
-              className="w-[30%] pr-4 pl-6 text-xs text-muted-foreground max-[640px]:w-auto max-[640px]:pl-[18px]"
-            >
-              Channel
-            </TableHead>
-            <TableHead scope="col" className="w-[16%] px-4 text-xs text-muted-foreground max-[640px]:hidden">
-              Type
-            </TableHead>
-            <TableHead scope="col" className="px-4 text-xs text-muted-foreground max-[640px]:hidden">
-              Description
-            </TableHead>
-            <TableHead scope="col" className="w-[24%] px-4 text-xs text-muted-foreground max-[640px]:hidden">
-              Owners
-            </TableHead>
-            <TableHead
-              scope="col"
-              className="w-16 pr-6 pl-4 max-[640px]:w-14 max-[640px]:pr-3 max-[640px]:pl-0"
-            >
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {infoQuery.isLoading ? (
-            Array.from({ length: 5 }).map((_, index) => (
-              <TableRow key={index} className="h-16 hover:bg-transparent">
-                <TableCell className="pr-4 pl-6 max-[640px]:pl-[18px]">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="size-[38px] shrink-0 rounded-full" />
-                    <Skeleton className="h-3.5 w-32 max-w-full" />
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 max-[640px]:hidden">
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                </TableCell>
-                <TableCell className="px-4 max-[640px]:hidden">
-                  <Skeleton className="h-3.5 w-64 max-w-full" />
-                </TableCell>
-                <TableCell className="px-4 max-[640px]:hidden">
-                  <Skeleton className="h-3.5 w-28" />
-                </TableCell>
-                <TableCell />
-              </TableRow>
-            ))
-          ) : channels.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={5} className="h-28 text-center text-sm text-muted-foreground">
-                No channels match this search
-                {typeFilter !== "all" ? " and type" : ""}.
-              </TableCell>
-            </TableRow>
-          ) : (
-            channels.map((source) => (
-              <ChannelRow key={source} source={source} info={info[source]} />
-            ))
-          )}
-        </TableBody>
-      </Table>
+      <div className="px-6 pt-5 pb-4 max-[620px]:px-[18px]">
+        <DataTable
+          label="Channels"
+          columns={COLUMNS}
+          rows={rows}
+          rowKey={(r) => r.source}
+          rowLabel={(r) => WSO2_SOURCE_LABELS[r.source]}
+          isLoading={infoQuery.isLoading}
+          empty={`No channels match this search${typeFilter !== "all" ? " and type" : ""}.`}
+          columnMenu
+          toolbar={toolbar}
+          pageSize={10}
+          onRowClick={edit}
+          rowActions={[{ label: "Edit", icon: Pencil, onSelect: edit }]}
+        />
+      </div>
 
-      <footer className="border-t border-line-soft px-6 py-3.5 text-[13px] text-muted-foreground max-[620px]:px-[18px]">
-        {infoQuery.isLoading
-          ? "Loading channels…"
-          : `Showing ${channels.length} of ${WSO2_CHANNEL_SOURCES.length} channels`}
-      </footer>
+      {editing && (
+        <EditChannelDialog
+          key={openCount}
+          source={editing}
+          info={info[editing]}
+          open
+          onOpenChange={(open) => !open && setEditing(null)}
+        />
+      )}
     </section>
   );
 }
