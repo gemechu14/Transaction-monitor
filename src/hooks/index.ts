@@ -20,3 +20,4 @@ export * from "@/hooks/use-requests";
 export * from "@/hooks/use-team";
 export * from "@/hooks/use-tasks";
 export * from "@/hooks/use-directives";
+export * from "@/hooks/use-incidents";

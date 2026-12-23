@@ -31,8 +31,3 @@ export function validateDirective(form: DirectiveForm) {
   const issue = result.error.issues[0];
   return { success: false as const, field: issue.path[0] as keyof DirectiveForm, message: issue.message };
 }
-
-/** The note an action asks for, checked against its shortest length. */
-export function noteProblem(note: string, minNote: number, prompt: string): string | null {
-  return note.trim().length < minNote ? `${prompt} in at least ${minNote} characters.` : null;
-}
