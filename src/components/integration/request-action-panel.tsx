@@ -13,11 +13,20 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { addWorkingDays, RISK_TIER_LABELS, RISK_TIERS, SIZE_LABELS, SIZES } from "@/config/intake";
 import { SCORE_CRITERIA } from "@/config/request-stages";
 import { useAdvanceRequest } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
-import { toISODate } from "@/lib/date";
-import type { AdvanceRequestPayload, RequestAction, RequestDetailResponse, ScoreInput } from "@/types/integration";
+import { formatDateLabel, toISODate } from "@/lib/date";
+import type {
+  AdvanceRequestPayload,
+  IntegrationRequest,
+  IntegrationSize,
+  RequestAction,
+  RequestDetailResponse,
+  RiskTier,
+  ScoreInput,
+} from "@/types/integration";
 
 const MIN_NOTE = 5;
 /** Actions that send a request back or end it get a quieter or red button. */
@@ -28,6 +37,17 @@ export function weightedScore(input: ScoreInput, weights: ScoreInput): number {
   const total = SCORE_CRITERIA.reduce((sum, { key }) => sum + input[key] * weights[key], 0);
   return Math.round(total) / 100;
 }
+
+/** A starting risk tier from the integration details: payments or restricted data are critical. */
+function suggestedTier(request: IntegrationRequest): RiskTier | null {
+  const intake = request.intake;
+  if (!intake) return null;
+  if (intake.classification === "RESTRICTED" || (intake.financialData && intake.personalData)) return "TIER_1";
+  if (intake.classification === "CONFIDENTIAL" || request.requesterKind === "EXTERNAL") return "TIER_2";
+  return "TIER_3";
+}
+
+const PRESSED = "aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-foreground";
 
 /** "Your turn": the step's buttons plus whatever they need (a note, ratings, an owner and target date). */
 export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }) {
@@ -42,15 +62,31 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
   const [ownerId, setOwnerId] = useState(request.owner?.id ?? members[0]?.id ?? "");
   const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy >= today ? request.neededBy : ""));
   const [estimate, setEstimate] = useState(String(request.estimateHours ?? 16));
+  const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
+  const [size, setSize] = useState<IntegrationSize | null>(request.size);
+  const missingIntake = needs.has("sizing") && !request.intake;
   const hours = Number(estimate);
   const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 2000;
   const [error, setError] = useState<string | null>(null);
   const advance = useAdvanceRequest(request.id);
 
+  function pickSize(value: IntegrationSize) {
+    setSize(value);
+    // The size sets the build time; start the target date from it.
+    setTargetDate(addWorkingDays(today, SIZES.find((s) => s.value === value)!.days));
+  }
+
   function run(action: RequestAction) {
     const payload: AdvanceRequestPayload = { action: action.id };
     if (note.trim()) payload.note = note.trim();
     if (action.needs.includes("score")) payload.score = score;
+    if (action.needs.includes("sizing")) {
+      if (!request.intake) return setError("Add the integration details first, or ask the requester for them.");
+      if (!riskTier) return setError("Choose the risk tier.");
+      if (!size) return setError("Choose the size: minor, major or complex.");
+      payload.riskTier = riskTier;
+      payload.size = size;
+    }
     if (action.needs.includes("owner")) {
       if (!ownerId) return setError("Choose an owner.");
       if (!targetDate || targetDate < today) return setError("Choose a target date from today on.");
@@ -102,6 +138,64 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
           <p className="text-sm">
             Score <span className="text-lg font-bold text-foreground tabular-nums">{weightedScore(score, weights).toFixed(2)}</span>
           </p>
+        </div>
+      )}
+
+      {missingIntake && (
+        <Alert>
+          <AlertDescription>
+            The integration details aren&apos;t filled in yet. Add them below under Integration details, or use Ask for
+            information to send it back to the requester.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {needs.has("sizing") && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <fieldset className="space-y-1.5">
+            <legend className={`${FIELD_LABEL} mb-1.5`}>Risk tier</legend>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              aria-label="Risk tier"
+              value={riskTier ? [riskTier] : []}
+              onValueChange={(value) => value[0] && setRiskTier(value[0] as RiskTier)}
+              className="flex-col items-stretch"
+            >
+              {RISK_TIERS.map((t) => (
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                  <span className="text-sm font-medium">{RISK_TIER_LABELS[t.value]}</span>
+                  <span className="text-xs font-normal text-muted-foreground">{t.hint}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </fieldset>
+          <fieldset className="space-y-1.5">
+            <legend className={`${FIELD_LABEL} mb-1.5`}>Size</legend>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              aria-label="Size"
+              value={size ? [size] : []}
+              onValueChange={(value) => value[0] && pickSize(value[0] as IntegrationSize)}
+              className="flex-col items-stretch"
+            >
+              {SIZES.map((t) => (
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                  <span className="text-sm font-medium">
+                    {SIZE_LABELS[t.value]} <span className="font-normal text-muted-foreground">· {t.days} working days</span>
+                  </span>
+                  <span className="text-xs font-normal text-muted-foreground">{t.hint}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </fieldset>
+          {size && targetDate && (
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              Build and test by {formatDateLabel(targetDate)}, {SIZES.find((s) => s.value === size)!.days} working days from
+              today. Change the target date below if it needs longer.
+            </p>
+          )}
         </div>
       )}
 
@@ -196,7 +290,11 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
               key={action.id}
               size="sm"
               variant={action.id === "reject" ? "destructive" : OUTLINE_ACTIONS.has(action.id) ? "outline" : "default"}
-              disabled={advance.isPending || (action.needs.includes("note") && note.trim().length < MIN_NOTE)}
+              disabled={
+                advance.isPending ||
+                (action.needs.includes("note") && note.trim().length < MIN_NOTE) ||
+                (action.needs.includes("sizing") && missingIntake)
+              }
               onClick={() => run(action)}
             >
               {busy && <Loader2 className="animate-spin" data-icon="inline-start" />}
