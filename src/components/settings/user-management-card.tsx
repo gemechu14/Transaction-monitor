@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { EllipsisVertical, Loader2, Pencil, Power, Scale, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Briefcase, EllipsisVertical, Loader2, Pencil, Power, Scale, Search, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ const ROLE_FILTER_ITEMS: Record<string, string> = {
   ADMIN: "Admin",
   USER: "User",
   RECONCILIATION: "Reconciliation",
+  DIRECTOR: "Director",
 };
 const STATUS_FILTER_ITEMS: Record<string, string> = {
   all: "All statuses",
@@ -58,10 +59,11 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
   DISABLED: "Disabled",
 };
 
-const ROLE_OPTIONS: UserRole[] = ["USER", "RECONCILIATION", "ADMIN"];
+const ROLE_OPTIONS: UserRole[] = ["USER", "RECONCILIATION", "DIRECTOR", "ADMIN"];
 const ROLE_ITEMS: Record<UserRole, string> = {
   USER: "User",
   RECONCILIATION: "Reconciliation",
+  DIRECTOR: "Director",
   ADMIN: "Admin",
 };
 
@@ -573,6 +575,14 @@ function RolePill({ role }: { role: UserRole }) {
       <Badge variant="secondary">
         <Scale data-icon="inline-start" />
         Reconciliation
+      </Badge>
+    );
+  }
+  if (role === "DIRECTOR") {
+    return (
+      <Badge variant="secondary">
+        <Briefcase data-icon="inline-start" />
+        Director
       </Badge>
     );
   }
