@@ -17,6 +17,7 @@ import { compareValues, type DataTableColumn, type DataTableSort, type SortDirec
 export type { DataTablePaging } from "./data-table-pagination";
 export type { DataTableRowAction } from "./data-table-row-actions";
 export type { DataTableColumn, DataTableSort } from "./data-table-utils";
+export { DataTableClear, DataTableSearch } from "./data-table-toolbar";
 
 export interface DataTableProps<T> {
   columns: DataTableColumn<T>[];
@@ -38,10 +39,7 @@ export interface DataTableProps<T> {
   stickyHeader?: boolean;
   /** Sort applied on first render; the user can change it from the headers. */
   defaultSort?: DataTableSort;
-  /**
-   * Rows per page when the table pages in the browser. The footer only shows
-   * once there is more than one page's worth of rows at the smallest size.
-   */
+  /** Rows per page when the table pages in the browser. The footer shows whenever there are rows. */
   pageSize?: number;
   pageSizeOptions?: number[];
   /** Paging done by the API: `rows` is then the current page only. */
@@ -127,7 +125,8 @@ export function DataTable<T>({
   // A shorter list (new filter, fewer rows) must not leave the table on an empty page.
   const page = Math.min(paging ? paging.page : clientPage.page, pageCount);
   const visibleRows = paging ? sortedRows : sortedRows.slice((page - 1) * pageSize, page * pageSize);
-  const showFooter = !isLoading && total > 0 && (Boolean(paging) || total > Math.min(...pageSizeOptions));
+  // Always shown once there are rows, so every table ends the same way.
+  const showFooter = !isLoading && total > 0;
 
   // Only rows that still exist count, so a refreshed or filtered list can't keep stale picks.
   const selectedRows = selectable ? rows.filter((row) => selectedKeys.has(rowKey(row))) : [];
