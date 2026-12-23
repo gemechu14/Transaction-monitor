@@ -142,7 +142,7 @@ export default function SettingsPage() {
               <TabsTrigger
                 key={option.value}
                 value={option.value}
-                className="h-14 flex-none px-3 text-[15px] font-medium text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-primary"
+                className="h-14 flex-[1_0_auto] px-3 text-[15px] font-medium text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:text-primary"
               >
                 {option.label}
               </TabsTrigger>

@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Pencil } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, FileCode2, Pencil } from "lucide-react";
 
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
@@ -33,12 +34,19 @@ export function ApiSheet({
       badge={api && <ApiStageBadge stage={api.stage} />}
       description={api?.description || undefined}
       footer={
-        api &&
-        canEdit && (
-          <Button variant="outline" onClick={() => onEdit(api)}>
-            <Pencil data-icon="inline-start" />
-            Edit
-          </Button>
+        api && (
+          <>
+            {canEdit && (
+              <Button variant="outline" onClick={() => onEdit(api)}>
+                <Pencil data-icon="inline-start" />
+                Edit
+              </Button>
+            )}
+            <Button render={<Link href={`/api-catalog/${api.id}`} />}>
+              <FileCode2 data-icon="inline-start" />
+              Endpoints and Postman
+            </Button>
+          </>
         )
       }
     >

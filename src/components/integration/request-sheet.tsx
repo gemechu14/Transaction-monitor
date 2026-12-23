@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
 
+import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
 import { RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { RequestProgress } from "@/components/integration/request-progress";
@@ -116,6 +118,20 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
             { label: "From", value: <RequestFrom request={request} />, wide: true },
             { label: "Type", value: REQUEST_TYPE_LABELS[request.type] },
             ...(request.source ? [{ label: "App", value: sourceLabel(request.source) }] : []),
+            ...(request.api
+              ? [
+                  {
+                    label: "API",
+                    value: (
+                      <Link href={`/api-catalog/${request.api.id}`} className="inline-flex items-center gap-2 font-medium text-primary hover:underline">
+                        {request.api.name} {request.api.version}
+                        <ApiStageBadge stage={request.api.stage} />
+                      </Link>
+                    ),
+                    wide: true,
+                  },
+                ]
+              : []),
             { label: "Needed by", value: formatDateLabel(request.neededBy) },
             ...(request.sla ? [{ label: "Service level", value: <SlaBadge clock={request.sla} /> }] : []),
             ...(request.expectedVolume !== null

@@ -32,6 +32,7 @@ import { validateNewRequest, type NewRequestForm } from "@/lib/validation/reques
 import type { RequesterKind, RequestType } from "@/types/integration";
 
 const NO_APP = "none";
+const NO_API = "none";
 
 /** Words in the title worth matching against the catalog. */
 const keywords = (title: string) =>
@@ -50,6 +51,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
     requesterKind: "INTERNAL",
     requesterOrg: "",
     source: "",
+    apiId: "",
     neededBy: "",
     expectedVolume: "",
     expectedValue: "",
@@ -206,13 +208,24 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
                 {similar.map(({ api }) => (
                   <li key={api.id} className="flex items-center gap-2 text-sm">
                     <Link
-                      href={`/api-catalog?open=${api.id}`}
+                      href={`/api-catalog/${api.id}`}
                       target="_blank"
                       className="font-medium text-primary hover:underline"
                     >
                       {api.name} {api.version}
                     </Link>
                     <ApiStageBadge stage={api.stage} />
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="ml-auto h-auto p-0"
+                      onClick={() =>
+                        setForm((f) => (f.type === "CHANGE_API" ? { ...f, apiId: api.id } : { ...f, type: "ACCESS", apiId: api.id }))
+                      }
+                    >
+                      {form.type === "CHANGE_API" ? "Change this one" : "Ask for access instead"}
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -254,6 +267,32 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
               </SelectContent>
             </Select>,
           )}
+
+          {form.type !== "NEW_API" &&
+            field(
+              "apiId",
+              form.type === "CHANGE_API" ? "API to change" : "API (if it concerns one)",
+              <Select
+                items={{
+                  [NO_API]: form.type === "CHANGE_API" ? "Choose an API" : "None",
+                  ...Object.fromEntries((catalog.data?.apis ?? []).map((a) => [a.id, `${a.name} ${a.version}`])),
+                }}
+                value={form.apiId || NO_API}
+                onValueChange={(value) => set("apiId", value === NO_API ? "" : (value as string))}
+              >
+                <SelectTrigger id="request-apiId" className="w-full" aria-invalid={invalid("apiId")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_API}>{form.type === "CHANGE_API" ? "Choose an API" : "None"}</SelectItem>
+                  {(catalog.data?.apis ?? []).map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.name} {a.version}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>,
+            )}
 
           {field(
             "neededBy",

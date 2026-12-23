@@ -13,6 +13,40 @@ export interface TeamMember {
   name: string;
 }
 
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export interface ApiHeader {
+  name: string;
+  /** An example or fixed value, e.g. "application/json" or "{{token}}". */
+  value: string;
+  required: boolean;
+  description: string;
+}
+
+/** One way to call an API, with examples a caller can copy. */
+export interface ApiEndpoint {
+  method: HttpMethod;
+  /** Under the API's context, e.g. "/balance/{accountNumber}". */
+  path: string;
+  summary: string;
+  headers: ApiHeader[];
+  /** Example request body, usually JSON; "" when there is none. */
+  requestBody: string;
+  responseStatus: number;
+  responseBody: string;
+}
+
+/** A request about an API: the one that built it, and later changes, access and support. */
+export interface ApiRequestRef {
+  /** "REQ-101" */
+  id: string;
+  title: string;
+  type: RequestType;
+  stage: RequestStage;
+  requesterOrg?: string | null;
+  createdAt?: string;
+}
+
 export interface CatalogApi {
   id: string;
   name: string;
@@ -29,9 +63,31 @@ export interface CatalogApi {
   /** WSO2 source ids of the consumer apps that call it. */
   consumers: string[];
   docUrl: string | null;
+  endpoints: ApiEndpoint[];
+  /** Left out where only the API itself was saved. */
+  requests?: ApiRequestRef[];
   createdAt: string;
   updatedAt: string;
   updatedBy: string | null;
+}
+
+export interface ApiDetailResponse {
+  api: CatalogApi;
+  /** The manager, or the member who owns the API. */
+  canEditDocs: boolean;
+}
+
+export interface ApiDocsPayload {
+  description: string;
+  endpoints: ApiEndpoint[];
+}
+
+/** The catalog API a request is about. */
+export interface LinkedApi {
+  id: string;
+  name: string;
+  version: string;
+  stage: ApiStage;
 }
 
 export interface ApiCatalogResponse {
@@ -87,6 +143,8 @@ export interface IntegrationRequest {
   title: string;
   /** WSO2 source id of the consumer app it concerns, if any. */
   source: string | null;
+  /** The catalog API it is about; a new-API request gets one when it is assigned. */
+  api: LinkedApi | null;
   stage: RequestStage;
   /** Who or what it is waiting on, e.g. "Build"; null once finished. */
   step: string | null;
@@ -143,6 +201,8 @@ export interface NewRequestPayload {
   expectedValue: number | null;
   requesterKind: RequesterKind;
   requesterOrg: string;
+  /** The catalog API it is about; required for a change, empty for a new API. */
+  apiId: string | null;
 }
 
 export type RequesterKind = "INTERNAL" | "EXTERNAL";
