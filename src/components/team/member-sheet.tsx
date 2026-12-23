@@ -5,7 +5,7 @@ import { Loader2, Plus, Trash2, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 
 import { DetailFields, DetailSection, DetailSheet } from "@/components/shared/detail-sheet";
-import { AwayBadge, ExperienceBadge, LoadBar, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
+import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar, OnCallBadge } from "@/components/team/team-badges";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EXPERIENCE_HINTS, LOAD_LABELS, loadBand } from "@/config/team";
 import { useDeactivateMember, useReactivateMember, useUpdateMember } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
-import { formatDateLabel } from "@/lib/date";
+import { addisDay, formatDateLabel } from "@/lib/date";
 import { leaveFormSchema, reasonFormSchema } from "@/lib/validation/members";
 import type { Leave, TeamMember } from "@/types/team";
 
@@ -240,8 +240,9 @@ export function MemberSheet({
         )
       }
     >
-      {(member.onCallNow || member.away) && (
+      {(member.role === "ADMIN" || member.onCallNow || member.away) && (
         <div className="flex flex-wrap gap-2">
+          {member.role === "ADMIN" && <ManagerBadge />}
           {member.onCallNow && <OnCallBadge />}
           {member.away && <AwayBadge leave={member.away} />}
         </div>
@@ -276,7 +277,7 @@ export function MemberSheet({
             { label: "Business areas delivered", value: <TagList tags={member.domains} />, wide: true },
             { label: "Hours a week", value: member.weeklyHours },
             { label: "On the team since", value: formatDateLabel(member.joinedAt) },
-            { label: "Last sign-in", value: member.lastLoginAt ? formatDateLabel(member.lastLoginAt.slice(0, 10)) : "Never" },
+            { label: "Last sign-in", value: member.lastLoginAt ? formatDateLabel(addisDay(member.lastLoginAt)) : "Never" },
             { label: "Sign-in", value: member.signInDisabled ? "Turned off" : "Allowed" },
           ]}
         />

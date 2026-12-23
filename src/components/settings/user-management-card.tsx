@@ -44,14 +44,12 @@ import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } fro
 import { AuthApiError } from "@/lib/api/auth-client";
 import { cn } from "@/lib/utils";
 import { validateUserEmail } from "@/lib/validation/settings";
+import { ROLE_HINTS, ROLE_LABELS, ROLE_ORDER } from "@/config/roles";
 import type { AdminUser, UserRole, UserStatus } from "@/types/auth";
 
 const ROLE_FILTER_ITEMS: Record<string, string> = {
   all: "All roles",
-  ADMIN: "Admin",
-  USER: "User",
-  RECONCILIATION: "Reconciliation",
-  DIRECTOR: "Director",
+  ...Object.fromEntries(ROLE_ORDER.map((role) => [role, ROLE_LABELS[role]])),
 };
 const STATUS_FILTER_ITEMS: Record<string, string> = {
   all: "All statuses",
@@ -59,13 +57,7 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
   DISABLED: "Disabled",
 };
 
-const ROLE_OPTIONS: UserRole[] = ["USER", "RECONCILIATION", "DIRECTOR", "ADMIN"];
-const ROLE_ITEMS: Record<UserRole, string> = {
-  USER: "User",
-  RECONCILIATION: "Reconciliation",
-  DIRECTOR: "Director",
-  ADMIN: "Admin",
-};
+const ROLE_ITEMS: Record<UserRole, string> = ROLE_LABELS;
 
 /** Form field label, shared by the Settings dialogs. */
 export const FIELD_LABEL = "text-[13px] text-foreground-2";
@@ -118,9 +110,12 @@ function RoleSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="p-1.5">
-        {ROLE_OPTIONS.map((role) => (
+        {ROLE_ORDER.map((role) => (
           <SelectItem key={role} value={role} className="rounded-lg px-3 py-2.5 not-first:mt-1">
-            {ROLE_ITEMS[role]}
+            <span className="flex flex-col">
+              <span>{ROLE_ITEMS[role]}</span>
+              <span className="text-xs text-muted-foreground">{ROLE_HINTS[role]}</span>
+            </span>
           </SelectItem>
         ))}
       </SelectContent>
@@ -566,7 +561,7 @@ function RolePill({ role }: { role: UserRole }) {
     return (
       <Badge variant="info">
         <ShieldCheck data-icon="inline-start" />
-        Admin
+        {ROLE_LABELS.ADMIN}
       </Badge>
     );
   }
@@ -574,7 +569,7 @@ function RolePill({ role }: { role: UserRole }) {
     return (
       <Badge variant="secondary">
         <Scale data-icon="inline-start" />
-        Reconciliation
+        {ROLE_LABELS.RECONCILIATION}
       </Badge>
     );
   }
@@ -582,11 +577,11 @@ function RolePill({ role }: { role: UserRole }) {
     return (
       <Badge variant="secondary">
         <Briefcase data-icon="inline-start" />
-        Director
+        {ROLE_LABELS.DIRECTOR}
       </Badge>
     );
   }
-  return <Badge variant="outline">User</Badge>;
+  return <Badge variant="outline">{ROLE_LABELS.USER}</Badge>;
 }
 
 function StatusLabel({ user }: { user: AdminUser }) {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ExperienceLevel, NewMemberPayload } from "@/types/team";
+import type { ExperienceLevel, NewMemberPayload, TeamRole } from "@/types/team";
 
 /** "Java, WSO2 MI, java" to ["Java", "WSO2 MI"]: trimmed, no blanks, no repeats in another case. */
 export function splitTags(text: string): string[] {
@@ -37,6 +37,7 @@ export const memberFormSchema = z.object({
     .pipe(z.number().min(1, "Give at least 1 hour a week.").max(60, "Give at most 60 hours a week.")),
   skills: tags("skill"),
   domains: tags("business area"),
+  role: z.enum(["USER", "ADMIN"] satisfies TeamRole[], { message: "Choose member or manager." }),
 });
 
 export type MemberForm = z.input<typeof memberFormSchema>;

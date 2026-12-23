@@ -57,7 +57,7 @@ export interface MembersResponse {
   rows: TeamMember[];
   onCall: OnCallWeek[];
   /** People who can already sign in but aren't on the team. Admin only. */
-  notOnTeam: { id: string; email: string; name: string }[];
+  notOnTeam: { id: string; email: string; name: string; role: TeamRole }[];
   experienceLevels: { value: ExperienceLevel; label: string }[];
 }
 
@@ -68,7 +68,11 @@ export interface MemberPayload {
   skills: string[];
   domains: string[];
   weeklyHours: number;
+  /** Member or manager; directors and reconciliation aren't on the team. */
+  role: TeamRole;
 }
+
+export type TeamRole = Extract<UserRole, "USER" | "ADMIN">;
 
 export interface NewMemberPayload extends MemberPayload {
   email: string;

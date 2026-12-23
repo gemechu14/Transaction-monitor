@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Radio, Users } from "lucide-react";
+import { KeyRound, Radio, Users } from "lucide-react";
 // import {
 //   AlertTriangle,
 //   Mail,
@@ -14,6 +14,7 @@ import { Radio, Users } from "lucide-react";
 // } from "lucide-react";
 
 import { ChannelConfigCard } from "@/components/settings/channel-config-card";
+import { RolesCard } from "@/components/settings/roles-card";
 import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Button } from "@/components/ui/button";
 // import { Card, CardContent } from "@/components/ui/card"; // the disabled sections below use Card
@@ -26,10 +27,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
 
-type SettingsTab = "users" | "channels";
+type SettingsTab = "users" | "roles" | "channels";
 
 const SETTINGS_TABS: { value: SettingsTab; label: string; icon: typeof Users }[] = [
   { value: "users", label: "User management", icon: Users },
+  { value: "roles", label: "Roles and access", icon: KeyRound },
   { value: "channels", label: "Channel configuration", icon: Radio },
 ];
 
@@ -99,7 +101,7 @@ export default function SettingsPage() {
           {isAdmin && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-primary-strong">
               <span className="size-1.5 shrink-0 rounded-full bg-primary" />
-              Admin
+              Manager
             </span>
           )}
         </div>
@@ -143,6 +145,9 @@ export default function SettingsPage() {
           </div>
           <TabsContent value="users">
             <UserManagementCard />
+          </TabsContent>
+          <TabsContent value="roles">
+            <RolesCard />
           </TabsContent>
           <TabsContent value="channels">
             <ChannelConfigCard />

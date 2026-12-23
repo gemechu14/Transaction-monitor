@@ -1,4 +1,4 @@
-import { PhoneCall, Plane } from "lucide-react";
+import { PhoneCall, Plane, ShieldCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,6 +11,7 @@ import {
   loadBand,
   personHue,
 } from "@/config/team";
+import { ROLE_LABELS } from "@/config/roles";
 import { cn } from "@/lib/utils";
 import type { ExperienceLevel, Leave } from "@/types/team";
 
@@ -28,6 +29,16 @@ export function MemberAvatar({ id, name, size = "md" }: { id: string; name: stri
     >
       {initials(name)}
     </span>
+  );
+}
+
+/** Marks the team's manager; members carry no badge. */
+export function ManagerBadge() {
+  return (
+    <Badge variant="info">
+      <ShieldCheck data-icon="inline-start" />
+      {ROLE_LABELS.ADMIN}
+    </Badge>
   );
 }
 
