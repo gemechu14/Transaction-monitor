@@ -13,9 +13,12 @@ const DEFAULT_TITLE =
 export function SampleDataBadge({
   className,
   title = DEFAULT_TITLE,
+  label = "Sample data",
 }: {
   className?: string;
   title?: string;
+  /** e.g. "Partly sample data" for pages that mix real and sample figures. */
+  label?: string;
 }) {
   return (
     <Badge
@@ -28,7 +31,7 @@ export function SampleDataBadge({
       )}
     >
       <FlaskConical data-icon="inline-start" aria-hidden="true" />
-      Sample data
+      {label}
     </Badge>
   );
 }
