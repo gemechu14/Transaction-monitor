@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 
 import { ChannelConfigCard } from "@/components/settings/channel-config-card";
 import { BrandingTab, MatchingTab, SlaTab, TargetsTab, WeightsTab } from "@/components/settings/hub-settings-tabs";
-import { RolesCard } from "@/components/settings/roles-card";
 import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Button } from "@/components/ui/button";
 // import { Card, CardContent } from "@/components/ui/card"; // the disabled sections below use Card
@@ -27,7 +26,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
 
-type SettingsTab = "users" | "roles" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
+type SettingsTab = "users" | "channels" | "branding" | "sla" | "weights" | "matching" | "targets";
 
 const SETTINGS_TABS: { value: SettingsTab; label: string }[] = [
   { value: "branding", label: "Team and branding" },
@@ -36,11 +35,10 @@ const SETTINGS_TABS: { value: SettingsTab; label: string }[] = [
   { value: "matching", label: "Matching rules" },
   { value: "targets", label: "Targets and effort" },
   { value: "users", label: "Users" },
-  { value: "roles", label: "Roles and access" },
   { value: "channels", label: "Channels" },
 ];
 
-/** The user, role and channel cards keep their own headers but lose their frame inside the Settings card. */
+/** The user and channel cards keep their own headers but lose their frame inside the Settings card. */
 const FRAMELESS = "[&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:shadow-none";
 
 // interface ChannelThreshold {
@@ -152,9 +150,6 @@ export default function SettingsPage() {
           </TabsList>
           <TabsContent value="users" className={FRAMELESS}>
             <UserManagementCard />
-          </TabsContent>
-          <TabsContent value="roles" className={FRAMELESS}>
-            <RolesCard />
           </TabsContent>
           <TabsContent value="channels" className={FRAMELESS}>
             <ChannelConfigCard />
