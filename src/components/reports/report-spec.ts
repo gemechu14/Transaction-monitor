@@ -144,7 +144,8 @@ export function formatGeneratedOn(date: Date): string {
 }
 
 export function accessLevel(role: string | undefined): string {
-  return role === "ADMIN" ? "Administrator" : "Analyst";
+  if (role === "ADMIN") return "Administrator";
+  return role === "RECONCILIATION" ? "Reconciliation" : "Analyst";
 }
 
 export function reportAuthor(

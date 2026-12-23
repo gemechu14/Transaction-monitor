@@ -4,6 +4,7 @@ import type {
   ChannelDailyFlowParams,
   ChannelSummaryParams,
   DailyTransactionParams,
+  DateRangeParams,
   KpiParams,
   PeakLoadParams,
   PeriodSnapshotParams,
@@ -21,6 +22,8 @@ export const queryKeys = {
   peakLoad: (params: PeakLoadParams = {}) => ["peak-load", params] as const,
   transactions: (params: TransactionListParams = {}) =>
     ["transactions", params] as const,
+  transaction: (id: string | undefined, range: DateRangeParams = {}) =>
+    ["transaction", id, range] as const,
   anomalies: (params: AnomalyParams = {}) => ["anomalies", params] as const,
   reconciliation: (params: ReconciliationParams = {}) =>
     ["reconciliation", params] as const,

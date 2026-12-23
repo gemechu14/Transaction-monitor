@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
+import { canOpenPath, homePathFor } from "@/config/nav";
 import { useMe } from "@/hooks";
 
 /**
@@ -14,7 +15,10 @@ import { useMe } from "@/hooks";
  */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const meQuery = useMe();
+  const role = meQuery.data?.user.role;
+  const allowed = !meQuery.data?.user || canOpenPath(role, pathname);
 
   useEffect(() => {
     if (meQuery.isError) {
@@ -22,7 +26,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [meQuery.isError, router]);
 
-  if (meQuery.data?.user) {
+  // Pages outside the user's role go to their own dashboard's home page.
+  useEffect(() => {
+    if (meQuery.data?.user && !allowed) {
+      router.replace(homePathFor(role));
+    }
+  }, [meQuery.data, allowed, role, router]);
+
+  if (meQuery.data?.user && allowed) {
     return children;
   }
 

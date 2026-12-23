@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { NAV_ITEMS } from "@/config/nav";
+import { navItemsFor } from "@/config/nav";
 import { useMe } from "@/hooks";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +17,7 @@ export function NavLinks({
 }) {
   const pathname = usePathname();
   const meQuery = useMe();
-  const isAdmin = meQuery.data?.user.role === "ADMIN";
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+  const items = navItemsFor(meQuery.data?.user.role);
 
   return (
     // Full-width rows: the active one gets a light-blue band, blue text and a solid bar on the left edge.

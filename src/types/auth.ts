@@ -1,4 +1,5 @@
-export type UserRole = "ADMIN" | "USER";
+/** RECONCILIATION users get the reconciliation dashboard instead of the monitoring one. */
+export type UserRole = "ADMIN" | "USER" | "RECONCILIATION";
 export type UserStatus = "ACTIVE" | "DISABLED";
 
 /** The session user returned by `GET /api/auth/me`. */

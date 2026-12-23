@@ -160,6 +160,20 @@ export interface ReconciliationSummary {
   /** Fraction 0-1, e.g. 0.9844 for 98.44%. */
   matchRate: number;
   state: ReconciliationState;
+  /**
+   * Gross value (inflow + outflow) as each side recorded it, for the three-way
+   * comparison. Optional: only shown when the source provides it.
+   */
+  sources?: ReconciliationSources;
+}
+
+export interface ReconciliationSources {
+  /** What passed through the WSO2 hub. */
+  hub: number;
+  /** What the channel (partner) reported. */
+  channel: number;
+  /** What core banking booked. */
+  core: number;
 }
 
 export interface ReconciliationParams extends DateRangeParams {

@@ -1,8 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, FileText, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, FileText, Search, X } from "lucide-react";
 
+import { DataTable, type DataTableColumn } from "@/components/data-table/data-table";
+import { DebouncedInput } from "@/components/shared/debounced-input";
+import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { TransactionDetailPanel } from "@/components/transactions/transaction-detail-panel";
+import { TransactionFailuresTable } from "@/components/transactions/transaction-failures-table";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -11,7 +17,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -19,25 +24,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { CHANNEL_LIST, CHANNELS, type ChannelId } from "@/config/channels";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CHANNEL_LIST, CHANNELS } from "@/config/channels";
 import { STATUS_CONFIG, STATUS_LIST, type TransactionStatus } from "@/config/status";
 import { getTransactions } from "@/lib/api/endpoints";
 import { formatDateTimeUTC, type DateRange } from "@/lib/date";
-import { formatCurrencyFull } from "@/lib/format";
-import { useTransactions } from "@/hooks";
+import { formatCurrencyFull, formatNumber, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import {
+  LEDGER_DEFAULT_PAGE_SIZE,
+  parseLedgerFilters,
+} from "@/lib/validation/transaction-filters";
+import {
+  useSearchParamsState,
+  useTransaction,
+  useTransactions,
+  useTransactionStatusCounts,
+  type SearchParamChanges,
+} from "@/hooks";
 import type { Transaction } from "@/types/api";
 
-const PAGE_SIZE = 12;
 const EXPORT_PAGE_SIZE = 2000;
 
 type DirectionFilter = "both" | "in" | "out";
@@ -50,11 +56,6 @@ const DIRECTION_LABEL: Record<Transaction["direction"], string> = {
 const CHANNEL_ITEMS: Record<string, string> = {
   all: "All channels",
   ...Object.fromEntries(CHANNEL_LIST.map((c) => [c.id, c.name])),
-};
-
-const STATUS_ITEMS: Record<string, string> = {
-  all: "All statuses",
-  ...Object.fromEntries(STATUS_LIST.map((s) => [s.id, s.label])),
 };
 
 const DIRECTION_ITEMS: Record<DirectionFilter, string> = {
@@ -150,45 +151,119 @@ function openTransactionsPrintView(rows: Transaction[], range: DateRange, total:
   win.print();
 }
 
+const COLUMNS: DataTableColumn<Transaction>[] = [
+  {
+    key: "id",
+    header: "Transaction ID",
+    cell: (t) => <span className="font-medium text-foreground">{t.id}</span>,
+  },
+  {
+    key: "createdAt",
+    header: "Timestamp (UTC)",
+    className: "text-muted-foreground",
+    cell: (t) => formatDateTimeUTC(t.createdAt),
+  },
+  { key: "channel", header: "Channel", cell: (t) => CHANNELS[t.channel]?.name ?? t.channel },
+  {
+    key: "direction",
+    header: "Direction",
+    className: "text-muted-foreground",
+    cell: (t) => DIRECTION_LABEL[t.direction],
+  },
+  {
+    key: "amount",
+    header: "Amount",
+    align: "right",
+    className: "font-medium text-foreground",
+    cell: (t) => formatCurrencyFull(t.amount, t.currency),
+  },
+  { key: "status", header: "Status", cell: (t) => <StatusBadge status={t.status} /> },
+  {
+    key: "counterparty",
+    header: "Counterparty",
+    className: "text-muted-foreground",
+    cell: (t) => t.counterparty,
+  },
+  {
+    key: "latency",
+    header: "Latency",
+    align: "right",
+    className: "text-muted-foreground",
+    cell: (t) => `${t.latencyMs} ms`,
+  },
+];
+
 export function TransactionLedgerCard({ range }: { range: DateRange }) {
-  const [search, setSearch] = useState("");
-  const [channel, setChannel] = useState<ChannelId | "all">("all");
-  const [status, setStatus] = useState<TransactionStatus | "all">("all");
-  const [direction, setDirection] = useState<DirectionFilter>("both");
-  const [minAmount, setMinAmount] = useState("");
-  const [maxAmount, setMaxAmount] = useState("");
-  const [page, setPage] = useState(1);
+  const [searchParams, updateParams] = useSearchParamsState();
+  const filters = useMemo(() => parseLedgerFilters(searchParams), [searchParams]);
   const [isExporting, setIsExporting] = useState<"csv" | "pdf" | null>(null);
 
-  const filtersKey = `${range.from}|${range.to}|${channel}|${status}|${direction}|${search}|${minAmount}|${maxAmount}`;
-  const [appliedFiltersKey, setAppliedFiltersKey] = useState(filtersKey);
-  if (filtersKey !== appliedFiltersKey) {
-    setAppliedFiltersKey(filtersKey);
-    setPage(1);
-  }
+  /** Changes filters and goes back to the first page. */
+  const setFilters = (changes: SearchParamChanges) => updateParams({ ...changes, page: null });
+
+  // A new date range starts from the first page again.
+  const rangeKey = `${range.from}|${range.to}`;
+  const previousRangeKey = useRef(rangeKey);
+  useEffect(() => {
+    if (previousRangeKey.current === rangeKey) return;
+    previousRangeKey.current = rangeKey;
+    updateParams({ page: null });
+  }, [rangeKey, updateParams]);
 
   const baseParams = useMemo(
     () => ({
       ...range,
-      channel: channel === "all" ? undefined : channel,
-      status: status === "all" ? undefined : status,
-      direction: direction === "both" ? undefined : direction,
-      search: search.trim() || undefined,
-      minAmount: minAmount ? Number(minAmount) : undefined,
-      maxAmount: maxAmount ? Number(maxAmount) : undefined,
+      channel: filters.channel,
+      direction: filters.direction,
+      search: filters.q?.trim() || undefined,
+      minAmount: filters.min,
+      maxAmount: filters.max,
     }),
-    [range, channel, status, direction, search, minAmount, maxAmount],
+    [range, filters.channel, filters.direction, filters.q, filters.min, filters.max],
   );
+  const listParams = { ...baseParams, status: filters.status };
 
-  const transactionsQuery = useTransactions({ ...baseParams, page, pageSize: PAGE_SIZE });
+  const transactionsQuery = useTransactions({
+    ...listParams,
+    page: filters.page,
+    pageSize: filters.size,
+  });
   const rows = transactionsQuery.data?.data ?? [];
   const total = transactionsQuery.data?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  // The open transaction: taken from the current page when it is there, fetched otherwise.
+  const selectedOnPage = filters.tx ? rows.find((t) => t.id === filters.tx) : undefined;
+  const selectedQuery = useTransaction(selectedOnPage ? undefined : filters.tx, range);
+  const selected = selectedOnPage ?? selectedQuery.data;
+
+  const statusCounts = useTransactionStatusCounts(baseParams);
+  const countTotal = STATUS_LIST.reduce((sum, s) => sum + (statusCounts.counts[s.id] ?? 0), 0);
+  const statusCards: FilterCardItem<TransactionStatus>[] = STATUS_LIST.map((s) => {
+    const count = statusCounts.counts[s.id];
+    return {
+      id: s.id,
+      label: s.label,
+      value: count === undefined ? "—" : formatNumber(count),
+      sub:
+        count === undefined || countTotal === 0
+          ? undefined
+          : `${formatPercent(count / countTotal, 1)} of matches`,
+      accentClassName: s.dotClassName,
+    };
+  });
+
+  const hasFilters = Boolean(
+    filters.status || filters.channel || filters.direction || filters.q || filters.min || filters.max,
+  );
 
   async function handleExport(kind: "csv" | "pdf") {
     setIsExporting(kind);
     try {
-      const result = await getTransactions({ ...baseParams, page: 1, pageSize: EXPORT_PAGE_SIZE });
+      const result = await getTransactions({
+        ...listParams,
+        page: 1,
+        pageSize: EXPORT_PAGE_SIZE,
+      });
       if (kind === "csv") {
         downloadTransactionsCsv(result.data);
       } else {
@@ -206,9 +281,11 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
           <div>
             <CardTitle>Transaction ledger</CardTitle>
             <CardDescription>
-              {transactionsQuery.isLoading
-                ? "Loading records…"
-                : `${total.toLocaleString()} records match the current filters`}
+              {filters.tab === "failures"
+                ? "Failed transactions grouped by channel and counterparty"
+                : transactionsQuery.isLoading
+                  ? "Loading records…"
+                  : `${formatNumber(total)} records match the current filters`}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -235,186 +312,175 @@ export function TransactionLedgerCard({ range }: { range: DateRange }) {
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ID, reference, counterparty"
-              className="pl-8"
+      <CardContent>
+        <Tabs
+          value={filters.tab}
+          onValueChange={(tab) => updateParams({ tab: tab === "failures" ? tab : null, tx: null })}
+          className="gap-4"
+        >
+          <TabsList aria-label="Ledger views">
+            <TabsTrigger value="all">All transactions</TabsTrigger>
+            <TabsTrigger value="failures">Failures</TabsTrigger>
+          </TabsList>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <DebouncedInput
+                aria-label="Search transactions"
+                value={searchParams.get("q") ?? ""}
+                onCommit={(q) => setFilters({ q })}
+                placeholder="Search ID, reference, counterparty"
+                className="pl-8"
+              />
+            </div>
+
+            <Select
+              items={CHANNEL_ITEMS}
+              value={filters.channel ?? "all"}
+              onValueChange={(value) => setFilters({ channel: value === "all" ? null : value })}
+            >
+              <SelectTrigger className="w-40" aria-label="Channel">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(CHANNEL_ITEMS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
+              items={DIRECTION_ITEMS}
+              value={filters.direction ?? "both"}
+              onValueChange={(value) => setFilters({ direction: value === "both" ? null : value })}
+            >
+              <SelectTrigger className="w-28" aria-label="Direction">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(DIRECTION_ITEMS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <DebouncedInput
+              aria-label="Minimum amount"
+              value={searchParams.get("min") ?? ""}
+              onCommit={(min) => setFilters({ min })}
+              placeholder="Min"
+              type="number"
+              inputMode="decimal"
+              className="w-24"
             />
+            <DebouncedInput
+              aria-label="Maximum amount"
+              value={searchParams.get("max") ?? ""}
+              onCommit={(max) => setFilters({ max })}
+              placeholder="Max"
+              type="number"
+              inputMode="decimal"
+              className="w-24"
+            />
+
+            {hasFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setFilters({
+                    status: null,
+                    channel: null,
+                    direction: null,
+                    q: null,
+                    min: null,
+                    max: null,
+                  })
+                }
+              >
+                <X />
+                Clear filters
+              </Button>
+            )}
           </div>
 
-          <Select
-            items={CHANNEL_ITEMS}
-            value={channel}
-            onValueChange={(value) => setChannel(value as ChannelId | "all")}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(CHANNEL_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <TabsContent value="all" className="space-y-4">
+            <FilterCards
+              label="Filter by status"
+              items={statusCards}
+              active={filters.status ?? null}
+              onChange={(status) => setFilters({ status })}
+              isLoading={statusCounts.isLoading}
+              loadingCount={STATUS_LIST.length}
+            />
 
-          <Select
-            items={STATUS_ITEMS}
-            value={status}
-            onValueChange={(value) => setStatus(value as TransactionStatus | "all")}
-          >
-            <SelectTrigger className="w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(STATUS_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select
-            items={DIRECTION_ITEMS}
-            value={direction}
-            onValueChange={(value) => setDirection(value as DirectionFilter)}
-          >
-            <SelectTrigger className="w-28">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(DIRECTION_ITEMS).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Input
-            value={minAmount}
-            onChange={(e) => setMinAmount(e.target.value)}
-            placeholder="Min"
-            type="number"
-            inputMode="decimal"
-            className="w-24"
-          />
-          <Input
-            value={maxAmount}
-            onChange={(e) => setMaxAmount(e.target.value)}
-            placeholder="Max"
-            type="number"
-            inputMode="decimal"
-            className="w-24"
-          />
-        </div>
-
-        <div className="overflow-hidden rounded-lg border border-border">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Transaction ID</TableHead>
-                <TableHead>Timestamp (UTC)</TableHead>
-                <TableHead>Channel</TableHead>
-                <TableHead>Direction</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Counterparty</TableHead>
-                <TableHead className="text-right">Latency</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody
+            <div
               className={cn(
                 "transition-opacity",
                 transactionsQuery.isFetching && !transactionsQuery.isLoading && "opacity-60",
               )}
             >
-              {transactionsQuery.isLoading ? (
-                Array.from({ length: PAGE_SIZE }).map((_, index) => (
-                  <TableRow key={index}>
-                    {Array.from({ length: 8 }).map((__, cellIndex) => (
-                      <TableCell key={cellIndex}>
-                        <Skeleton className="h-4 w-full max-w-24" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                    No transactions match the current filters.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                rows.map((t) => (
-                  <TableRow key={t.id}>
-                    <TableCell className="font-medium text-foreground">{t.id}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDateTimeUTC(t.createdAt)}
-                    </TableCell>
-                    <TableCell>{CHANNELS[t.channel]?.name ?? t.channel}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {DIRECTION_LABEL[t.direction]}
-                    </TableCell>
-                    <TableCell className="text-right font-medium text-foreground">
-                      {formatCurrencyFull(t.amount, t.currency)}
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                          STATUS_CONFIG[t.status].badgeClassName,
-                        )}
-                      >
-                        {STATUS_CONFIG[t.status].label}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{t.counterparty}</TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {t.latencyMs} ms
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
+              <DataTable
+                label="Transactions"
+                columns={COLUMNS}
+                rows={rows}
+                rowKey={(t) => t.id}
+                isLoading={transactionsQuery.isLoading}
+                loadingRows={filters.size}
+                empty="No transactions match the current filters."
+                onRowClick={(t) => updateParams({ tx: t.id })}
+                rowClassName={(t) => (t.id === filters.tx ? "bg-muted" : undefined)}
+                paging={{
+                  page: filters.page,
+                  pageSize: filters.size,
+                  total,
+                  onPageChange: (page) => updateParams({ page: page === 1 ? null : page }),
+                  onPageSizeChange: (size) =>
+                    setFilters({ size: size === LEDGER_DEFAULT_PAGE_SIZE ? null : size }),
+                }}
+              />
+            </div>
+          </TabsContent>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <p className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </p>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1 text-xs"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="size-3.5" />
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1 text-xs"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            >
-              Next
-              <ChevronRight className="size-3.5" />
-            </Button>
-          </div>
-        </div>
+          <TabsContent value="failures">
+            <TransactionFailuresTable
+              params={baseParams}
+              onShowTransactions={(group) =>
+                updateParams({
+                  tab: null,
+                  status: "failed",
+                  channel: group.channel,
+                  q: group.counterparty,
+                  page: null,
+                })
+              }
+            />
+          </TabsContent>
+        </Tabs>
       </CardContent>
+
+      <TransactionDetailPanel
+        transactionId={filters.tx}
+        transaction={selected}
+        isLoading={!selectedOnPage && selectedQuery.isLoading}
+        onClose={() => updateParams({ tx: null })}
+        onShowSimilar={(t) =>
+          setFilters({
+            status: t.status,
+            channel: t.channel,
+            direction: null,
+            q: null,
+            min: null,
+            max: null,
+            tx: null,
+          })
+        }
+      />
     </Card>
   );
 }

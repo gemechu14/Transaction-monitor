@@ -12,7 +12,11 @@ import { SITE_CONFIG } from "@/config/site";
 import { useMe } from "@/hooks";
 import type { UserRole } from "@/types/auth";
 
-const ROLE_LABELS: Record<UserRole, string> = { ADMIN: "Administrator", USER: "Analyst" };
+const ROLE_LABELS: Record<UserRole, string> = {
+  ADMIN: "Administrator",
+  USER: "Analyst",
+  RECONCILIATION: "Reconciliation",
+};
 
 // const ACTIVITY = [
 //   {

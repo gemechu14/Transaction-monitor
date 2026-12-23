@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { homePathFor } from "@/config/nav";
 import { SITE_CONFIG } from "@/config/site";
 import { useLogin, useMe } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -32,7 +33,7 @@ export default function LoginPage() {
   // Already have a valid session (e.g. followed a bookmark) — skip the form.
   useEffect(() => {
     if (meQuery.data?.user) {
-      router.replace("/overview");
+      router.replace(homePathFor(meQuery.data.user.role));
     }
   }, [meQuery.data, router]);
 
@@ -54,8 +55,8 @@ export default function LoginPage() {
     setFieldErrors({});
 
     try {
-      await loginMutation.mutateAsync(result.data);
-      router.push("/overview");
+      const response = await loginMutation.mutateAsync(result.data);
+      router.push(homePathFor(response.user.role));
     } catch (err) {
       if (err instanceof AuthApiError) {
         if (err.status === 503) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { FiltersBar } from "@/components/overview/filters-bar";
 import type { FlowDirection } from "@/components/overview/flow-chart-card";
@@ -63,7 +63,10 @@ export default function TransactionsPage() {
           : kpis.map((kpi) => <KpiCard key={kpi.id} kpi={kpi} />)}
       </div>
 
-      <TransactionLedgerCard range={range} />
+      {/* The ledger keeps its filters in the URL (useSearchParams needs a Suspense boundary). */}
+      <Suspense>
+        <TransactionLedgerCard range={range} />
+      </Suspense>
     </div>
   );
 }

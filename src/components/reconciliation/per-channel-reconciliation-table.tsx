@@ -86,9 +86,14 @@ const COLUMNS: DataTableColumn<ReconciliationSummary>[] = [
 export function PerChannelReconciliationTable({
   data,
   isLoading,
+  selectedChannel,
+  onRowClick,
 }: {
   data: ReconciliationSummary[];
   isLoading?: boolean;
+  /** Highlights this channel's row. */
+  selectedChannel?: string;
+  onRowClick?: (row: ReconciliationSummary) => void;
 }) {
   return (
     <Card>
@@ -107,6 +112,9 @@ export function PerChannelReconciliationTable({
           isLoading={isLoading}
           loadingRows={8}
           columnMenu
+          onRowClick={onRowClick}
+          rowLabel={channelName}
+          rowClassName={(row) => (row.channel === selectedChannel ? "bg-muted" : undefined)}
           empty="No reconciliation figures for this period"
         />
       </CardContent>
