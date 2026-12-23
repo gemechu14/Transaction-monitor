@@ -74,6 +74,7 @@ import {
   ownerLabel,
 } from "@/lib/channel-owners";
 import { cn } from "@/lib/utils";
+import { MAX_CHANNEL_DESCRIPTION, validateChannelInfo } from "@/lib/validation/settings";
 import type { ChannelInfo, ChannelOwner, ChannelType } from "@/types/channels";
 
 type TypeFilter = "all" | ChannelType;
@@ -83,9 +84,8 @@ const TYPE_FILTER_ITEMS: Record<TypeFilter, string> = {
   ...Object.fromEntries(CHANNEL_TYPES.map((s) => [s, CHANNEL_TYPE_LABELS[s]])),
 } as Record<TypeFilter, string>;
 
-/** Matches the backend's limits. */
-const MAX_DESCRIPTION = 300;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Matches the backend's limit. */
+const MAX_DESCRIPTION = MAX_CHANNEL_DESCRIPTION;
 
 /** An owner row in the edit dialog; `id` is local only. */
 interface OwnerRow {
@@ -143,33 +143,11 @@ function EditChannelDialog({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    // Same rules as the backend, so most mistakes are caught before the round trip.
-    const seen = new Map<string, number>();
-    const invalid = new Set<number>();
-    let message: string | null = null;
-    for (const row of owners) {
-      const email = row.email.trim();
-      if (!email) continue;
-      if (!EMAIL_PATTERN.test(email)) {
-        invalid.add(row.id);
-        message ??= `"${email}" isn't a valid email.`;
-        continue;
-      }
-      const key = email.toLowerCase();
-      if (seen.has(key)) {
-        invalid.add(row.id).add(seen.get(key)!);
-        message ??= `${email} is listed more than once.`;
-      } else {
-        seen.set(key, row.id);
-      }
-    }
-    setBadEmails(invalid);
-    if (message) {
-      setError(message);
-      return;
-    }
-    if (type === "seasonal" && months.length === 0) {
-      setError("Pick at least one month for a seasonal channel.");
+    // Same rules as the backend (zod), so most mistakes are caught before the round trip.
+    const check = validateChannelInfo({ description, owners, type: type ?? "", months });
+    setBadEmails(new Set(check.success ? [] : check.badOwnerIds));
+    if (!check.success) {
+      setError(check.message);
       return;
     }
     setError(null);
