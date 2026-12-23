@@ -133,7 +133,6 @@ export function MembersTable({
       empty={empty}
       onRowClick={onOpen}
       rowClassName={(m) => (m.active ? undefined : "opacity-60")}
-      columnMenu
       toolbar={toolbar}
       rowActions={[{ label: "Open", icon: UserRound, onSelect: onOpen }]}
     />

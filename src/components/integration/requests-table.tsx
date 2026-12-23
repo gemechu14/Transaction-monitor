@@ -132,7 +132,6 @@ export function RequestsTable({
       rowLabel={(r) => `${r.id} ${r.title}`}
       isLoading={isLoading}
       empty={empty}
-      columnMenu
       selectable
       toolbar={toolbar}
       onRowClick={onOpen}

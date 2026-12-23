@@ -111,7 +111,6 @@ export function PerChannelReconciliationTable({
           rowKey={(row) => row.channel}
           isLoading={isLoading}
           loadingRows={8}
-          columnMenu
           onRowClick={onRowClick}
           rowLabel={channelName}
           rowClassName={(row) => (row.channel === selectedChannel ? "bg-muted" : undefined)}
