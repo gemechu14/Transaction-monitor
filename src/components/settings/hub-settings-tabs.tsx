@@ -73,7 +73,7 @@ export function SlaTab() {
             fields={[
               { key: "triageHours", label: "Triage a request within", unit: "hours" },
               { key: "decisionHours", label: "Decide on a request within", unit: "hours" },
-              { key: "exceptionHours", label: "Handle an exception within", unit: "hours" },
+              { key: "exceptionHours", label: "Handle an exception within", unit: "hours", hint: "Used once reconciliation runs on live data." },
             ]}
           />
           <SettingsSectionForm
@@ -82,7 +82,7 @@ export function SlaTab() {
             saved={s.thresholds}
             showHeader
             title="Alert thresholds"
-            description="When an API or channel counts as unhealthy."
+            description="When an API or channel counts as unhealthy. Saved now; alerts start once WSO2 reports failures and response times."
             fields={[
               { key: "successRate", label: "Alert below success rate", unit: "%" },
               { key: "latencyMs", label: "Alert above response time", unit: "ms" },
@@ -141,8 +141,9 @@ export function MatchingTab() {
           key={JSON.stringify(s.matching)}
           section="matching"
           saved={s.matching}
+          showHeader
           title="Matching rules"
-          description="How close two records must be to count as the same transaction when reconciling."
+          description="How close two records must be to count as the same transaction when reconciling. Saved now; used once reconciliation runs on live data."
           fields={[
             { key: "amountTolerance", label: "Amount tolerance", unit: "Birr", hint: "0 means amounts must match exactly." },
             { key: "timeToleranceMinutes", label: "Time tolerance", unit: "minutes" },
@@ -168,7 +169,7 @@ export function TargetsTab() {
             fields={[
               { key: "monthlyValue", label: "Monthly value", unit: "Birr" },
               { key: "monthlyVolume", label: "Monthly volume", unit: "transactions" },
-              { key: "successRate", label: "Success rate", unit: "%" },
+              { key: "successRate", label: "Success rate", unit: "%", hint: "Tracked once WSO2 reports failed transactions." },
             ]}
           />
           <SettingsSectionForm
