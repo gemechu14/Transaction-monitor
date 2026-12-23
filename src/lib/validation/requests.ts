@@ -20,6 +20,7 @@ export const newRequestSchema = z
     requesterKind: z.enum(["INTERNAL", "EXTERNAL"]),
     requesterOrg: z.string().trim().max(80, "Keep the name under 80 characters."),
     source: z.string(),
+    apiId: z.string(),
     neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date you need it by."),
     expectedVolume: z.string(),
     expectedValue: z.string(),
@@ -35,6 +36,9 @@ export const newRequestSchema = z
     }
     if (form.neededBy && form.neededBy < form.today) {
       ctx.addIssue({ code: "custom", path: ["neededBy"], message: "The needed-by date can't be in the past." });
+    }
+    if (form.type === "CHANGE_API" && !form.apiId) {
+      ctx.addIssue({ code: "custom", path: ["apiId"], message: "Choose the API to change." });
     }
     if (!API_TYPES.includes(form.type)) return;
     if (!form.source) ctx.addIssue({ code: "custom", path: ["source"], message: "Choose the app that will use the API." });
@@ -54,6 +58,7 @@ export const newRequestSchema = z
       requesterKind: form.requesterKind,
       requesterOrg: form.requesterOrg,
       source: form.source || null,
+      apiId: form.type === "NEW_API" ? null : form.apiId || null,
       neededBy: form.neededBy,
       expectedVolume: API_TYPES.includes(form.type) ? parseNumber(form.expectedVolume) : null,
       expectedValue: API_TYPES.includes(form.type) ? parseNumber(form.expectedValue) : null,
