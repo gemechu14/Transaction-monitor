@@ -59,6 +59,9 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
 
 const ROLE_ITEMS: Record<UserRole, string> = ROLE_LABELS;
 
+/** Integration team members are registered from Members, with their experience, so Users adds everyone else. */
+const NEW_USER_ROLES = ROLE_ORDER.filter((role) => role !== "USER");
+
 /** Form field label, shared by the Settings dialogs. */
 export const FIELD_LABEL = "text-[13px] text-foreground-2";
 
@@ -98,11 +101,13 @@ function RoleSelect({
   id,
   value,
   onChange,
+  roles = ROLE_ORDER,
 }: {
   /** Matches the field label's `htmlFor`. */
   id: string;
   value: UserRole;
   onChange: (role: UserRole) => void;
+  roles?: readonly UserRole[];
 }) {
   return (
     <Select items={ROLE_ITEMS} value={value} onValueChange={(next) => onChange(next as UserRole)}>
@@ -110,7 +115,7 @@ function RoleSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="p-1.5">
-        {ROLE_ORDER.map((role) => (
+        {roles.map((role) => (
           <SelectItem key={role} value={role} className="rounded-lg px-3 py-2.5 not-first:mt-1">
             <span className="flex flex-col">
               <span>{ROLE_ITEMS[role]}</span>
@@ -126,13 +131,13 @@ function RoleSelect({
 function AddUserDialog({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<UserRole>("USER");
+  const [role, setRole] = useState<UserRole>("DIRECTOR");
   const [error, setError] = useState<string | null>(null);
   const createUserMutation = useCreateUser();
 
   function reset() {
     setEmail("");
-    setRole("USER");
+    setRole("DIRECTOR");
     setError(null);
   }
 
@@ -180,7 +185,8 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold">Add user</DialogTitle>
             <DialogDescription className="text-[13px]">
-              They can sign in with this email once added.
+              They can sign in with this email once added. Integration team members are registered from
+              Members.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -211,7 +217,7 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
             <Label htmlFor="new-user-role" className={FIELD_LABEL}>
               Role
             </Label>
-            <RoleSelect id="new-user-role" value={role} onChange={setRole} />
+            <RoleSelect id="new-user-role" value={role} onChange={setRole} roles={NEW_USER_ROLES} />
           </div>
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
