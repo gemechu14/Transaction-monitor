@@ -80,6 +80,7 @@ function FileRow({ requestId, file }: { requestId: string; file: RequestFile }) 
         variant="ghost"
         size="icon-sm"
         aria-label={`Download ${file.name}`}
+        nativeButton={false}
         render={<a href={requestFileUrl(requestId, file.id)} download={file.name} />}
       >
         <Download />

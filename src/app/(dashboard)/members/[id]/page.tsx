@@ -149,7 +149,7 @@ export default function MemberDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2" render={<Link href="/members" />}>
+      <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link href="/members" />}>
         <ArrowLeft data-icon="inline-start" />
         Members
       </Button>
@@ -183,7 +183,7 @@ export default function MemberDetailPage() {
               </p>
             </div>
             {canManage && (
-              <Button variant="outline" className="ml-auto" render={<Link href={`/members?open=${member.id}`} />}>
+              <Button variant="outline" className="ml-auto" nativeButton={false} render={<Link href={`/members?open=${member.id}`} />}>
                 <UserRoundPen data-icon="inline-start" />
                 Manage
               </Button>

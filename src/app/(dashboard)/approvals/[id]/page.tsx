@@ -180,7 +180,7 @@ export default function ApprovalDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2" render={<Link href="/approvals" />}>
+      <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link href="/approvals" />}>
         <ArrowLeft data-icon="inline-start" />
         Approvals
       </Button>

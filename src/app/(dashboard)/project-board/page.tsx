@@ -40,7 +40,7 @@ function ProjectBoardBody() {
             Every assigned request, by where it is. Move a card and the request moves with it.
           </p>
         </div>
-        <Button variant="outline" render={<Link href="/requests" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/requests" />}>
           <ClipboardList data-icon="inline-start" />
           Requests to assign
         </Button>

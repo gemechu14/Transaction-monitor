@@ -43,7 +43,7 @@ export function ApiSheet({
                 Edit
               </Button>
             )}
-            <Button render={<Link href={`/api-catalog/${api.id}`} />}>
+            <Button nativeButton={false} render={<Link href={`/api-catalog/${api.id}`} />}>
               <FileCode2 data-icon="inline-start" />
               Endpoints and Postman
             </Button>

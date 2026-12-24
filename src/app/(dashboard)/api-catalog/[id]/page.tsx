@@ -40,7 +40,7 @@ export default function ApiDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2" render={<Link href="/api-catalog" />}>
+      <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link href="/api-catalog" />}>
         <ArrowLeft data-icon="inline-start" />
         API catalog
       </Button>
