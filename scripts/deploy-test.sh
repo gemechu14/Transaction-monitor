@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Builds the frontend on this machine and deploys it to the production server over SSH. The server
+# Builds the frontend on this machine and deploys it to the test server over SSH. The server
 # needs only Node.js: nothing is installed or built there, and it needs no internet or GitHub
 # access. Run from Git Bash in the project root.
 #
-#   scripts/deploy-prod.sh deploy   [-y] [--skip-install]
+#   scripts/deploy-test.sh deploy   [-y] [--skip-install]
 #       build DEPLOY_REF and make it the live site
-#   scripts/deploy-prod.sh rollback [-y]
+#   scripts/deploy-test.sh rollback [-y]
 #       switch back to the release before the current one
-#   scripts/deploy-prod.sh status
+#   scripts/deploy-test.sh status
 #       show the live release, the app's state, what is on its port and kept releases
 #
 # How it runs on the server: each build is unpacked to DEPLOY_APP_DIR/releases/<time>, and
 # DEPLOY_APP_DIR/current links to the live one. The app runs under pm2, or a systemd service when
 # pm2 isn't installed, on DEPLOY_PORT. If a new release doesn't answer, the previous one is put back.
-# Deploy the backend first (its own scripts/deploy-prod.sh): the frontend sends every /api call to it.
+# Deploy the backend first (its own scripts/deploy-test.sh): the frontend sends every /api call to it.
 #
 # The site's settings are built into it, so they come from this machine: every PROD_* line in .env
 # is used without the prefix, e.g.
