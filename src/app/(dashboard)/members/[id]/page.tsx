@@ -19,7 +19,7 @@ import { API_STAGES } from "@/config/api-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { LOAD_LABELS, loadBand } from "@/config/team";
 import { useMe, useMember } from "@/hooks";
-import { addisDay, formatDateLabel } from "@/lib/date";
+import { addisDay, formatAddisDate, formatDateLabel } from "@/lib/date";
 import { formatNumber } from "@/lib/format";
 import type { CatalogApi } from "@/types/integration";
 import type { MemberProject } from "@/types/team";
@@ -59,6 +59,13 @@ const PROJECT_COLUMNS: DataTableColumn<MemberProject>[] = [
       ) : (
         <span className="text-muted-foreground">None yet</span>
       ),
+  },
+  {
+    key: "assigned",
+    header: "Assigned",
+    className: "whitespace-nowrap",
+    value: (p) => p.assignedAt ?? "",
+    cell: (p) => (p.assignedAt ? formatAddisDate(p.assignedAt) : <span className="text-muted-foreground">Not set</span>),
   },
   {
     key: "target",
