@@ -81,7 +81,7 @@ export function DataTable<T>({
   containerClassName,
   stickyHeader,
   defaultSort,
-  pageSize: initialPageSize = 20,
+  pageSize: initialPageSize = 10,
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   paging,
   columnMenu,
