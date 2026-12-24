@@ -152,12 +152,17 @@ export default function MemberDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const query = useMember(id);
-  const canManage = useMe().data?.user.role === "ADMIN";
+  const me = useMe().data?.user;
+  const canManage = me?.role === "ADMIN";
   const data = query.data;
   const member = data?.member;
   const w = member?.workload;
   const open = data?.projects.filter(isOpen) ?? [];
   const [assigning, setAssigning] = useState(false);
+  // On your own page the empty messages talk to you.
+  const isMe = !!me?.email && me.email.toLowerCase() === member?.email.toLowerCase();
+  const whose = isMe ? "your" : `${member?.name}'s`;
+  const who = isMe ? "You own" : `${member?.name} owns`;
   // The live APIs are what people ask about; the ones still being built are a click away.
   const [apiView, setApiView] = useState<"production" | "all">("production");
   const liveApis = data?.apis.filter((a) => a.stage === "Production") ?? [];
@@ -188,7 +193,10 @@ export default function MemberDetailPage() {
             <MemberAvatar id={member.id} name={member.name} />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold text-foreground sm:text-xl">{member.name}</h1>
+                <h1 className="text-lg font-bold text-foreground sm:text-xl">
+                  {member.name}
+                  {isMe && <span className="font-normal text-muted-foreground"> (you)</span>}
+                </h1>
                 <ExperienceBadge level={member.experience} />
                 {member.role === "ADMIN" && <ManagerBadge />}
                 {member.away && <AwayBadge leave={member.away} />}
@@ -256,7 +264,7 @@ export default function MemberDetailPage() {
                 rowKey={(p) => p.id}
                 rowLabel={(p) => p.title}
                 isLoading={false}
-                empty={`${member.name} owns no projects yet.`}
+                empty={`${who} no projects yet.`}
                 onRowClick={(p) => router.push(`/requests?open=${p.id}`)}
               />
             </CardContent>
@@ -289,8 +297,8 @@ export default function MemberDetailPage() {
                 isLoading={false}
                 empty={
                   apiView === "production" && data.apis.length
-                    ? `None of ${member.name}'s APIs is in production yet. Choose "Include in development" to see the ${formatNumber(data.apis.length)} being built.`
-                    : `${member.name} owns no APIs yet.`
+                    ? `None of ${whose} APIs is in production yet. Choose "Include in development" to see the ${formatNumber(data.apis.length)} being built.`
+                    : `${who} no APIs yet.`
                 }
                 onRowClick={(api) => router.push(`/api-catalog/${api.id}`)}
               />
