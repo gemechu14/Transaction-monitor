@@ -5,6 +5,7 @@ import { FileCode2, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
+import { ReasonField } from "@/components/integration/reason-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSaveApiDocs } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { HTTP_METHODS, validateApiDocs, type ApiDocsForm, type EndpointForm } from "@/lib/validation/api-docs";
+import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi } from "@/types/integration";
 
 const NEW_ENDPOINT: EndpointForm = {
@@ -37,6 +39,7 @@ const toForm = (api: CatalogApi): ApiDocsForm => ({
 export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () => void }) {
   const [form, setForm] = useState<ApiDocsForm>(() => toForm(api));
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const save = useSaveApiDocs(api.id);
 
   const setEndpoint = (i: number, patch: Partial<EndpointForm>) => {
@@ -53,8 +56,13 @@ export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () =
       setError(check.message);
       return;
     }
+    const why = checkReason(reason);
+    if ("error" in why) {
+      setError(why.error);
+      return;
+    }
     try {
-      const result = await save.mutateAsync(check.data);
+      const result = await save.mutateAsync({ ...check.data, reason: why.reason });
       if (result.pending) toast.success("Sent to the manager for approval", { description: "New endpoints save at once; edits and removals wait for the manager." });
       else toast.success(`${api.name} docs saved`);
       onClose();
@@ -215,6 +223,13 @@ export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () =
             Add endpoint
           </Button>
 
+          <ReasonField
+            value={reason}
+            onChange={(v) => {
+              setReason(v);
+              setError(null);
+            }}
+          />
           {error && (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>

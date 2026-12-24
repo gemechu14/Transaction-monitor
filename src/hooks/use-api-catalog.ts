@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createApi, deleteApi, getApi, listApis, listApprovals, reviewChange, saveApiDocs, updateApi } from "@/lib/api/integration";
+import {
+  addApprovalComment,
+  createApi,
+  deleteApi,
+  getApi,
+  getApproval,
+  listApis,
+  listApprovals,
+  reviewChange,
+  saveApiDocs,
+  updateApi,
+} from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
 import type { ApiDocsPayload, ApiPayload, ApiSaveResult } from "@/types/integration";
 
@@ -12,8 +23,18 @@ export function useApiCatalog() {
 export function useSaveApi() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, payload, requestId }: { id?: string; payload: ApiPayload; requestId?: string | null }): Promise<ApiSaveResult> =>
-      id ? updateApi(id, payload) : createApi({ ...payload, requestId }),
+    mutationFn: ({
+      id,
+      payload,
+      requestId,
+      reason,
+    }: {
+      id?: string;
+      payload: ApiPayload;
+      requestId?: string | null;
+      /** Needed for an edit. */
+      reason?: string;
+    }): Promise<ApiSaveResult> => (id ? updateApi(id, { ...payload, reason: reason ?? "" }) : createApi({ ...payload, requestId })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
   });
 }
@@ -26,7 +47,7 @@ export function useApi(id: string) {
 export function useSaveApiDocs(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: ApiDocsPayload) => saveApiDocs(id, payload),
+    mutationFn: (payload: ApiDocsPayload & { reason: string }) => saveApiDocs(id, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
   });
 }
@@ -35,7 +56,7 @@ export function useSaveApiDocs(id: string) {
 export function useDeleteApi() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteApi(id),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => deleteApi(id, reason),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
   });
 }
@@ -43,6 +64,19 @@ export function useDeleteApi() {
 /** Members' changes waiting for the manager, and the last month's decisions. */
 export function useApprovals() {
   return useQuery({ queryKey: queryKeys.approvals(), queryFn: listApprovals, staleTime: 15_000 });
+}
+
+/** One change with its before and after, reason and comments. */
+export function useApproval(id: string) {
+  return useQuery({ queryKey: queryKeys.approval(id), queryFn: () => getApproval(id), staleTime: 10_000 });
+}
+
+export function useAddApprovalComment(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => addApprovalComment(id, text),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.approvals() }),
+  });
 }
 
 /** The manager approves or rejects a change; an approved one changes the catalog. */

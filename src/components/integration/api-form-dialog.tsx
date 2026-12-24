@@ -21,12 +21,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { sourceLabel } from "@/lib/source-label";
 import { validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
+import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi, TeamMember } from "@/types/integration";
 
 const NO_OWNER = "none";
@@ -93,6 +95,7 @@ export function ApiFormDialog({
   const [values, setValues] = useState<ApiFormValues>(() => initialValues(api));
   const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
   const save = useSaveApi();
+  const [reason, setReason] = useState("");
   // Apps already linked keep showing even if WSO2 stops reporting them.
   const sources = [...new Set([...REPORTED_SOURCES, ...values.consumers])];
 
@@ -108,10 +111,17 @@ export function ApiFormDialog({
       setError({ field: check.field, message: check.message });
       return;
     }
+    // An edit says why; adding a new API doesn't need to.
+    const why = api ? checkReason(reason) : { reason: undefined };
+    if ("error" in why) {
+      setError({ message: why.error });
+      return;
+    }
     try {
       const result = await save.mutateAsync({
         id: api?.id,
         payload: check.data,
+        reason: why.reason,
         requestId: projectId === NO_PROJECT ? null : projectId,
       });
       if (result.pending) {
@@ -368,6 +378,21 @@ export function ApiFormDialog({
             </ToggleGroup>
           </fieldset>
 
+          {api && (
+            <ReasonField
+              className="sm:col-span-2"
+              value={reason}
+              onChange={(v) => {
+                setReason(v);
+                if (!error?.field) setError(null);
+              }}
+              hint={
+                ownOnly && isLiveApi(api.stage)
+                  ? "The manager reads this before approving."
+                  : "Kept in the API's history with the change."
+              }
+            />
+          )}
           {error && (
             <Alert variant="destructive" className="sm:col-span-2">
               <AlertDescription>{error.message}</AlertDescription>

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ReasonField } from "@/components/integration/reason-field";
 import { DialogIcon } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDeleteApi } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
+import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi } from "@/types/integration";
 
 /** Confirms deleting an API. The manager's delete applies at once; a member's goes to the manager. */
@@ -18,10 +20,13 @@ export function DeleteApiDialog({ api, needsApproval, onClose }: { api: CatalogA
   const router = useRouter();
   const remove = useDeleteApi();
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   async function confirm() {
+    const why = checkReason(reason);
+    if ("error" in why) return setError(why.error);
     try {
-      const result = await remove.mutateAsync(api.id);
+      const result = await remove.mutateAsync({ id: api.id, reason: why.reason });
       if (result.pending) {
         toast.success("Sent to the manager for approval", { description: `${api.name} stays in the catalog until they approve.` });
         onClose();
@@ -52,8 +57,18 @@ export function DeleteApiDialog({ api, needsApproval, onClose }: { api: CatalogA
             </DialogDescription>
           </div>
         </DialogHeader>
+        <div className="px-6 pt-4">
+          <ReasonField
+            value={reason}
+            onChange={(v) => {
+              setReason(v);
+              setError(null);
+            }}
+            hint={needsApproval ? "The manager reads this before deciding." : "Kept in the API's history after it is gone."}
+          />
+        </div>
         {error && (
-          <div className="px-6">
+          <div className="px-6 pt-3">
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>

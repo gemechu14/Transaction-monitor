@@ -8,6 +8,7 @@ import type {
   ApiDocsSaveResult,
   ApiPayload,
   ApiSaveResult,
+  ApprovalDetailResponse,
   ApprovalsResponse,
   BoardColumn,
   BoardResponse,
@@ -31,7 +32,7 @@ export function getApi(id: string): Promise<ApiDetailResponse> {
 }
 
 /** The manager or the API's owner. */
-export function saveApiDocs(id: string, payload: ApiDocsPayload): Promise<ApiDocsSaveResult> {
+export function saveApiDocs(id: string, payload: ApiDocsPayload & { reason: string }): Promise<ApiDocsSaveResult> {
   return authFetch(`/api/apis/${encodeURIComponent(id)}/docs`, { method: "PUT", body: JSON.stringify(payload) });
 }
 
@@ -43,17 +44,26 @@ export function createApi(payload: ApiPayload & { requestId?: string | null }): 
 
 /** Admin only. Sends only the fields to change. */
 /** The manager's edit applies; a member's waits for approval. */
-export function updateApi(id: string, payload: Partial<ApiPayload>): Promise<ApiSaveResult> {
+export function updateApi(id: string, payload: Partial<ApiPayload> & { reason: string }): Promise<ApiSaveResult> {
   return authFetch(`/api/apis/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
 }
 
 /** The manager's delete applies; a member's waits for approval. */
-export function deleteApi(id: string): Promise<{ ok: true; pending?: undefined } | { pending: true; changeId: string }> {
-  return authFetch(`/api/apis/${encodeURIComponent(id)}`, { method: "DELETE" });
+export function deleteApi(id: string, reason: string): Promise<{ ok: true; pending?: undefined } | { pending: true; changeId: string }> {
+  return authFetch(`/api/apis/${encodeURIComponent(id)}`, { method: "DELETE", body: JSON.stringify({ reason }) });
 }
 
 export function listApprovals(): Promise<ApprovalsResponse> {
   return authFetch("/api/approvals");
+}
+
+/** One change with the API before and after, its reason and the conversation. */
+export function getApproval(id: string): Promise<ApprovalDetailResponse> {
+  return authFetch(`/api/approvals/${encodeURIComponent(id)}`);
+}
+
+export function addApprovalComment(id: string, text: string): Promise<{ id: string }> {
+  return authFetch(`/api/approvals/${encodeURIComponent(id)}/comments`, { method: "POST", body: JSON.stringify({ text }) });
 }
 
 export function reviewChange(id: string, decision: "approve" | "reject", note: string): Promise<{ status: string }> {
