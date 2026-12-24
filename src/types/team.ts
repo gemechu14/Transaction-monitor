@@ -82,6 +82,8 @@ export interface MemberProject {
   requesterOrg: string | null;
   estimateHours: number | null;
   targetDate: string | null;
+  /** When it was assigned to this member. */
+  assignedAt: string | null;
   updatedAt: string;
   apis: { id: string; name: string; version: string }[];
 }
