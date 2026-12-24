@@ -111,7 +111,7 @@ export function AssignRequestDialog({ member, onClose }: { member: { id: string;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-2xl ring-border sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-x-hidden overflow-y-auto rounded-2xl p-6 ring-border">
         <DialogHeader className="flex-row items-start gap-3">
           <DialogIcon>
             <ClipboardList className="size-4" />

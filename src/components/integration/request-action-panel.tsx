@@ -183,7 +183,7 @@ export function RequestActionPanel({
               className="flex-col items-stretch"
             >
               {RISK_TIERS.map((t) => (
-                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto min-w-0 flex-col items-start py-1.5 text-left whitespace-normal ${PRESSED}`}>
                   <span className="text-sm font-medium">{RISK_TIER_LABELS[t.value]}</span>
                   <span className="text-xs font-normal text-muted-foreground">{t.hint}</span>
                 </ToggleGroupItem>
@@ -201,7 +201,7 @@ export function RequestActionPanel({
               className="flex-col items-stretch"
             >
               {SIZES.map((t) => (
-                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto min-w-0 flex-col items-start py-1.5 text-left whitespace-normal ${PRESSED}`}>
                   <span className="text-sm font-medium">
                     {SIZE_LABELS[t.value]} <span className="font-normal text-muted-foreground">· {t.days} working days</span>
                   </span>
