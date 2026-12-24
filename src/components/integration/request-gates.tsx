@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ShieldCheck } from "lucide-react";
 
 import { DetailSection } from "@/components/shared/detail-sheet";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { useTickRequestCheck } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
@@ -112,23 +110,13 @@ function Gate({ detail, gate, state }: { detail: RequestDetailResponse; gate: Re
 
 function CheckRow({ detail, check }: { detail: RequestDetailResponse; check: GateCheck }) {
   const tick = useTickRequestCheck(detail.request.id);
-  const [noting, setNoting] = useState(false);
-  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const id = `check-${check.key}`;
 
-  function save(done: boolean, text?: string) {
+  // Ticking is enough; nobody has to give a reference.
+  function save(done: boolean) {
     setError(null);
-    tick.mutate(
-      { key: check.key, done, ...(text?.trim() ? { note: text.trim() } : {}) },
-      {
-        onSuccess: () => {
-          setNoting(false);
-          setNote("");
-        },
-        onError: (err) => setError(explainSaveError(err)),
-      },
-    );
+    tick.mutate({ key: check.key, done }, { onError: (err) => setError(explainSaveError(err)) });
   }
 
   return (
@@ -137,9 +125,9 @@ function CheckRow({ detail, check }: { detail: RequestDetailResponse; check: Gat
         <Checkbox
           id={id}
           className="mt-0.5"
-          checked={!!check.done || noting}
+          checked={tick.isPending ? !!tick.variables?.done : !!check.done}
           disabled={!detail.canTickChecks || tick.isPending}
-          onCheckedChange={(checked) => (checked ? setNoting(true) : check.done ? save(false) : setNoting(false))}
+          onCheckedChange={(checked) => save(checked)}
         />
         <div className="min-w-0 flex-1">
           <label htmlFor={id} className={cn("text-sm", check.done ? "text-foreground" : "text-foreground-2")}>
@@ -152,32 +140,6 @@ function CheckRow({ detail, check }: { detail: RequestDetailResponse; check: Gat
             </p>
           ) : (
             check.hint && <p className="text-xs text-muted-foreground">{check.hint}</p>
-          )}
-          {noting && !check.done && (
-            <form
-              className="mt-2 flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                save(true, note);
-              }}
-            >
-              <Input
-                autoFocus
-                aria-label={`Note for ${check.label}`}
-                placeholder="Note, e.g. a ticket or reference (optional)"
-                maxLength={300}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="h-8 bg-card"
-              />
-              <Button type="submit" size="sm" disabled={tick.isPending}>
-                {tick.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />}
-                Tick
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setNoting(false)}>
-                Cancel
-              </Button>
-            </form>
           )}
           {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
         </div>
