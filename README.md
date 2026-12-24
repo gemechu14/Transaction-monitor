@@ -14,7 +14,6 @@ All data comes from the backend ([transaction-monitoring-backend](../transaction
 | Monitoring | Overview | Today's totals and the trend, by channel |
 | | Channels | Each channel's figures and daily history |
 | | Comparison | Two channels or two periods side by side |
-| | Anomalies | Days with unusual spikes or dips |
 | Integration | Requests | The queue, ranked by priority, with the request drawer (details, gates, files, history) |
 | | Project board | Assigned work by stage: Design, In progress, Testing, Acceptance, Release, Done |
 | | API catalog | Every API from request to retirement, with endpoints and Postman export |
@@ -22,7 +21,7 @@ All data comes from the backend ([transaction-monitoring-backend](../transaction
 | Team | Members | Who is free or busy this fortnight, and each member's projects and APIs |
 | | Settings | Branding, service levels, priority weights and channels |
 
-Transactions, Reconciliation and Reports are hidden until their WSO2 APIs are ready (see `src/config/nav.ts`).
+Anomalies, Transactions, Reconciliation and Reports are hidden until their WSO2 APIs are ready (see `src/config/nav.ts`).
 
 ### Roles
 
