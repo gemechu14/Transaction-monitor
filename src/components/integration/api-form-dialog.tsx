@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { hasRegister, RegisterFields, registerValues } from "@/components/integration/api-register";
 import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
@@ -362,27 +362,22 @@ export function ApiFormDialog({
             "space-y-1.5 sm:col-span-2",
           )}
 
-          <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Channels using it</legend>
-            <ToggleGroup
-              multiple
-              variant="outline"
+          {field(
+            "consumers",
+            "Channels using it",
+            <SearchableMultiSelect
+              id="api-consumers"
               aria-label="Channels using it"
+              items={sources}
               value={values.consumers}
-              onValueChange={(v) => set("consumers", v as string[])}
-              className="flex flex-wrap justify-start gap-1.5"
-            >
-              {sources.map((source) => (
-                <ToggleGroupItem
-                  key={source}
-                  value={source}
-                  className="rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
-                >
-                  {sourceLabel(source)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </fieldset>
+              onValueChange={(v) => set("consumers", v)}
+              getLabel={sourceLabel}
+              placeholder="None yet"
+              searchPlaceholder="Search channels…"
+              emptyMessage="No channel by that name"
+            />,
+            "space-y-1.5 sm:col-span-2",
+          )}
 
           <div className="sm:col-span-2">
             <Button
