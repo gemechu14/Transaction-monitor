@@ -217,10 +217,24 @@ healthy() {
     local code i
     for i in $(seq 1 20); do
         code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)"
-        if [[ "$code" =~ ^[23] ]]; then ok "$HEALTH_URL -> $code"; return 0; fi
+        if [[ "$code" =~ ^[23] ]]; then ok "$HEALTH_URL -> $code"; backend_reachable; return; fi
         sleep 3
     done
     warn "$HEALTH_URL -> ${code:-no answer}"
+    return 1
+}
+
+# The site passes every /api call to the backend, so its /api/health must answer through it.
+backend_reachable() {
+    local base="${HEALTH_URL%/login}" code
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/api/health" 2>/dev/null || true)"
+    if [[ "$code" == "200" ]]; then ok "backend through the site: /api/health -> 200"; return 0; fi
+    # A backend from before /api/health: its sign-in check still answers.
+    if [[ "$code" == "404" ]]; then
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/api/auth/me" 2>/dev/null || true)"
+        if [[ "$code" == "401" ]]; then ok "backend through the site: /api/auth/me -> 401"; return 0; fi
+    fi
+    warn "the site is up but can't reach the backend (/api/health -> ${code:-no answer}): deploy the backend first, or check PROD_AUTH_BACKEND_URL"
     return 1
 }
 
@@ -498,7 +512,8 @@ main() {
             ;;
     esac
 
-    TS="$(date +%Y%m%d-%H%M%S)"
+    # Time first, so releases still sort by age; the suffix keeps two runs apart.
+    TS="$(date +%Y%m%d-%H%M%S)-$(printf '%04x%04x' "$RANDOM" "$RANDOM")"
     WORK="$(mktemp -d)"
     trap 'rm -rf "$WORK"' EXIT
     load_settings
