@@ -94,19 +94,19 @@ function LeaveEditor({ member, canManage }: { member: TeamMember; canManage: boo
       {canManage && (
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
           <div className="space-y-1">
-            <Label htmlFor="leave-type" className="text-xs">
+            <Label htmlFor="leave-type" className="text-xs" required>
               Kind
             </Label>
             <Input id="leave-type" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="leave-from" className="text-xs">
+            <Label htmlFor="leave-from" className="text-xs" required>
               From
             </Label>
             <Input id="leave-from" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="leave-to" className="text-xs">
+            <Label htmlFor="leave-to" className="text-xs" required>
               To
             </Label>
             <Input id="leave-to" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
@@ -177,7 +177,7 @@ function MembershipActions({ member }: { member: TeamMember }) {
 
   return (
     <div className="w-full space-y-2">
-      <Label htmlFor="deactivate-reason" className="text-xs">
+      <Label htmlFor="deactivate-reason" className="text-xs" required>
         Why is {member.name} leaving the team? The requests they own must be handed over first.
       </Label>
       <Textarea id="deactivate-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />

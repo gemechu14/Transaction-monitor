@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Blocks, Loader2 } from "lucide-react";
+import { Blocks, ChevronDown, Loader2 } from "lucide-react";
 
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -20,7 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
+import { hasRegister, RegisterFields, registerValues } from "@/components/integration/api-register";
 import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
@@ -32,6 +33,9 @@ import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi, TeamMember } from "@/types/integration";
 
 const NO_OWNER = "none";
+
+/** Fields the form can't save without; they get a red star. */
+const REQUIRED = new Set<keyof ApiFormValues>(["name", "version", "context", "domain", "securityStage", "stage", "environment"]);
 
 function initialValues(api: CatalogApi | null): ApiFormValues {
   return api
@@ -48,6 +52,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         ownerId: api.ownerId,
         consumers: api.consumers,
         docUrl: api.docUrl ?? "",
+        ...registerValues(api),
       }
     : {
         name: "",
@@ -62,6 +67,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         ownerId: null,
         consumers: [],
         docUrl: "",
+        ...registerValues(null),
       };
 }
 
@@ -96,6 +102,8 @@ export function ApiFormDialog({
   const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
   const save = useSaveApi();
   const [reason, setReason] = useState("");
+  // The register is optional: folded away on a new API, open when the API already has some.
+  const [moreOpen, setMoreOpen] = useState(() => hasRegister(api));
   // Apps already linked keep showing even if WSO2 stops reporting them.
   const sources = [...new Set([...REPORTED_SOURCES, ...values.consumers])];
 
@@ -109,6 +117,7 @@ export function ApiFormDialog({
     const check = validateApiForm(values);
     if (!check.success) {
       setError({ field: check.field, message: check.message });
+      if (["itsmTicket", "vpnDetails", "contractExpiry", "nextReview"].includes(check.field)) setMoreOpen(true);
       return;
     }
     // An edit says why; adding a new API doesn't need to.
@@ -137,7 +146,7 @@ export function ApiFormDialog({
 
   const field = (key: keyof ApiFormValues, label: string, control: ReactNode, className?: string) => (
     <div className={className ?? "space-y-1.5"}>
-      <Label htmlFor={`api-${key}`} className={FIELD_LABEL}>
+      <Label htmlFor={`api-${key}`} className={FIELD_LABEL} required={REQUIRED.has(key)}>
         {label}
       </Label>
       {control}
@@ -356,27 +365,44 @@ export function ApiFormDialog({
             "space-y-1.5 sm:col-span-2",
           )}
 
-          <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Channels using it</legend>
-            <ToggleGroup
-              multiple
-              variant="outline"
+          {field(
+            "consumers",
+            "Channels using it",
+            <SearchableMultiSelect
+              id="api-consumers"
               aria-label="Channels using it"
+              items={sources}
               value={values.consumers}
-              onValueChange={(v) => set("consumers", v as string[])}
-              className="flex flex-wrap justify-start gap-1.5"
+              onValueChange={(v) => set("consumers", v)}
+              getLabel={sourceLabel}
+              placeholder="None yet"
+              searchPlaceholder="Search channels…"
+              emptyMessage="No channel by that name"
+            />,
+            "space-y-1.5 sm:col-span-2",
+          )}
+
+          <div className="sm:col-span-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ml-2 text-primary"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
             >
-              {sources.map((source) => (
-                <ToggleGroupItem
-                  key={source}
-                  value={source}
-                  className="rounded-full px-3 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-strong"
-                >
-                  {sourceLabel(source)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </fieldset>
+              <ChevronDown className={moreOpen ? "rotate-180 transition-transform" : "transition-transform"} data-icon="inline-start" />
+              {moreOpen ? "Fewer details" : "More details"}
+              <span className="font-normal text-muted-foreground">ITSM ticket, VPN, contract and review dates</span>
+            </Button>
+          </div>
+          {moreOpen && (
+            <RegisterFields
+              values={values}
+              onChange={(field, value) => set(field, value)}
+              invalid={(field) => invalid(field)}
+            />
+          )}
 
           {api && (
             <ReasonField

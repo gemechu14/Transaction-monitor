@@ -39,6 +39,16 @@ export function useSaveApi() {
   });
 }
 
+/** Changes some of an API's fields, with the reason every change needs. */
+export function useUpdateApi() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload, reason }: { id: string; payload: Partial<ApiPayload>; reason: string }): Promise<ApiSaveResult> =>
+      updateApi(id, { ...payload, reason }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
+  });
+}
+
 export function useApi(id: string) {
   return useQuery({ queryKey: queryKeys.apiDetail(id), queryFn: () => getApi(id) });
 }

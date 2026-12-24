@@ -2,7 +2,7 @@
 
 import type { SlaClock } from "@/types/sla";
 
-export type ApiStage = "Requested" | "Design" | "Development" | "Testing" | "UAT" | "Production" | "Deprecated";
+export type ApiStage = "Requested" | "Design" | "Development" | "Testing" | "UAT" | "Production" | "Deprecated" | "Retired";
 export type ApiEnvironment = "Test" | "UAT" | "Production";
 /** Where the security work with the API's company stands; NOT_NEEDED for internal APIs. */
 export type ApiSecurityStage = "NOT_NEEDED" | "NOT_STARTED" | "MEETING" | "VPN_FORM_SENT" | "COMPLETED";
@@ -68,6 +68,14 @@ export interface CatalogApi {
   /** WSO2 source ids of the consumer apps that call it. */
   consumers: string[];
   docUrl: string | null;
+  /** The ITSM change or ticket that put it live, e.g. "CHG-2026-0118". */
+  itsmTicket: string | null;
+  /** How the partner connects: tunnel type, their side, who set it up. */
+  vpnDetails: string | null;
+  /** When the agreement with the partner ends, as an ISO time at midnight UTC. */
+  contractExpiry: string | null;
+  /** When it is next due for its yearly review, as an ISO time at midnight UTC. */
+  nextReview: string | null;
   endpoints: ApiEndpoint[];
   /** Left out where only the API itself was saved. */
   requests?: ApiRequestRef[];
@@ -207,6 +215,11 @@ export interface ApiPayload {
   ownerId: string | null;
   consumers: string[];
   docUrl: string | null;
+  itsmTicket: string | null;
+  vpnDetails: string | null;
+  /** "2027-06-30", or null to clear it. */
+  contractExpiry: string | null;
+  nextReview: string | null;
 }
 
 export type RequestType = "NEW_API" | "CHANGE_API" | "ACCESS" | "SUPPORT";

@@ -143,7 +143,7 @@ function ApiCatalogBody() {
       ) : (
         <>
 
-      <div role="group" aria-label="Filter by stage" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+      <div role="group" aria-label="Filter by stage" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
         {API_STAGES.map((s) => {
           const selected = s === stage;
           return catalog.isPending ? (

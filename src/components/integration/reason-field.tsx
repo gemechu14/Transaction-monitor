@@ -20,7 +20,7 @@ export function ReasonField({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor="change-reason" className={FIELD_LABEL}>
+      <Label htmlFor="change-reason" className={FIELD_LABEL} required>
         Why are you making this change?
       </Label>
       <Textarea

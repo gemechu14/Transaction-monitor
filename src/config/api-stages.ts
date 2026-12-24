@@ -1,7 +1,7 @@
 import type { ApiEnvironment, ApiSecurityStage, ApiStage } from "@/types/integration";
 
 /** In lifecycle order. */
-export const API_STAGES: readonly ApiStage[] = ["Requested", "Design", "Development", "Testing", "UAT", "Production", "Deprecated"];
+export const API_STAGES: readonly ApiStage[] = ["Requested", "Design", "Development", "Testing", "UAT", "Production", "Deprecated", "Retired"];
 
 export const API_ENVIRONMENTS: readonly ApiEnvironment[] = ["Test", "UAT", "Production"];
 
@@ -44,7 +44,21 @@ export const API_STAGE_STYLES: Record<ApiStage, string> = {
   UAT: "bg-status-reversed/10 text-status-reversed dark:bg-status-reversed/20",
   Production: "bg-status-success/10 text-status-success dark:bg-status-success/20",
   Deprecated: "bg-muted text-muted-foreground line-through decoration-muted-foreground/50",
+  Retired: "bg-muted text-muted-foreground",
 };
 
-/** Live APIs: a member's edits and deletes of these wait for the manager; during development they apply at once. */
-export const isLiveApi = (stage: ApiStage) => stage === "Production" || stage === "Deprecated";
+/** Live APIs (and retired ones, kept for their history): a member's edits and deletes wait for the manager; during development they apply at once. */
+export const isLiveApi = (stage: ApiStage) => stage === "Production" || stage === "Deprecated" || stage === "Retired";
+
+/** How soon a register date ends up "due": contracts and reviews show a warning this many days ahead. */
+export const DUE_SOON_DAYS = 60;
+
+/** "Overdue by 12 days" or "In 40 days" for a register date close to today, else null. */
+export function dueLabel(date: string | null, today: string): { label: string; overdue: boolean } | null {
+  if (!date) return null;
+  const days = Math.round((Date.parse(date.slice(0, 10)) - Date.parse(today)) / 86_400_000);
+  if (days < 0) return { label: `Overdue by ${-days} ${-days === 1 ? "day" : "days"}`, overdue: true };
+  if (days === 0) return { label: "Today", overdue: true };
+  if (days <= DUE_SOON_DAYS) return { label: `In ${days} ${days === 1 ? "day" : "days"}`, overdue: false };
+  return null;
+}
