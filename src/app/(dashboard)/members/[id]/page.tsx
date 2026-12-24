@@ -11,10 +11,12 @@ import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-st
 import { OverdueBadge, RequestStageBadge } from "@/components/integration/request-badges";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { AssignRequestDialog } from "@/components/team/assign-request-dialog";
+import { MemberDetails } from "@/components/team/member-details";
 import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { API_STAGES } from "@/config/api-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { LOAD_LABELS, loadBand } from "@/config/team";
@@ -156,6 +158,10 @@ export default function MemberDetailPage() {
   const w = member?.workload;
   const open = data?.projects.filter(isOpen) ?? [];
   const [assigning, setAssigning] = useState(false);
+  // The live APIs are what people ask about; the ones still being built are a click away.
+  const [apiView, setApiView] = useState<"production" | "all">("production");
+  const liveApis = data?.apis.filter((a) => a.stage === "Production") ?? [];
+  const shownApis = apiView === "production" ? liveApis : (data?.apis ?? []);
 
   return (
     <div className="space-y-4">
@@ -236,6 +242,8 @@ export default function MemberDetailPage() {
             />
           </div>
 
+          <MemberDetails member={member} />
+
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">Projects</CardTitle>
@@ -255,18 +263,35 @@ export default function MemberDetailPage() {
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-sm font-semibold">APIs</CardTitle>
+              <ToggleGroup
+                variant="outline"
+                size="sm"
+                aria-label="Which APIs"
+                value={[apiView]}
+                onValueChange={(value) => {
+                  const next = value[0] as typeof apiView | undefined;
+                  if (next) setApiView(next);
+                }}
+              >
+                <ToggleGroupItem value="production">In production ({formatNumber(liveApis.length)})</ToggleGroupItem>
+                <ToggleGroupItem value="all">Include in development ({formatNumber(data.apis.length)})</ToggleGroupItem>
+              </ToggleGroup>
             </CardHeader>
             <CardContent>
               <DataTable
                 label="APIs"
                 columns={API_COLUMNS}
-                rows={data.apis}
+                rows={shownApis}
                 rowKey={(api) => api.id}
                 rowLabel={(api) => `${api.name} ${api.version}`}
                 isLoading={false}
-                empty={`${member.name} owns no APIs yet.`}
+                empty={
+                  apiView === "production" && data.apis.length
+                    ? `None of ${member.name}'s APIs is in production yet. Choose "Include in development" to see the ${formatNumber(data.apis.length)} being built.`
+                    : `${member.name} owns no APIs yet.`
+                }
                 onRowClick={(api) => router.push(`/api-catalog/${api.id}`)}
               />
             </CardContent>
