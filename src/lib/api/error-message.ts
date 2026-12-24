@@ -69,3 +69,30 @@ export function explainError(error: unknown): ErrorExplanation {
 export function describeError(error: unknown): string {
   return explainError(error).message;
 }
+
+const SAVE_MESSAGES: Record<Exclude<ErrorKind, "request" | "missing">, string> = {
+  offline: "We can't reach the server, so it wasn't saved. Check your connection, then try again.",
+  access: "You don't have permission to do this. Ask the manager if you need it.",
+  slow: "The server took too long to answer. Reload the page to see if it was saved before trying again.",
+  busy: "There are too many requests right now. Wait a moment, then try again.",
+  server: "The server ran into a problem, so it wasn't saved. Try again in a moment.",
+  unknown: "Something unexpected happened, so it wasn't saved. Try again.",
+};
+
+/**
+ * Why a save, send or delete failed, in plain words, e.g. "Request not found. It may have been
+ * deleted since you opened it. Reload the page." Uses the server's own sentence when it gave one.
+ */
+export function explainSaveError(error: unknown): string {
+  const status = statusOf(error);
+  const kind = kindOf(error, status);
+  const server = serverSentence(error);
+  if (status === 401) return "You've been signed out. Sign in again, then try once more.";
+  if (kind === "missing") {
+    return `${(server ?? "It wasn't found").replace(/\.$/, "")}. It may have been deleted since you opened it. Reload the page to see what's there now.`;
+  }
+  if (kind === "request") return server ?? "The server turned this down. Check what you entered, then try again.";
+  // A 403 with its own reason ("Only the owner can ...") says more than the general sentence.
+  if (status === 403 && server && server !== "Forbidden" && !/^One of these roles/.test(server)) return server;
+  return SAVE_MESSAGES[kind];
+}

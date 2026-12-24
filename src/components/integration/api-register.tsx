@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { dueLabel, isLiveApi } from "@/config/api-stages";
 import { useUpdateApi } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { addisDay, formatFullDate } from "@/lib/date";
 import { registerSchema, type RegisterValues } from "@/lib/validation/api-catalog";
 import { checkReason } from "@/lib/validation/reason";
@@ -172,7 +172,7 @@ export function RegisterDialog({ api, needsApproval, onClose }: { api: CatalogAp
       });
       onClose();
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

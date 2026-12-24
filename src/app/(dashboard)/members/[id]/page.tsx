@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Blocks, ClipboardList, Clock, UserRoundPen } from "lucide-react";
+import { ArrowLeft, Blocks, ClipboardList, ClipboardPlus, Clock, UserRoundPen } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { OverdueBadge, RequestStageBadge } from "@/components/integration/request-badges";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { AssignRequestDialog } from "@/components/team/assign-request-dialog";
 import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,6 +148,7 @@ export default function MemberDetailPage() {
   const member = data?.member;
   const w = member?.workload;
   const open = data?.projects.filter(isOpen) ?? [];
+  const [assigning, setAssigning] = useState(false);
 
   return (
     <div className="space-y-4">
@@ -183,10 +186,18 @@ export default function MemberDetailPage() {
               </p>
             </div>
             {canManage && (
-              <Button variant="outline" className="ml-auto" nativeButton={false} render={<Link href={`/members?open=${member.id}`} />}>
-                <UserRoundPen data-icon="inline-start" />
-                Manage
-              </Button>
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
+                {member.active && (
+                  <Button onClick={() => setAssigning(true)}>
+                    <ClipboardPlus data-icon="inline-start" />
+                    Assign a request
+                  </Button>
+                )}
+                <Button variant="outline" nativeButton={false} render={<Link href={`/members?open=${member.id}`} />}>
+                  <UserRoundPen data-icon="inline-start" />
+                  Manage
+                </Button>
+              </div>
             )}
           </div>
 
@@ -253,6 +264,7 @@ export default function MemberDetailPage() {
               />
             </CardContent>
           </Card>
+          {assigning && <AssignRequestDialog member={member} onClose={() => setAssigning(false)} />}
         </>
       )}
     </div>

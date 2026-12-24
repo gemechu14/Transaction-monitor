@@ -16,7 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addWorkingDays, RISK_TIER_LABELS, RISK_TIERS, SIZE_LABELS, SIZES } from "@/config/intake";
 import { SCORE_CRITERIA } from "@/config/request-stages";
 import { useAdvanceRequest } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { formatDateLabel, toISODate } from "@/lib/date";
 import type {
   AdvanceRequestPayload,
@@ -50,8 +50,22 @@ function suggestedTier(request: IntegrationRequest): RiskTier | null {
 const PRESSED = "aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-foreground";
 
 /** "Your turn": the step's buttons plus whatever they need (a note, ratings, an owner and target date). */
-export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }) {
-  const { request, actions, members, weights } = detail;
+export function RequestActionPanel({
+  detail,
+  ownerId: preferredOwner,
+  assignOnly = false,
+  onDone,
+}: {
+  detail: RequestDetailResponse;
+  /** Who to put as owner to start with, e.g. the member whose page this is opened from. */
+  ownerId?: string;
+  /** Only the assign button: no asking for information or rejecting. */
+  assignOnly?: boolean;
+  /** Called after an action has saved. */
+  onDone?: () => void;
+}) {
+  const { request, members, weights } = detail;
+  const actions = assignOnly ? detail.actions.filter((a) => a.needs.includes("owner")) : detail.actions;
   const today = toISODate(new Date());
   const needs = new Set(actions.flatMap((a) => a.needs));
 
@@ -59,7 +73,9 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
   const [score, setScore] = useState<ScoreInput>(
     () => request.scoreInput ?? { businessValue: 3, regulatory: 1, users: 3, deadline: detail.suggestedDeadlineRating },
   );
-  const [ownerId, setOwnerId] = useState(request.owner?.id ?? members[0]?.id ?? "");
+  const [ownerId, setOwnerId] = useState(
+    (preferredOwner && members.some((m) => m.id === preferredOwner) ? preferredOwner : null) ?? request.owner?.id ?? members[0]?.id ?? "",
+  );
   const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy >= today ? request.neededBy : ""));
   const [estimate, setEstimate] = useState(String(request.estimateHours ?? 16));
   const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
@@ -97,8 +113,11 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
     }
     setError(null);
     advance.mutate(payload, {
-      onSuccess: () => toast.success(`${request.id}: ${action.label}`),
-      onError: (err) => setError(err instanceof AuthApiError ? err.message : "Something went wrong. Please try again."),
+      onSuccess: () => {
+        toast.success(`${request.id}: ${action.label}`);
+        onDone?.();
+      },
+      onError: (err) => setError(explainSaveError(err)),
     });
   }
 
@@ -144,8 +163,9 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
       {missingIntake && (
         <Alert>
           <AlertDescription>
-            The integration details aren&apos;t filled in yet. Add them below under Integration details, or use Ask for
-            information to send it back to the requester.
+            {assignOnly
+              ? "The integration details aren't filled in yet, so it can't be sized. Open the request to add them, or to ask the requester for them."
+              : "The integration details aren't filled in yet. Add them below under Integration details, or use Ask for information to send it back to the requester."}
           </AlertDescription>
         </Alert>
       )}
@@ -163,7 +183,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
               className="flex-col items-stretch"
             >
               {RISK_TIERS.map((t) => (
-                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto min-w-0 flex-col items-start py-1.5 text-left whitespace-normal ${PRESSED}`}>
                   <span className="text-sm font-medium">{RISK_TIER_LABELS[t.value]}</span>
                   <span className="text-xs font-normal text-muted-foreground">{t.hint}</span>
                 </ToggleGroupItem>
@@ -181,7 +201,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
               className="flex-col items-stretch"
             >
               {SIZES.map((t) => (
-                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto flex-col items-start py-1.5 text-left ${PRESSED}`}>
+                <ToggleGroupItem key={t.value} value={t.value} className={`h-auto min-w-0 flex-col items-start py-1.5 text-left whitespace-normal ${PRESSED}`}>
                   <span className="text-sm font-medium">
                     {SIZE_LABELS[t.value]} <span className="font-normal text-muted-foreground">· {t.days} working days</span>
                   </span>

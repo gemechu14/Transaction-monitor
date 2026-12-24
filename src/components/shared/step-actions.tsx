@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { explainSaveError } from "@/lib/api/error-message";
 
 /** The note a step asks for, checked against its shortest length. */
 export function noteProblem(note: string, minNote: number, prompt: string): string | null {
@@ -60,7 +61,7 @@ export function StepActions<Id extends string>({
       setStep(null);
       setNote("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setError(explainSaveError(err));
     } finally {
       setRunning(false);
     }

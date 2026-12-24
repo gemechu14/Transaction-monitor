@@ -6,6 +6,7 @@ import { Loader2, MessageSquare } from "lucide-react";
 import { DetailSection } from "@/components/shared/detail-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { explainSaveError } from "@/lib/api/error-message";
 import { formatDateTime } from "@/lib/date";
 
 export interface Note {
@@ -32,18 +33,18 @@ export function NoteThread({
 }) {
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!onAdd || !text.trim()) return;
     setSaving(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await onAdd(text.trim());
       setText("");
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      setFailed(explainSaveError(err));
     } finally {
       setSaving(false);
     }
@@ -80,7 +81,7 @@ export function NoteThread({
           </Button>
         </form>
       )}
-      {failed && <p className="text-sm text-destructive">That wasn&apos;t saved. Please try again.</p>}
+      {failed && <p className="text-sm text-destructive">{failed}</p>}
     </DetailSection>
   );
 }

@@ -8,7 +8,7 @@ import { DetailSection } from "@/components/shared/detail-sheet";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDeleteRequestFile, useUploadRequestFile } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { requestFileUrl } from "@/lib/api/integration";
 import { cn } from "@/lib/utils";
 import { FILE_EXTENSIONS, validateRequestFile } from "@/lib/validation/request-file";
@@ -95,7 +95,7 @@ function FileRow({ requestId, file }: { requestId: string; file: RequestFile }) 
               onClick={() =>
                 remove.mutate(file.id, {
                   onSuccess: () => toast.success(`${file.name} removed`),
-                  onError: (err) => toast.error(err instanceof AuthApiError ? err.message : "That didn't remove. Please try again."),
+                  onError: (err) => toast.error(explainSaveError(err)),
                   onSettled: () => setConfirming(false),
                 })
               }
@@ -129,7 +129,7 @@ function Uploader({ requestId }: { requestId: string }) {
     setError(null);
     upload.mutate(check, {
       onSuccess: () => toast.success(`${check.file.name} attached`),
-      onError: (err) => setError(err instanceof AuthApiError ? err.message : "That didn't upload. Please try again."),
+      onError: (err) => setError(explainSaveError(err)),
     });
   }
 

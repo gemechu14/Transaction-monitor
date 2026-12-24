@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useBoard, useMe, useMoveRequest, useSearchParamsState } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { formatNumber } from "@/lib/format";
 
 function ProjectBoardBody() {
@@ -81,7 +81,7 @@ function ProjectBoardBody() {
             { id: r.id, column },
             {
               onSuccess: () => toast.success(`${r.id} moved to ${board.data?.columns.find((c) => c.id === column)?.label}`),
-              onError: (err) => toast.error(err instanceof AuthApiError ? err.message : "That didn't move. Please try again."),
+              onError: (err) => toast.error(explainSaveError(err)),
             },
           )
         }

@@ -26,7 +26,7 @@ import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { sourceLabel } from "@/lib/source-label";
 import { validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
 import { checkReason } from "@/lib/validation/reason";
@@ -140,7 +140,7 @@ export function ApiFormDialog({
       }
       onSaved(result.api);
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

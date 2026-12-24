@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSaveApiDocs } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { HTTP_METHODS, validateApiDocs, type ApiDocsForm, type EndpointForm } from "@/lib/validation/api-docs";
 import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi } from "@/types/integration";
@@ -67,7 +67,7 @@ export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () =
       else toast.success(`${api.name} docs saved`);
       onClose();
     } catch (err) {
-      setError(err instanceof AuthApiError ? err.message : "That wasn't saved. Please try again.");
+      setError(explainSaveError(err));
     }
   }
 

@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddApprovalComment, useApproval, useReviewChange } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import type { ApiChange } from "@/types/integration";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", {
@@ -39,7 +39,7 @@ function ReviewPanel({ change }: { change: ApiChange }) {
       await review.mutateAsync({ id: change.id, decision, note: note.trim() });
       toast.success(decision === "approve" ? `${change.apiName}: change applied` : `${change.apiName}: change rejected`);
     } catch (err) {
-      setError(err instanceof AuthApiError ? err.message : "That didn't work. Please try again.");
+      setError(explainSaveError(err));
     }
   }
 
@@ -122,7 +122,7 @@ function Conversation({ change }: { change: ApiChange }) {
     if (text.trim().length < 2) return;
     add.mutate(text.trim(), {
       onSuccess: () => setText(""),
-      onError: (err) => toast.error(err instanceof AuthApiError ? err.message : "The comment wasn't saved. Please try again."),
+      onError: (err) => toast.error(explainSaveError(err)),
     });
   }
 

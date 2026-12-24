@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/select";
 import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { validateUserEmail } from "@/lib/validation/settings";
 import { ROLE_HINTS, ROLE_LABELS, ROLE_ORDER } from "@/config/roles";
@@ -429,7 +430,7 @@ function DeleteUserDialog({
       await deleteUserMutation.mutateAsync(user.id);
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof AuthApiError ? err.message : "Something went wrong. Please try again.");
+      setError(explainSaveError(err));
     }
   }
 

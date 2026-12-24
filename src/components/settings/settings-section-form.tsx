@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useSaveHubSettings } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { SECTION_SCHEMAS } from "@/lib/validation/hub-settings";
 import type { HubSettings, SettingsSection } from "@/types/settings";
 
@@ -105,7 +105,7 @@ export function SettingsSectionForm<S extends SettingsSection>({
       setError(null);
       toast.success(`${title} saved`);
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "That wasn't saved. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

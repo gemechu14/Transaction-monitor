@@ -5,7 +5,9 @@ export type NotificationKind =
   | "REQUEST_COMMENT"
   | "CHANGE_WAITING"
   | "CHANGE_DECIDED"
-  | "CHANGE_COMMENT";
+  | "CHANGE_COMMENT"
+  /** An API's contract ends, or its yearly review is due. */
+  | "API_DUE";
 
 export interface HubNotification {
   id: string;
