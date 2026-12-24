@@ -6,7 +6,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
-import { formatDateLabel } from "@/lib/date";
+import { formatAddisDate, formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import type { CatalogApi } from "@/types/integration";
 
@@ -38,6 +38,13 @@ const COLUMNS: DataTableColumn<CatalogApi>[] = [
     className: "whitespace-nowrap",
     value: (api) => api.owner?.name,
     cell: (api) => api.owner?.name ?? <span className="text-muted-foreground">Not set</span>,
+  },
+  {
+    key: "assigned",
+    header: "Assigned",
+    className: "whitespace-nowrap",
+    value: (api) => api.assignedAt ?? "",
+    cell: (api) => (api.assignedAt ? formatAddisDate(api.assignedAt) : <span className="text-muted-foreground">–</span>),
   },
   {
     key: "consumers",

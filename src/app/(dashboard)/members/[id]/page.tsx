@@ -121,6 +121,13 @@ const API_COLUMNS: DataTableColumn<CatalogApi>[] = [
     value: (api) => api.company ?? "",
     cell: (api) => api.company ?? <span className="text-muted-foreground">Internal</span>,
   },
+  {
+    key: "assigned",
+    header: "Assigned",
+    className: "whitespace-nowrap",
+    value: (api) => api.assignedAt ?? "",
+    cell: (api) => (api.assignedAt ? formatAddisDate(api.assignedAt) : <span className="text-muted-foreground">–</span>),
+  },
   { key: "endpoints", header: "Endpoints", align: "right", value: (api) => api.endpoints.length, cell: (api) => api.endpoints.length },
   { key: "environment", header: "Environment", value: (api) => api.environment, cell: (api) => api.environment },
   { key: "security", header: "Security", value: (api) => api.securityStage, cell: (api) => <ApiSecurityBadge stage={api.securityStage} /> },

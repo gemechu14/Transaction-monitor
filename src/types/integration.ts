@@ -68,6 +68,8 @@ export interface CatalogApi {
   description: string;
   ownerId: string | null;
   owner: TeamMember | null;
+  /** When it was given its owner; null without one. */
+  assignedAt: string | null;
   /** WSO2 source ids of the consumer apps that call it. */
   consumers: string[];
   docUrl: string | null;
