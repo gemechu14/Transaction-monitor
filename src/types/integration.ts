@@ -84,39 +84,89 @@ export interface ApiDetailResponse {
   changesNeedApproval: boolean;
   /** A member's edit or delete waiting for the manager, if any. */
   pendingChange: { id: string; kind: ApiChangeKind; askedAt: string; askedBy: string } | null;
+  /** Every change with its reason, newest first. */
+  history: ApiHistoryEntry[];
 }
 
 export type ApiChangeKind = "DETAILS" | "DOCS" | "DELETE";
-export type ApiChangeStatus = "PENDING" | "APPROVED" | "REJECTED";
+/** APPLIED: saved at once with no review (the manager's own change, or a member's during development). */
+export type ApiChangeStatus = "PENDING" | "APPROVED" | "REJECTED" | "APPLIED";
 
 /** A save that applied, or one that now waits for the manager's approval. */
 export type ApiSaveResult = { api: CatalogApi; pending?: undefined } | { pending: true; changeId: string };
 export type ApiDocsSaveResult = { ok: true; pending?: undefined } | { pending: true; changeId: string };
 
-/** A member's change to an API, as the Approvals page lists it. */
-export interface ApiChange {
+/** A change to an API, as the Approvals table lists it. */
+export interface ApiChangeRow {
   id: string;
   kind: ApiChangeKind;
   label: string;
   /** Null once the API is deleted. */
   apiId: string | null;
   apiName: string;
-  before: Record<string, unknown>;
-  after: Record<string, unknown> | null;
   /** The detail fields a DETAILS change touches. */
   fields: string[];
+  /** Why it was changed, written by whoever changed it. */
+  reason: string | null;
   status: ApiChangeStatus;
   askedBy: string;
   askedAt: string;
   reviewedBy: string | null;
   reviewedAt: string | null;
-  reviewNote: string | null;
+  comments: number;
 }
 
 export interface ApprovalsResponse {
   canReview: boolean;
-  reviewedDays: number;
-  rows: ApiChange[];
+  /** Reviewed and applied changes stay listed this many days. */
+  recentDays: number;
+  rows: ApiChangeRow[];
+}
+
+export interface ApiChangeComment {
+  id: string;
+  text: string;
+  at: string;
+  by: TeamMember;
+}
+
+/** One change with the API before and after, its reason, the decision and the conversation. */
+export interface ApiChange {
+  id: string;
+  kind: ApiChangeKind;
+  label: string;
+  apiId: string | null;
+  apiName: string;
+  before: Record<string, unknown>;
+  after: Record<string, unknown> | null;
+  fields: string[];
+  reason: string | null;
+  status: ApiChangeStatus;
+  askedBy: TeamMember;
+  askedAt: string;
+  reviewedBy: TeamMember | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  comments: ApiChangeComment[];
+}
+
+export interface ApprovalDetailResponse {
+  change: ApiChange;
+  /** Owner ids in the change, by name. */
+  people: Record<string, string>;
+  /** The manager, while it waits. */
+  canReview: boolean;
+}
+
+/** One line of an API's change history. */
+export interface ApiHistoryEntry {
+  id: string;
+  kind: ApiChangeKind;
+  label: string;
+  status: ApiChangeStatus;
+  reason: string | null;
+  at: string;
+  by: string;
 }
 
 export interface ApiDocsPayload {
