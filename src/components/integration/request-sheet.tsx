@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REQUEST_TYPE_LABELS, SCORE_CRITERIA } from "@/config/request-stages";
 import { useAddRequestComment, useMe, useRequest } from "@/hooks";
-import { formatDateLabel } from "@/lib/date";
+import { formatAddisDate, formatDateLabel } from "@/lib/date";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { sourceLabel } from "@/lib/source-label";
 import { cn } from "@/lib/utils";
@@ -103,8 +103,15 @@ export function RequestStats({ detail }: { detail: RequestDetailResponse }) {
       </Stat>
       <Stat icon={ClipboardList} label="Owner">
         {request.owner?.name ?? "Not yet"}
-        {request.owner && request.estimateHours && (
-          <span className="block text-xs font-normal text-muted-foreground">{request.estimateHours} h estimated</span>
+        {request.owner && (request.assignedAt || request.estimateHours) && (
+          <span className="block text-xs font-normal text-muted-foreground">
+            {[
+              request.assignedAt && `Assigned ${formatAddisDate(request.assignedAt)}`,
+              request.estimateHours && `${request.estimateHours} h estimated`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </span>
         )}
       </Stat>
       <Stat icon={CalendarDays} label="Target">
