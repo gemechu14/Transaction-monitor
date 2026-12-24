@@ -7,7 +7,7 @@ import {
   Network,
   // Receipt,
   // Scale,
-  ShieldAlert,
+  // ShieldAlert,
   // FileBarChart,
   Settings,
   SquareKanban,
@@ -73,16 +73,16 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Compare two channels, or one channel across two periods",
     roles: MONITORING,
   },
-  {
-    title: "Anomalies",
-    href: "/anomalies",
-    section: "Monitoring",
-    icon: ShieldAlert,
-    description: "Detected outliers and suspicious activity across channels.",
-    roles: MONITORING,
-  },
   // Waiting on WSO2 (see docs/wso2-apis-needed.html). Uncomment when its APIs are ready,
   // and remove these paths from PARKED_PATHS below.
+  // {
+  //   title: "Anomalies",
+  //   href: "/anomalies",
+  //   section: "Monitoring",
+  //   icon: ShieldAlert,
+  //   description: "Detected outliers and suspicious activity across channels.",
+  //   roles: MONITORING,
+  // },
   // {
   //   title: "Transactions",
   //   href: "/transactions",
@@ -166,7 +166,7 @@ export const NAV_ITEMS: NavItem[] = [
  * Pages taken out of the sidebar until WSO2 has their APIs. They stay closed to every
  * role, since pages outside the nav are otherwise open to anyone signed in.
  */
-const PARKED_PATHS = ["/transactions", "/reconciliation", "/reports"];
+const PARKED_PATHS = ["/anomalies", "/transactions", "/reconciliation", "/reports"];
 const isParked = (pathname: string | null) => PARKED_PATHS.some((p) => pathname?.startsWith(p));
 
 /** Where a role lands after login, and where it is sent from pages it can't open. */
