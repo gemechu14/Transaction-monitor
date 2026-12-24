@@ -4,17 +4,26 @@ import {
   addRequestComment,
   advanceRequest,
   createRequest,
+  deleteRequestFile,
   getBoard,
   getRequest,
   listRequests,
   moveRequest,
   saveRequestIntake,
   tickRequestCheck,
+  uploadRequestFile,
   setRequestApis,
   suggestOwners,
 } from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
-import type { AdvanceRequestPayload, BoardColumn, NewRequestPayload, RequestIntake, RequestListParams } from "@/types/integration";
+import type {
+  AdvanceRequestPayload,
+  BoardColumn,
+  FileKind,
+  NewRequestPayload,
+  RequestIntake,
+  RequestListParams,
+} from "@/types/integration";
 import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 /** The request queue; keeps showing the last list while a new filter loads. */
@@ -113,6 +122,22 @@ export function useTickRequestCheck(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: { key: string; done: boolean; note?: string }) => tickRequestCheck(id, payload),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.request(id) }),
+  });
+}
+
+export function useUploadRequestFile(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, kind }: { file: File; kind: FileKind }) => uploadRequestFile(id, file, kind),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.request(id) }),
+  });
+}
+
+export function useDeleteRequestFile(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (fileId: string) => deleteRequestFile(id, fileId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.request(id) }),
   });
 }

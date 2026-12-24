@@ -357,6 +357,21 @@ export interface RequestGate {
   checks: GateCheck[];
 }
 
+export type FileKind = "PROPOSAL" | "REQUIREMENTS" | "SYSTEM_FLOW" | "API_DOCS" | "OTHER";
+
+/** A document attached to a request. */
+export interface RequestFile {
+  id: string;
+  kind: FileKind;
+  name: string;
+  /** Bytes. */
+  size: number;
+  at: string;
+  by: TeamMember;
+  /** Whoever added it, or the manager. */
+  canRemove: boolean;
+}
+
 export interface RequestDetailResponse {
   request: IntegrationRequestDetail;
   actions: RequestAction[];
@@ -370,6 +385,9 @@ export interface RequestDetailResponse {
   gates: RequestGate[];
   /** The owner or the manager, while the request is open. */
   canTickChecks: boolean;
+  files: RequestFile[];
+  /** The manager, the owner or whoever logged it; directors only read. */
+  canAttach: boolean;
   members: TeamMember[];
   weights: ScoreInput;
   /** A starting deadline rating from how soon the request is needed. */

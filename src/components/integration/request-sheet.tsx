@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
 
 import { RequestApis } from "@/components/integration/request-apis";
+import { RequestFiles } from "@/components/integration/request-files";
 import { RequestGates } from "@/components/integration/request-gates";
 import { RequestIntake } from "@/components/integration/request-intake";
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
@@ -141,6 +142,8 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
       <RequestGates detail={detail} />
 
       <RequestApis detail={detail} />
+
+      <RequestFiles detail={detail} />
 
       {request.scoreInput && (
         <DetailSection title="Priority">

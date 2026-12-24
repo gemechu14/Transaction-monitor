@@ -1,4 +1,4 @@
-import { authFetch } from "@/lib/api/auth-client";
+import { AUTH_API_BASE_URL, AuthApiError, authFetch } from "@/lib/api/auth-client";
 import type { OwnerSuggestionParams, Suggestion } from "@/types/suggestions";
 import type {
   AdvanceRequestPayload,
@@ -12,6 +12,7 @@ import type {
   BoardColumn,
   BoardResponse,
   CatalogApi,
+  FileKind,
   NewRequestPayload,
   RequestListParams,
   RequestDetailResponse,
@@ -91,6 +92,30 @@ export function saveRequestIntake(id: string, intake: RequestIntake): Promise<{ 
 /** Ticks or unticks one gate check, with an optional note such as a ticket number. */
 export function tickRequestCheck(id: string, payload: { key: string; done: boolean; note?: string }): Promise<{ key: string; done: boolean }> {
   return authFetch(`/api/requests/${encodeURIComponent(id)}/checks`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
+/** Attaches a document to a request. Sent as a form, so not through authFetch's JSON. */
+export async function uploadRequestFile(id: string, file: File, kind: FileKind): Promise<{ id: string }> {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("kind", kind);
+  const response = await fetch(`${AUTH_API_BASE_URL}/api/requests/${encodeURIComponent(id)}/files`, {
+    method: "POST",
+    body: form,
+    credentials: "include",
+    cache: "no-store",
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new AuthApiError(body?.error ?? response.statusText, response.status);
+  return body;
+}
+
+/** Where a request's file downloads from; the session cookie goes with the link. */
+export const requestFileUrl = (id: string, fileId: string) =>
+  `${AUTH_API_BASE_URL}/api/requests/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`;
+
+export function deleteRequestFile(id: string, fileId: string): Promise<{ ok: true }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
 }
 
 /** Sets the catalog APIs a request covers. */
