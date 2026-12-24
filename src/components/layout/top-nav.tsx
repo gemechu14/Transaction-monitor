@@ -17,14 +17,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { NAV_ITEMS } from "@/config/nav";
+import { NAV_ITEMS, OTHER_PAGES } from "@/config/nav";
 import { SITE_CONFIG } from "@/config/site";
 
-function useCurrentPage() {
+function useCurrentPage(): { title: string; description: string; section?: string } {
   const pathname = usePathname();
   return (
-    NAV_ITEMS.find((item) => pathname?.startsWith(item.href)) ?? {
-      title: SITE_CONFIG.shortName,
+    NAV_ITEMS.find((item) => pathname?.startsWith(item.href)) ??
+    OTHER_PAGES.find((item) => pathname?.startsWith(item.href)) ?? {
+      title: SITE_CONFIG.name,
       description: SITE_CONFIG.description,
     }
   );
@@ -81,7 +82,7 @@ export function TopNav() {
 
       <div className="min-w-0 flex-1">
         <h1 className="flex min-w-0 items-center gap-1.5 truncate text-base font-semibold text-foreground">
-          {"section" in page && (
+          {page.section && (
             <>
               <span className="hidden font-normal text-muted-foreground sm:inline">{page.section}</span>
               <ChevronRight aria-hidden className="hidden size-4 shrink-0 text-muted-foreground sm:inline" />
