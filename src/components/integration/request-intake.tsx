@@ -22,7 +22,7 @@ import {
   STYLE_LABELS,
 } from "@/config/intake";
 import { useSaveRequestIntake } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { intakeForm, validateIntake, type IntakeForm } from "@/lib/validation/intake";
 import type { IntegrationRequest, RequestDetailResponse } from "@/types/integration";
@@ -109,7 +109,7 @@ function IntakeDialog({ detail, external, onClose }: { detail: RequestDetailResp
       toast.success("Integration details saved");
       onClose();
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "That didn't save. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

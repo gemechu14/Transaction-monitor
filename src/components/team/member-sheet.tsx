@@ -14,12 +14,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EXPERIENCE_HINTS, LOAD_LABELS, loadBand } from "@/config/team";
 import { useDeactivateMember, useReactivateMember, useUpdateMember } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { addisDay, formatDateLabel } from "@/lib/date";
 import { leaveFormSchema, reasonFormSchema } from "@/lib/validation/members";
 import type { Leave, TeamMember } from "@/types/team";
 
-const message = (err: unknown) => (err instanceof AuthApiError ? err.message : "Something went wrong. Please try again.");
+const message = (err: unknown) => (explainSaveError(err));
 
 function TagList({ tags }: { tags: string[] }) {
   return tags.length ? (

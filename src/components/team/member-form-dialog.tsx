@@ -22,7 +22,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ROLE_LABELS, TEAM_MEMBER_ROLES } from "@/config/roles";
 import { EXPERIENCE_HINTS, EXPERIENCE_LABELS, EXPERIENCE_LEVELS } from "@/config/team";
 import { useRegisterMember, useUpdateMember } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { validateMember, type MemberForm } from "@/lib/validation/members";
 import type { ExperienceLevel, MembersResponse, TeamMember, TeamRole } from "@/types/team";
 
@@ -99,7 +99,7 @@ export function MemberFormDialog({
         onSaved(id);
       }
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

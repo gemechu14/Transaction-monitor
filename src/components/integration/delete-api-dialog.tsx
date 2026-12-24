@@ -11,7 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDeleteApi } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi } from "@/types/integration";
 
@@ -35,7 +35,7 @@ export function DeleteApiDialog({ api, needsApproval, onClose }: { api: CatalogA
       toast.success(`${api.name} deleted`);
       router.push("/api-catalog");
     } catch (err) {
-      setError(err instanceof AuthApiError ? err.message : "That didn't work. Please try again.");
+      setError(explainSaveError(err));
     }
   }
 

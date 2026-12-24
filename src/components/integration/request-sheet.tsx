@@ -23,6 +23,7 @@ import { formatCurrency, formatNumber } from "@/lib/format";
 import { sourceLabel } from "@/lib/source-label";
 import { cn } from "@/lib/utils";
 import type { RequestDetailResponse } from "@/types/integration";
+import { explainSaveError } from "@/lib/api/error-message";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
@@ -83,7 +84,7 @@ function Comments({ detail }: { detail: RequestDetailResponse }) {
           </Button>
         </form>
       )}
-      {add.error && <p className="text-sm text-destructive">The comment wasn&apos;t saved. Please try again.</p>}
+      {add.error && <p className="text-sm text-destructive">{explainSaveError(add.error)}</p>}
     </DetailSection>
   );
 }

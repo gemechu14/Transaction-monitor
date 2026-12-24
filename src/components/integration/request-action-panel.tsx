@@ -16,7 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addWorkingDays, RISK_TIER_LABELS, RISK_TIERS, SIZE_LABELS, SIZES } from "@/config/intake";
 import { SCORE_CRITERIA } from "@/config/request-stages";
 import { useAdvanceRequest } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { formatDateLabel, toISODate } from "@/lib/date";
 import type {
   AdvanceRequestPayload,
@@ -98,7 +98,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
     setError(null);
     advance.mutate(payload, {
       onSuccess: () => toast.success(`${request.id}: ${action.label}`),
-      onError: (err) => setError(err instanceof AuthApiError ? err.message : "Something went wrong. Please try again."),
+      onError: (err) => setError(explainSaveError(err)),
     });
   }
 

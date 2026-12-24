@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useApiCatalog, useSetRequestApis } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import type { RequestDetailResponse } from "@/types/integration";
+import { explainSaveError } from "@/lib/api/error-message";
 
 const plural = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`;
 
@@ -110,7 +111,7 @@ export function RequestApis({ detail }: { detail: RequestDetailResponse }) {
           {save.isPending && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
         </div>
       )}
-      {save.error && <p className="text-sm text-destructive">{save.error.message || "The APIs weren't saved. Please try again."}</p>}
+      {save.error && <p className="text-sm text-destructive">{explainSaveError(save.error)}</p>}
     </DetailSection>
   );
 }

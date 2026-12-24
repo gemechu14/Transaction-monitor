@@ -25,7 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { isApiRequestType, REQUEST_TYPE_LABELS, REQUEST_TYPES } from "@/config/request-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useApiCatalog, useCreateRequest } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { toISODate } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import { validateNewRequest, type NewRequestForm } from "@/lib/validation/requests";
@@ -91,7 +91,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
       const { id } = await create.mutateAsync(check.data);
       onCreated(id);
     } catch (err) {
-      setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
+      setError({ message: explainSaveError(err) });
     }
   }
 

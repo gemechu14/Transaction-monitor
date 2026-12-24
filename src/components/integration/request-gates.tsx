@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useTickRequestCheck } from "@/hooks";
-import { AuthApiError } from "@/lib/api/auth-client";
+import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import type { GateCheck, RequestDetailResponse, RequestGate } from "@/types/integration";
 
@@ -99,7 +99,7 @@ function CheckRow({ detail, check }: { detail: RequestDetailResponse; check: Gat
           setNoting(false);
           setNote("");
         },
-        onError: (err) => setError(err instanceof AuthApiError ? err.message : "That didn't save. Please try again."),
+        onError: (err) => setError(explainSaveError(err)),
       },
     );
   }
