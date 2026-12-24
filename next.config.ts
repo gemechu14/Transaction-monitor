@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// scripts/deploy-prod.sh builds with NEXT_OUTPUT=standalone: the app plus only the packages it
+// scripts/deploy-test.sh builds with NEXT_OUTPUT=standalone: the app plus only the packages it
 // uses, so the server needs nothing but Node.js. Images are served as they are there, since the
 // image optimiser built on Windows has no Linux binary. The build folder is the root, so a
 // lockfile in a parent folder can't nest the output.

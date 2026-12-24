@@ -55,17 +55,14 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
     header: "Owner",
     className: "whitespace-nowrap",
     value: (r) => r.owner?.name,
-    cell: (r) =>
-      r.owner ? (
-        <span className="flex flex-col">
-          {r.owner.name}
-          {r.assignedAt && (
-            <span className="text-xs text-muted-foreground">Assigned {formatAddisDate(r.assignedAt)}</span>
-          )}
-        </span>
-      ) : (
-        <span className="text-muted-foreground">Not yet</span>
-      ),
+    cell: (r) => r.owner?.name ?? <span className="text-muted-foreground">Not yet</span>,
+  },
+  {
+    key: "assigned",
+    header: "Assigned",
+    className: "whitespace-nowrap",
+    value: (r) => r.assignedAt ?? "",
+    cell: (r) => (r.assignedAt ? formatAddisDate(r.assignedAt) : <span className="text-muted-foreground">–</span>),
   },
   {
     key: "target",

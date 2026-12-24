@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Builds the frontend on this machine and deploys it to the production server over SSH. The server
+# Builds the frontend on this machine and deploys it to the test server over SSH. The server
 # needs only Node.js: nothing is installed or built there, and it needs no internet or GitHub
 # access. Run from Git Bash in the project root.
 #
-#   scripts/deploy-prod.sh deploy   [-y] [--skip-install]
+#   scripts/deploy-test.sh deploy   [-y] [--skip-install]
 #       build DEPLOY_REF and make it the live site
-#   scripts/deploy-prod.sh rollback [-y]
+#   scripts/deploy-test.sh rollback [-y]
 #       switch back to the release before the current one
-#   scripts/deploy-prod.sh status
+#   scripts/deploy-test.sh status
 #       show the live release, the app's state, what is on its port and kept releases
 #
 # How it runs on the server: each build is unpacked to DEPLOY_APP_DIR/releases/<time>, and
 # DEPLOY_APP_DIR/current links to the live one. The app runs under pm2, or a systemd service when
 # pm2 isn't installed, on DEPLOY_PORT. If a new release doesn't answer, the previous one is put back.
-# Deploy the backend first (its own scripts/deploy-prod.sh): the frontend sends every /api call to it.
+# Deploy the backend first (its own scripts/deploy-test.sh): the frontend sends every /api call to it.
 #
 # The site's settings are built into it, so they come from this machine: every PROD_* line in .env
 # is used without the prefix, e.g.
@@ -21,7 +21,8 @@
 #   PROD_AUTH_BACKEND_URL=http://10.12.53.67:4400     where the backend answers      (required)
 #   PROD_NEXT_PUBLIC_API_BASE_URL=...                  the WSO2 gateway, as on the server today
 #
-# Your other .env lines (the ones for local development) are never used in the build.
+# Your other .env lines (the ones for local development) are never used in the build. Put no secrets
+# here: the site is sent to every browser, and NEXT_PUBLIC_* values can be read by anyone using it.
 #
 # Deploy settings come from DEPLOY_* lines in .env (only those lines are read; the file is never run):
 #
@@ -216,10 +217,24 @@ healthy() {
     local code i
     for i in $(seq 1 20); do
         code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)"
-        if [[ "$code" =~ ^[234] ]]; then ok "$HEALTH_URL -> $code"; return 0; fi
+        if [[ "$code" =~ ^[23] ]]; then ok "$HEALTH_URL -> $code"; backend_reachable; return; fi
         sleep 3
     done
     warn "$HEALTH_URL -> ${code:-no answer}"
+    return 1
+}
+
+# The site passes every /api call to the backend, so its /api/health must answer through it.
+backend_reachable() {
+    local base="${HEALTH_URL%/login}" code
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/api/health" 2>/dev/null || true)"
+    if [[ "$code" == "200" ]]; then ok "backend through the site: /api/health -> 200"; return 0; fi
+    # A backend from before /api/health: its sign-in check still answers.
+    if [[ "$code" == "404" ]]; then
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/api/auth/me" 2>/dev/null || true)"
+        if [[ "$code" == "401" ]]; then ok "backend through the site: /api/auth/me -> 401"; return 0; fi
+    fi
+    warn "the site is up but can't reach the backend (/api/health -> ${code:-no answer}): deploy the backend first, or check PROD_AUTH_BACKEND_URL"
     return 1
 }
 
@@ -270,13 +285,35 @@ status() {
     ls -1 "$RELEASES" 2>/dev/null | sort -r | sed 's/^/    /' || echo "    (none)"
 }
 
+# Node.js 20.9 or later, as Next.js 16 needs.
+check_node() {
+    command -v node >/dev/null || die "Node.js is not installed on the server (needs 20.9 or later)"
+    local v major minor
+    v="$(node -p 'process.versions.node')"
+    major="${v%%.*}"; minor="${v#*.}"; minor="${minor%%.*}"
+    (( major > 20 || (major == 20 && minor >= 9) )) || die "Node.js 20.9 or later is needed; the server has $v"
+}
+
 SUDO_PW=""
 [[ "${SUDO_PW_ON_STDIN:-0}" == "1" ]] && IFS= read -r SUDO_PW || true
 mkdir -p "$RELEASES"
 
+# One deploy, rollback or restart at a time: two at once would fight over the app and its current
+# link. The lock goes when this script ends, however it ends.
+case "${1:-status}" in
+    deploy|rollback|restart)
+        if command -v flock >/dev/null; then
+            exec 9>"$APP_DIR/.deploy.lock"
+            flock -n 9 || die "Another deploy or rollback is running on this server; try again when it has finished"
+        else
+            warn "flock is not installed, so a second deploy at the same time is not stopped"
+        fi
+        ;;
+esac
+
 case "${1:-status}" in
     deploy)
-        command -v node >/dev/null || die "Node.js is not installed on the server (needs 20 or later)"
+        check_node
         [[ ! -e "$RELEASES/$TS" ]] || die "Release $TS already exists"
         log "unpacking release $TS"
         NEW_RELEASE="$TS"
@@ -401,7 +438,12 @@ build_bundle() {
     : > "$BUILD_DIR/.env.production.local"
     for key in $(grep -oE '^[[:space:]]*PROD_[A-Za-z0-9_]+' "$ENV_FILE" | tr -d ' ' | sort -u); do
         printf '%s=%s\n' "${key#PROD_}" "$(env_get "$key")" >> "$BUILD_DIR/.env.production.local"
-        printf '    %s=%s\n' "${key#PROD_}" "$(env_get "$key")"
+        # Shown so you can check them before building; anything named like a secret is hidden.
+        if [[ "$key" =~ (SECRET|PASSWORD|TOKEN|KEY) ]]; then
+            printf '    %s=(hidden)\n' "${key#PROD_}"
+        else
+            printf '    %s=%s\n' "${key#PROD_}" "$(env_get "$key")"
+        fi
     done
     confirm "Build with these values and deploy to $SERVER (port $PORT)?"
 
@@ -470,7 +512,8 @@ main() {
             ;;
     esac
 
-    TS="$(date +%Y%m%d-%H%M%S)"
+    # Time first, so releases still sort by age; the suffix keeps two runs apart.
+    TS="$(date +%Y%m%d-%H%M%S)-$(printf '%04x%04x' "$RANDOM" "$RANDOM")"
     WORK="$(mktemp -d)"
     trap 'rm -rf "$WORK"' EXIT
     load_settings
