@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Clock, Download, ExternalLink, FileCode2, Mail, Trash2 } from "lucide-react";
 
+import { ChangeStatusBadge } from "@/components/integration/api-change-view";
 import { ApiDocsDialog } from "@/components/integration/api-docs-dialog";
 import { DeleteApiDialog } from "@/components/integration/delete-api-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -99,7 +100,10 @@ export default function ApiDetailPage() {
               <Clock />
               <AlertDescription>
                 {pending.askedBy} asked to {pending.kind === "DELETE" ? "delete this API" : pending.kind === "DOCS" ? "change its endpoints" : "change its details"}
-                , {formatDateLabel(addisDay(pending.askedAt))}. It waits for the manager&apos;s approval; until then the API stays as it is.
+                , {formatDateLabel(addisDay(pending.askedAt))}. It waits for the manager&apos;s approval; until then the API stays as it is.{" "}
+                <Link href={`/approvals/${pending.id}`} className="font-medium text-primary hover:underline">
+                  Open the change
+                </Link>
               </AlertDescription>
             </Alert>
           )}
@@ -197,6 +201,28 @@ export default function ApiDetailPage() {
                       </ul>
                     ) : (
                       <p className="text-sm text-muted-foreground">No requests about it yet.</p>
+                    )}
+                  </DetailSection>
+                  <DetailSection title="Change history">
+                    {query.data?.history.length ? (
+                      <ul className="divide-y divide-border rounded-xl border border-border">
+                        {query.data.history.map((h) => (
+                          <li key={h.id}>
+                            <Link href={`/approvals/${h.id}`} className="block space-y-1 px-3 py-2.5 text-sm hover:bg-muted/60">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="font-medium text-foreground">{h.label}</span>
+                                <ChangeStatusBadge status={h.status} />
+                              </span>
+                              {h.reason && <span className="line-clamp-2 block text-foreground-2">{h.reason}</span>}
+                              <span className="block text-xs text-muted-foreground">
+                                {h.by}, {formatDateLabel(addisDay(h.at))}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No changes since it was added.</p>
                     )}
                   </DetailSection>
                 </CardContent>
