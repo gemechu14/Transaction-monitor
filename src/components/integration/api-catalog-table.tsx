@@ -4,8 +4,8 @@ import { Blocks, Pencil } from "lucide-react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
-import { ApiStageBadge } from "@/components/integration/api-stage-badge";
-import { API_STAGES } from "@/config/api-stages";
+import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-stage-badge";
+import { API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
 import { formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import type { CatalogApi } from "@/types/integration";
@@ -25,7 +25,13 @@ const COLUMNS: DataTableColumn<CatalogApi>[] = [
       </div>
     ),
   },
-  { key: "domain", header: "Domain", value: (api) => api.domain, cell: (api) => api.domain },
+  {
+    key: "company",
+    header: "Company",
+    className: "whitespace-nowrap",
+    value: (api) => api.company ?? "",
+    cell: (api) => api.company ?? <span className="text-muted-foreground">Internal</span>,
+  },
   {
     key: "owner",
     header: "Owner",
@@ -35,7 +41,7 @@ const COLUMNS: DataTableColumn<CatalogApi>[] = [
   },
   {
     key: "consumers",
-    header: "Channels",
+    header: "Channel",
     className: "max-w-64",
     value: (api) => api.consumers.length,
     cell: (api) =>
@@ -50,11 +56,18 @@ const COLUMNS: DataTableColumn<CatalogApi>[] = [
   },
   { key: "environment", header: "Environment", value: (api) => api.environment, cell: (api) => api.environment },
   {
+    key: "security",
+    header: "Security",
+    value: (api) => API_SECURITY_STAGES.indexOf(api.securityStage),
+    cell: (api) => <ApiSecurityBadge stage={api.securityStage} />,
+  },
+  {
     key: "stage",
     header: "Stage",
     value: (api) => API_STAGES.indexOf(api.stage),
     cell: (api) => <ApiStageBadge stage={api.stage} />,
   },
+  { key: "domain", header: "Domain", hidden: true, value: (api) => api.domain, cell: (api) => api.domain },
   {
     key: "updated",
     header: "Last change",
@@ -78,7 +91,8 @@ export function ApiCatalogTable({
   apis: CatalogApi[];
   isLoading: boolean;
   selectedId: string | null;
-  canEdit: boolean;
+  /** Whether the viewer may edit this API: the manager, or its owner. */
+  canEdit: (api: CatalogApi) => boolean;
   onOpen: (api: CatalogApi) => void;
   onEdit: (api: CatalogApi) => void;
   toolbar?: React.ReactNode;
@@ -98,7 +112,7 @@ export function ApiCatalogTable({
       rowClassName={(api) => (api.id === selectedId ? "bg-muted" : undefined)}
       rowActions={[
         { label: "Open", icon: Blocks, onSelect: onOpen },
-        ...(canEdit ? [{ label: "Edit", icon: Pencil, onSelect: onEdit }] : []),
+        { label: "Edit", icon: Pencil, onSelect: onEdit, hidden: (api: CatalogApi) => !canEdit(api) },
       ]}
     />
   );

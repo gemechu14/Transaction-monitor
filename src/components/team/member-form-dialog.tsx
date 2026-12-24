@@ -117,7 +117,7 @@ export function MemberFormDialog({
           <DialogIcon>{registering ? <UserPlus className="size-4" /> : <UserRoundPen className="size-4" />}</DialogIcon>
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold">
-              {registering ? "Register member" : `Edit ${member.name}`}
+              {registering ? "Add member" : `Edit ${member.name}`}
             </DialogTitle>
             <DialogDescription className="text-[13px]">
               {registering
@@ -284,7 +284,7 @@ export function MemberFormDialog({
             <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 data-icon="inline-start" className="animate-spin" />}
-              {registering ? "Register member" : "Save changes"}
+              {registering ? "Add member" : "Save changes"}
             </Button>
           </DialogFooter>
         </form>

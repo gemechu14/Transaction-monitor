@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 import { UserPlus, Users } from "lucide-react";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
@@ -31,6 +32,7 @@ const GROUPS: Record<Group, { label: string; accent: string; match: (m: TeamMemb
 
 function MembersBody() {
   const [params, update] = useSearchParamsState();
+  const router = useRouter();
   const members = useMembers();
   const me = useMe();
   const canManage = me.data?.user.role === "ADMIN";
@@ -73,19 +75,20 @@ function MembersBody() {
         {canManage && (
           <Button onClick={() => update({ new: "1" })}>
             <UserPlus data-icon="inline-start" />
-            Register member
+            Add member
           </Button>
         )}
       </div>
 
-      {members.error && (
+      {members.error && !members.data ? (
         <QueryErrorAlert
           title="Members couldn't load"
           error={members.error}
           isRetrying={members.isFetching}
           onRetry={() => void members.refetch()}
         />
-      )}
+      ) : (
+        <>
 
       <FilterCards
         label="Filter members"
@@ -123,13 +126,13 @@ function MembersBody() {
             }
             rows={rows}
             isLoading={members.isPending}
-            onOpen={(m) => update({ open: m.id })}
+            onOpen={(m) => router.push(`/members/${m.id}`)}
             empty={
               <span className="flex flex-col items-center gap-1 py-6">
                 <Users className="size-5 text-muted-foreground" />
                 <span className="font-medium text-foreground">No members here</span>
                 <span className="text-sm text-muted-foreground">
-                  {canManage ? "Register the team so work can be planned and suggested." : "Nobody matches."}
+                  {canManage ? "Add the team so work can be planned and suggested." : "Nobody matches."}
                 </span>
               </span>
             }
@@ -153,6 +156,8 @@ function MembersBody() {
       )}
       {canManage && editing && (
         <MemberFormDialog member={editing} onClose={() => update({ edit: null })} onSaved={() => update({ edit: null })} />
+      )}
+        </>
       )}
     </div>
   );

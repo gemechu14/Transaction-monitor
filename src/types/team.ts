@@ -1,4 +1,5 @@
 import type { UserRole } from "@/types/auth";
+import type { CatalogApi, RequestStage, RequestType, RequesterKind } from "@/types/integration";
 
 /** How much WSO2 work someone has done. Drives the assignment suggestions. */
 export type ExperienceLevel = "NEW" | "INTERMEDIATE" | "EXPERIENCED";
@@ -69,3 +70,24 @@ export interface NewMemberPayload extends MemberPayload {
 }
 
 export type MemberUpdatePayload = Partial<MemberPayload> & { leave?: Leave[] };
+
+/** A project (request) a member owns, as their detail page lists it. */
+export interface MemberProject {
+  /** "REQ-101" */
+  id: string;
+  title: string;
+  type: RequestType;
+  stage: RequestStage;
+  requesterKind: RequesterKind;
+  requesterOrg: string | null;
+  estimateHours: number | null;
+  targetDate: string | null;
+  updatedAt: string;
+  apis: { id: string; name: string; version: string }[];
+}
+
+export interface MemberDetailResponse {
+  member: TeamMember;
+  projects: MemberProject[];
+  apis: CatalogApi[];
+}

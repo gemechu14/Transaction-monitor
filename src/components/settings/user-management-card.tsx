@@ -51,7 +51,7 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
 
 const ROLE_ITEMS: Record<UserRole, string> = ROLE_LABELS;
 
-/** Integration team members are registered from Members, with their experience, so Users adds everyone else. */
+/** Integration team members are added from Members, with their experience, so Users adds everyone else. */
 const NEW_USER_ROLES = ROLE_ORDER.filter((role) => role !== "USER");
 
 /** Form field label, shared by the Settings dialogs. */
@@ -177,7 +177,7 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold">Add user</DialogTitle>
             <DialogDescription className="text-[13px]">
-              They can sign in with this email once added. Integration team members are registered from
+              They can sign in with this email once added. Integration team members are added from
               Members.
             </DialogDescription>
           </div>

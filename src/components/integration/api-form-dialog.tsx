@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Blocks, Loader2 } from "lucide-react";
 
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
@@ -20,12 +21,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { API_ENVIRONMENTS, API_STAGES } from "@/config/api-stages";
+import { ReasonField } from "@/components/integration/reason-field";
+import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { sourceLabel } from "@/lib/source-label";
 import { validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
+import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi, TeamMember } from "@/types/integration";
 
 const NO_OWNER = "none";
@@ -37,6 +40,8 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         version: api.version,
         context: api.context,
         domain: api.domain,
+        company: api.company ?? "",
+        securityStage: api.securityStage,
         stage: api.stage,
         environment: api.environment,
         description: api.description,
@@ -49,6 +54,8 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         version: "v1.0",
         context: "/",
         domain: "",
+        company: "",
+        securityStage: "NOT_NEEDED",
         stage: "Requested",
         environment: "Test",
         description: "",
@@ -58,23 +65,37 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
       };
 }
 
-/** Adds an API (`api` null) or edits one. Admins only. Mount it fresh for each open. */
+const NO_PROJECT = "none";
+
+/**
+ * Adds an API (`api` null) or edits one. The manager picks the owner; a member's APIs are
+ * theirs, can go under one of their projects, and their edits wait for the manager's
+ * approval. Mount it fresh for each open.
+ */
 export function ApiFormDialog({
   api,
   members,
   domains,
+  ownOnly = false,
+  projects = [],
   onClose,
   onSaved,
 }: {
   api: CatalogApi | null;
   members: TeamMember[];
   domains: string[];
+  /** A member: the owner is themselves and edits need approval. */
+  ownOnly?: boolean;
+  /** Projects a new API can go under. */
+  projects?: { id: string; title: string }[];
   onClose: () => void;
   onSaved: (api: CatalogApi) => void;
 }) {
+  const [projectId, setProjectId] = useState<string>(NO_PROJECT);
   const [values, setValues] = useState<ApiFormValues>(() => initialValues(api));
   const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
   const save = useSaveApi();
+  const [reason, setReason] = useState("");
   // Apps already linked keep showing even if WSO2 stops reporting them.
   const sources = [...new Set([...REPORTED_SOURCES, ...values.consumers])];
 
@@ -90,9 +111,25 @@ export function ApiFormDialog({
       setError({ field: check.field, message: check.message });
       return;
     }
+    // An edit says why; adding a new API doesn't need to.
+    const why = api ? checkReason(reason) : { reason: undefined };
+    if ("error" in why) {
+      setError({ message: why.error });
+      return;
+    }
     try {
-      const { api: saved } = await save.mutateAsync({ id: api?.id, payload: check.data });
-      onSaved(saved);
+      const result = await save.mutateAsync({
+        id: api?.id,
+        payload: check.data,
+        reason: why.reason,
+        requestId: projectId === NO_PROJECT ? null : projectId,
+      });
+      if (result.pending) {
+        toast.success("Sent to the manager for approval", { description: "The API stays as it is until they approve." });
+        onClose();
+        return;
+      }
+      onSaved(result.api);
     } catch (err) {
       setError({ message: err instanceof AuthApiError ? err.message : "Something went wrong. Please try again." });
     }
@@ -118,7 +155,15 @@ export function ApiFormDialog({
           <div className="space-y-1">
             <DialogTitle className="text-base font-semibold">{api ? `Edit ${api.name}` : "Add API"}</DialogTitle>
             <DialogDescription className="text-[13px]">
-              {api ? "Changes show in the catalog straight away." : "Add an API the team owns, from request to retirement."}
+              {api
+                ? ownOnly && isLiveApi(api.stage)
+                  ? "This API is live, so your changes go to the manager for approval. It stays as it is until then."
+                  : ownOnly
+                    ? "It is still in development, so your changes show straight away. Moving it to production needs the manager's approval."
+                    : "Changes show in the catalog straight away."
+                : ownOnly
+                  ? "Add an API you own. It shows in the catalog straight away."
+                  : "Add an API the team owns, from request to retirement."}
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -169,6 +214,37 @@ export function ApiFormDialog({
             </>,
           )}
           {field(
+            "company",
+            "Company",
+            <Input
+              id="api-company"
+              placeholder="Leave empty for an internal API"
+              aria-invalid={invalid("company")}
+              value={values.company ?? ""}
+              onChange={(e) => set("company", e.target.value)}
+            />,
+          )}
+          {field(
+            "securityStage",
+            "Security stage",
+            <Select
+              items={API_SECURITY_LABELS}
+              value={values.securityStage}
+              onValueChange={(v) => set("securityStage", v as ApiFormValues["securityStage"])}
+            >
+              <SelectTrigger id="api-securityStage" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {API_SECURITY_STAGES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {API_SECURITY_LABELS[s]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>,
+          )}
+          {field(
             "stage",
             "Stage",
             <Select
@@ -208,26 +284,52 @@ export function ApiFormDialog({
               </SelectContent>
             </Select>,
           )}
-          {field(
-            "ownerId",
-            "Owner",
-            <Select
-              items={{ [NO_OWNER]: "No owner yet", ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
-              value={values.ownerId ?? NO_OWNER}
-              onValueChange={(v) => set("ownerId", v === NO_OWNER ? null : (v as string))}
-            >
-              <SelectTrigger id="api-ownerId" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_OWNER}>No owner yet</SelectItem>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>,
+          {!ownOnly &&
+            field(
+              "ownerId",
+              "Owner",
+              <Select
+                items={{ [NO_OWNER]: "No owner yet", ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
+                value={values.ownerId ?? NO_OWNER}
+                onValueChange={(v) => set("ownerId", v === NO_OWNER ? null : (v as string))}
+              >
+                <SelectTrigger id="api-ownerId" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_OWNER}>No owner yet</SelectItem>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>,
+            )}
+
+          {!api && projects.length > 0 && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="api-project" className={FIELD_LABEL}>
+                Project
+              </Label>
+              <Select
+                items={{ [NO_PROJECT]: "Not under a project", ...Object.fromEntries(projects.map((p) => [p.id, p.title])) }}
+                value={projectId}
+                onValueChange={(v) => setProjectId((v as string) ?? NO_PROJECT)}
+              >
+                <SelectTrigger id="api-project" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PROJECT}>Not under a project</SelectItem>
+                  {projects.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           )}
           {field(
             "docUrl",
@@ -276,6 +378,21 @@ export function ApiFormDialog({
             </ToggleGroup>
           </fieldset>
 
+          {api && (
+            <ReasonField
+              className="sm:col-span-2"
+              value={reason}
+              onChange={(v) => {
+                setReason(v);
+                if (!error?.field) setError(null);
+              }}
+              hint={
+                ownOnly && isLiveApi(api.stage)
+                  ? "The manager reads this before approving."
+                  : "Kept in the API's history with the change."
+              }
+            />
+          )}
           {error && (
             <Alert variant="destructive" className="sm:col-span-2">
               <AlertDescription>{error.message}</AlertDescription>

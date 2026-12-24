@@ -1,15 +1,15 @@
 import {
   Blocks,
+  ClipboardCheck,
   ClipboardList,
   GitCompareArrows,
   LayoutDashboard,
   Network,
-  Receipt,
-  Scale,
+  // Receipt,
+  // Scale,
   ShieldAlert,
-  FileBarChart,
+  // FileBarChart,
   Settings,
-  Trophy,
   SquareKanban,
   UsersRound,
   type LucideIcon,
@@ -41,8 +41,8 @@ export interface NavItem {
 
 /** The monitoring dashboard: admins and regular users. */
 const MONITORING: readonly UserRole[] = ["ADMIN", "USER"];
-/** Pages the reconciliation team shares with the monitoring dashboard. */
-const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
+/** Pages the reconciliation team shares with the monitoring dashboard. Unused while those pages are parked. */
+// const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
 /** The integration pages: the monitoring roles plus directors. */
 const INTEGRATION: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
 /** The team pages: the team itself plus directors, who follow its work. */
@@ -81,30 +81,32 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Detected outliers and suspicious activity across channels.",
     roles: MONITORING,
   },
-  {
-    title: "Transactions",
-    href: "/transactions",
-    section: "Transactions",
-    icon: Receipt,
-    description: "Searchable, paginated log of individual transactions.",
-    roles: SHARED,
-  },
-  {
-    title: "Reconciliation",
-    href: "/reconciliation",
-    section: "Transactions",
-    icon: Scale,
-    description: "Inflow against outflow per channel, with exception and reversal exposure",
-    roles: SHARED,
-  },
-  {
-    title: "Reports",
-    href: "/reports",
-    section: "Transactions",
-    icon: FileBarChart,
-    description: "Scheduled and on-demand exports for stakeholders.",
-    roles: SHARED,
-  },
+  // Waiting on WSO2 (see docs/wso2-apis-needed.html). Uncomment when its APIs are ready,
+  // and remove these paths from PARKED_PATHS below.
+  // {
+  //   title: "Transactions",
+  //   href: "/transactions",
+  //   section: "Transactions",
+  //   icon: Receipt,
+  //   description: "Searchable, paginated log of individual transactions.",
+  //   roles: SHARED,
+  // },
+  // {
+  //   title: "Reconciliation",
+  //   href: "/reconciliation",
+  //   section: "Transactions",
+  //   icon: Scale,
+  //   description: "Inflow against outflow per channel, with exception and reversal exposure",
+  //   roles: SHARED,
+  // },
+  // {
+  //   title: "Reports",
+  //   href: "/reports",
+  //   section: "Transactions",
+  //   icon: FileBarChart,
+  //   description: "Scheduled and on-demand exports for stakeholders.",
+  //   roles: SHARED,
+  // },
   {
     title: "Requests",
     href: "/requests",
@@ -133,6 +135,15 @@ export const NAV_ITEMS: NavItem[] = [
     module: "integration",
   },
   {
+    title: "Approvals",
+    href: "/approvals",
+    section: "Integration",
+    icon: ClipboardCheck,
+    description: "Members' API edits and deletes waiting for the manager",
+    roles: ["ADMIN", "USER"],
+    module: "integration",
+  },
+  {
     title: "Members",
     href: "/members",
     section: "Integration",
@@ -142,27 +153,26 @@ export const NAV_ITEMS: NavItem[] = [
     module: "team",
   },
   {
-    title: "Team impact",
-    href: "/team-impact",
-    section: "Integration",
-    icon: Trophy,
-    description: "What the integration team delivered",
-    roles: TEAM,
-    module: "value",
-  },
-  {
     title: "Settings",
     href: "/settings",
     section: "Administration",
     icon: Settings,
-    description: "Branding, service levels, targets, users and channels",
+    description: "Branding, service levels, users and channels",
     roles: ["ADMIN"],
   },
 ];
 
+/**
+ * Pages taken out of the sidebar until WSO2 has their APIs. They stay closed to every
+ * role, since pages outside the nav are otherwise open to anyone signed in.
+ */
+const PARKED_PATHS = ["/transactions", "/reconciliation", "/reports"];
+const isParked = (pathname: string | null) => PARKED_PATHS.some((p) => pathname?.startsWith(p));
+
 /** Where a role lands after login, and where it is sent from pages it can't open. */
 export function homePathFor(role: UserRole | undefined): string {
-  if (role === "RECONCILIATION") return "/reconciliation";
+  // The reconciliation team's pages are parked, so they land on their profile for now.
+  if (role === "RECONCILIATION") return isParked("/reconciliation") ? "/profile" : "/reconciliation";
   if (role === "DIRECTOR") return "/requests";
   return "/overview";
 }
@@ -174,6 +184,7 @@ export function navItemFor(pathname: string | null): NavItem | undefined {
 
 /** Pages outside the nav (e.g. Profile) are open to every signed-in user. */
 export function canOpenPath(role: UserRole | undefined, pathname: string | null): boolean {
+  if (isParked(pathname)) return false;
   const item = navItemFor(pathname);
   return !item || (role !== undefined && item.roles.includes(role));
 }

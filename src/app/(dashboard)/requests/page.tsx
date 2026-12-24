@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { AlarmClock, ClipboardList, Plus } from "lucide-react";
+import { AlarmClock, ClipboardList, Plus, ShieldAlert } from "lucide-react";
+import { securityHold } from "@/config/api-stages";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { NewRequestDialog } from "@/components/integration/new-request-dialog";
@@ -20,7 +21,7 @@ import {
   REQUEST_TYPE_LABELS,
   REQUEST_TYPES,
 } from "@/config/request-stages";
-import { useRequests, useSearchParamsState } from "@/hooks";
+import { useMe, useRequests, useSearchParamsState } from "@/hooks";
 import { formatNumber } from "@/lib/format";
 import type { RequestGroup, RequestStage } from "@/types/integration";
 
@@ -32,7 +33,7 @@ const TYPE_ITEMS: Record<string, string> = {
   all: "All types",
   ...Object.fromEntries(REQUEST_TYPES.map((t) => [t, REQUEST_TYPE_LABELS[t]])),
 };
-const REQUESTER_ITEMS = { all: "Anyone", mine: "Submitted by me" };
+const REQUESTER_ITEMS = { all: "Anyone", mine: "Logged by me" };
 
 const sameStages = (a: RequestStage[], b: RequestStage[]) => a.length === b.length && a.every((s) => b.includes(s));
 
@@ -41,15 +42,21 @@ function RequestsBody() {
   const stage = listParam(params.get("stage"), REQUEST_STAGES);
   const type = listParam(params.get("type"), REQUEST_TYPES);
   const mine = params.get("mine") === "1";
+  // "security=1": only requests held up by the security team.
+  const onSecurity = params.get("security") === "1";
   const requests = useRequests({ stage, type, mine });
+  // Directors follow the queue; the manager and the team log requests for the companies and teams asking.
+  const canCreate = useMe().data?.user.role !== "DIRECTOR";
   const [search, setSearch] = useState("");
 
   const data = requests.data;
   const text = search.trim().toLowerCase();
+  const heldBySecurity = (data?.rows ?? []).filter((r) => securityHold(r));
   const rows = (data?.rows ?? []).filter(
     (r) =>
-      !text ||
-      [r.id, r.title, r.requester.name, r.requester.email, r.owner?.name].join(" ").toLowerCase().includes(text),
+      (!onSecurity || securityHold(r)) &&
+      (!text ||
+        [r.id, r.title, r.requesterOrg, r.requester.name, r.requester.email, r.owner?.name].join(" ").toLowerCase().includes(text)),
   );
   const activeGroup =
     (Object.keys(REQUEST_GROUPS) as RequestGroup[]).find((g) => sameStages(stage, REQUEST_GROUPS[g].stages)) ?? null;
@@ -66,7 +73,7 @@ function RequestsBody() {
     ...Object.fromEntries(REQUEST_STAGES.map((s) => [s, REQUEST_STAGE_LABELS[s]])),
   };
   if (stage.length && !(stage.join(",") in stageItems)) stageItems[stage.join(",")] = `${stage.length} stages`;
-  const filtered = stage.length > 0 || type.length > 0 || mine || text !== "";
+  const filtered = stage.length > 0 || type.length > 0 || mine || onSecurity || text !== "";
 
   return (
     <div className="space-y-4">
@@ -82,20 +89,38 @@ function RequestsBody() {
         </div>
         <div className="flex flex-wrap gap-2">
           {data && <PriorityWeightsPopover weights={data.weights} />}
-          <Button onClick={() => update({ new: "1" })}>
-            <Plus data-icon="inline-start" />
-            New request
-          </Button>
+          {canCreate && (
+            <Button onClick={() => update({ new: "1" })}>
+              <Plus data-icon="inline-start" />
+              New request
+            </Button>
+          )}
         </div>
       </div>
 
-      {requests.error && (
+      {requests.error && !requests.data ? (
         <QueryErrorAlert
           title="Requests couldn't load"
           error={requests.error}
           isRetrying={requests.isFetching}
           onRetry={() => void requests.refetch()}
         />
+      ) : (
+        <>
+
+      {heldBySecurity.length > 0 && !onSecurity && (
+        <Alert className="border-status-pending/40">
+          <ShieldAlert />
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {formatNumber(heldBySecurity.length)} open {heldBySecurity.length === 1 ? "request is" : "requests are"} waiting on the
+              security team: a meeting, the VPN form or the connection.
+            </span>
+            <Button variant="outline" size="sm" onClick={() => update({ security: "1" })}>
+              Show them
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
 
       {!!data?.counts.slaBreached && (
@@ -103,11 +128,11 @@ function RequestsBody() {
           <AlarmClock />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              {formatNumber(data.counts.slaBreached)} {data.counts.slaBreached === 1 ? "request is" : "requests are"} past the triage or
-              decision time set in Settings.
+              {formatNumber(data.counts.slaBreached)} {data.counts.slaBreached === 1 ? "request is" : "requests are"} past the triage time set in
+              Settings.
             </span>
-            <Button variant="outline" size="sm" onClick={() => update({ stage: "TRIAGE,DECISION" })}>
-              Show triage and decisions
+            <Button variant="outline" size="sm" onClick={() => update({ stage: "TRIAGE,REVIEW" })}>
+              Show requests waiting for triage
             </Button>
           </AlertDescription>
         </Alert>
@@ -155,7 +180,7 @@ function RequestsBody() {
                   show={filtered}
                   onClear={() => {
                     setSearch("");
-                    update({ stage: null, type: null, mine: null });
+                    update({ stage: null, type: null, mine: null, security: null });
                   }}
                 />
               </>
@@ -179,8 +204,10 @@ function RequestsBody() {
 
       <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
 
-      {params.get("new") === "1" && (
+      {canCreate && params.get("new") === "1" && (
         <NewRequestDialog onClose={() => update({ new: null })} onCreated={(id) => update({ new: null, open: id })} />
+      )}
+        </>
       )}
     </div>
   );

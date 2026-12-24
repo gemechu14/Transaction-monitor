@@ -272,7 +272,7 @@ export default function ComparisonPage() {
         </div>
       </ComparisonFilterBar>
 
-      {error && (
+      {error ? (
         <QueryErrorAlert
           title="Comparison figures couldn't load"
           error={error}
@@ -282,7 +282,8 @@ export default function ComparisonPage() {
             if (queryB.error) void queryB.refetch();
           }}
         />
-      )}
+      ) : (
+        <>
 
       <HeadToHeadCard a={result?.a ?? EMPTY_SIDE} b={result?.b ?? EMPTY_SIDE} isLoading={isLoading} />
 
@@ -292,6 +293,8 @@ export default function ComparisonPage() {
       </div>
 
       <BottomLinePanel line={result?.line ?? null} isLoading={isLoading} />
+        </>
+      )}
     </div>
   );
 }

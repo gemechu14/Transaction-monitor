@@ -18,5 +18,4 @@ export * from "@/hooks/use-search-params-state";
 export * from "@/hooks/use-api-catalog";
 export * from "@/hooks/use-requests";
 export * from "@/hooks/use-team";
-export * from "@/hooks/use-impact";
 export * from "@/hooks/use-hub-settings";

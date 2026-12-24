@@ -40,15 +40,16 @@ function ProjectBoardBody() {
             Every assigned request, by where it is. Move a card and the request moves with it.
           </p>
         </div>
-        <Button variant="outline" render={<Link href="/requests" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/requests" />}>
           <ClipboardList data-icon="inline-start" />
           Requests to assign
         </Button>
       </div>
 
-      {board.error && (
+      {board.error && !board.data ? (
         <QueryErrorAlert title="The board couldn't load" error={board.error} isRetrying={board.isFetching} onRetry={() => void board.refetch()} />
-      )}
+      ) : (
+        <>
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-2">
@@ -87,6 +88,8 @@ function ProjectBoardBody() {
       />
 
       <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
+        </>
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Loader2, X } from "lucide-react";
 
 import { MethodBadge, fullPath } from "@/components/integration/api-endpoint";
-import { ApiStageBadge } from "@/components/integration/api-stage-badge";
+import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { DetailSection } from "@/components/shared/detail-sheet";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -63,6 +63,12 @@ export function RequestApis({ detail }: { detail: RequestDetailResponse }) {
                   {api.name} {api.version}
                   <ApiStageBadge stage={api.stage} />
                 </Link>
+                {api.securityStage !== "NOT_NEEDED" && (
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    Security{api.company && ` with ${api.company}`}
+                    <ApiSecurityBadge stage={api.securityStage} />
+                  </p>
+                )}
                 <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">{api.context}</p>
               </div>
               {canEditApis && (

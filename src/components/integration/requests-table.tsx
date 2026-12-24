@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
+import { ApiSecurityBadge } from "@/components/integration/api-stage-badge";
 import { OverdueBadge, RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { SlaBadge } from "@/components/shared/sla-badge";
+import { securityHold } from "@/config/api-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
@@ -47,20 +49,6 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
     value: (r) => r.requesterOrg ?? r.requester.name,
     cell: (r) => <RequestFrom request={r} />,
   },
-  {
-    key: "from",
-    header: "From",
-    className: "max-w-48",
-    value: (r) => r.requester.name,
-    cell: (r) => (
-      <div className="min-w-0">
-        <p className="truncate">{r.requester.name}</p>
-        {r.requester.name !== r.requester.email && (
-          <p className="truncate text-xs text-muted-foreground">{r.requester.email}</p>
-        )}
-      </div>
-    ),
-  },
   { key: "priority", header: "Priority", value: (r) => r.score, cell: (r) => <ScoreBar score={r.score} /> },
   {
     key: "owner",
@@ -88,16 +76,25 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
     header: "Waiting on",
     className: "whitespace-nowrap",
     value: (r) => r.step,
-    cell: (r) =>
-      r.step ? (
+    cell: (r) => {
+      // Security work (meetings, the VPN form) holds many projects up, so it shows beside the step.
+      const held = securityHold(r);
+      return r.step ? (
         <span className="flex flex-col items-start gap-1">
           {r.step}
+          {held && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground" title={`${held.name}${held.company ? `, ${held.company}` : ""}`}>
+              Security team
+              <ApiSecurityBadge stage={held.securityStage} />
+            </span>
+          )}
           <SlaBadge clock={r.sla} />
           {r.overdue && <OverdueBadge />}
         </span>
       ) : (
         <span className="text-muted-foreground">–</span>
-      ),
+      );
+    },
   },
   {
     key: "stage",

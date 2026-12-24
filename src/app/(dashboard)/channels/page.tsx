@@ -137,7 +137,7 @@ export default function ChannelsPage() {
         </div>
       </div>
 
-      {(totalsQuery.error || dailyQuery.error) && (
+      {(totalsQuery.error || dailyQuery.error) ? (
         <QueryErrorAlert
           title={totalsQuery.error ? "Channel figures couldn't load" : "Daily figures couldn't load"}
           error={totalsQuery.error ?? dailyQuery.error}
@@ -147,7 +147,8 @@ export default function ChannelsPage() {
             if (dailyQuery.error) void dailyQuery.refetch();
           }}
         />
-      )}
+      ) : (
+        <>
 
       {totalsQuery.isPending ? (
         <ChannelCardsSkeleton ranking={source === "all"} />
@@ -173,6 +174,8 @@ export default function ChannelsPage() {
         emptyMessage={daysEmptyMessage}
         isLoading={dailyQuery.isPending}
       />
+        </>
+      )}
     </div>
   );
 }

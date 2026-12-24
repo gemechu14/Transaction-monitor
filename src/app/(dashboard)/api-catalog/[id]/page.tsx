@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink, FileCode2, Mail } from "lucide-react";
+import { ArrowLeft, Clock, Download, ExternalLink, FileCode2, Mail, Trash2 } from "lucide-react";
 
+import { ChangeStatusBadge } from "@/components/integration/api-change-view";
 import { ApiDocsDialog } from "@/components/integration/api-docs-dialog";
+import { DeleteApiDialog } from "@/components/integration/delete-api-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EndpointCard } from "@/components/integration/api-endpoint";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { RequestStageBadge } from "@/components/integration/request-badges";
@@ -29,17 +32,20 @@ export default function ApiDetailPage() {
   const { id } = useParams<{ id: string }>();
   const query = useApi(id);
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const api = query.data?.api;
   const canEditDocs = !!query.data?.canEditDocs;
+  const needsApproval = !!query.data?.changesNeedApproval;
+  const pending = query.data?.pendingChange;
 
   return (
     <div className="space-y-4">
-      <Button variant="ghost" size="sm" className="-ml-2" render={<Link href="/api-catalog" />}>
+      <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link href="/api-catalog" />}>
         <ArrowLeft data-icon="inline-start" />
         API catalog
       </Button>
 
-      {query.error && (
+      {query.error && !api && (
         <QueryErrorAlert title="This API couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
       )}
 
@@ -72,6 +78,12 @@ export default function ApiDetailPage() {
                   Edit docs
                 </Button>
               )}
+              {canEditDocs && (
+                <Button variant="outline" disabled={!!pending} onClick={() => setDeleting(true)}>
+                  <Trash2 data-icon="inline-start" />
+                  Delete
+                </Button>
+              )}
               <Button
                 disabled={!api.endpoints.length}
                 title={api.endpoints.length ? undefined : "Add an endpoint first"}
@@ -82,6 +94,19 @@ export default function ApiDetailPage() {
               </Button>
             </div>
           </div>
+
+          {pending && (
+            <Alert>
+              <Clock />
+              <AlertDescription>
+                {pending.askedBy} asked to {pending.kind === "DELETE" ? "delete this API" : pending.kind === "DOCS" ? "change its endpoints" : "change its details"}
+                , {formatDateLabel(addisDay(pending.askedAt))}. It waits for the manager&apos;s approval; until then the API stays as it is.{" "}
+                <Link href={`/approvals/${pending.id}`} className="font-medium text-primary hover:underline">
+                  Open the change
+                </Link>
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
             <div className="min-w-0 space-y-4">
@@ -178,12 +203,35 @@ export default function ApiDetailPage() {
                       <p className="text-sm text-muted-foreground">No requests about it yet.</p>
                     )}
                   </DetailSection>
+                  <DetailSection title="Change history">
+                    {query.data?.history.length ? (
+                      <ul className="divide-y divide-border rounded-xl border border-border">
+                        {query.data.history.map((h) => (
+                          <li key={h.id}>
+                            <Link href={`/approvals/${h.id}`} className="block space-y-1 px-3 py-2.5 text-sm hover:bg-muted/60">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="font-medium text-foreground">{h.label}</span>
+                                <ChangeStatusBadge status={h.status} />
+                              </span>
+                              {h.reason && <span className="line-clamp-2 block text-foreground-2">{h.reason}</span>}
+                              <span className="block text-xs text-muted-foreground">
+                                {h.by}, {formatDateLabel(addisDay(h.at))}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No changes since it was added.</p>
+                    )}
+                  </DetailSection>
                 </CardContent>
               </Card>
             </div>
           </div>
 
           {editing && <ApiDocsDialog api={api} onClose={() => setEditing(false)} />}
+          {deleting && <DeleteApiDialog api={api} needsApproval={needsApproval} onClose={() => setDeleting(false)} />}
         </>
       )}
     </div>

@@ -1,13 +1,23 @@
 "use client";
 
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { Clock, CloudOff, Lock, RefreshCw, SearchX, ServerCrash, TriangleAlert, type LucideIcon } from "lucide-react";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { describeError } from "@/lib/api/error-message";
+import { explainError, type ErrorKind } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 
-/** A failed data request: what didn't load, why, and a button to try again. */
+const ICONS: Record<ErrorKind, LucideIcon> = {
+  offline: CloudOff,
+  access: Lock,
+  missing: SearchX,
+  slow: Clock,
+  busy: Clock,
+  server: ServerCrash,
+  request: TriangleAlert,
+  unknown: TriangleAlert,
+};
+
+/** A failed data request, the same on every page: an icon, what didn't load, why in a few words, and Try again. */
 export function QueryErrorAlert({
   title,
   error,
@@ -22,19 +32,24 @@ export function QueryErrorAlert({
   isRetrying?: boolean;
   className?: string;
 }) {
+  const why = explainError(error);
+  const Icon = ICONS[why.kind];
   return (
-    <Alert variant="destructive" className={cn(onRetry && "pr-32", className)}>
-      <AlertTriangle />
-      <AlertTitle>{title}</AlertTitle>
-      <AlertDescription>{describeError(error)}</AlertDescription>
+    <div
+      role="alert"
+      className={cn("flex flex-col items-center rounded-2xl border border-border bg-card px-6 py-10 text-center", className)}
+    >
+      <span className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive ring-8 ring-destructive/5">
+        <Icon className="size-5" />
+      </span>
+      <h2 className="mt-4 text-sm font-semibold text-foreground">{why.title ?? title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-pretty text-muted-foreground">{why.message}</p>
       {onRetry && (
-        <AlertAction>
-          <Button variant="outline" size="sm" onClick={onRetry} disabled={isRetrying}>
-            <RefreshCw className={cn(isRetrying && "animate-spin")} />
-            Try again
-          </Button>
-        </AlertAction>
+        <Button variant="outline" size="sm" className="mt-5" onClick={onRetry} disabled={isRetrying}>
+          <RefreshCw data-icon="inline-start" className={cn(isRetrying && "animate-spin")} />
+          Try again
+        </Button>
       )}
-    </Alert>
+    </div>
   );
 }

@@ -4,6 +4,9 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
 
 import { RequestApis } from "@/components/integration/request-apis";
+import { RequestFiles } from "@/components/integration/request-files";
+import { RequestGates } from "@/components/integration/request-gates";
+import { RequestIntake } from "@/components/integration/request-intake";
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
 import { RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { RequestProgress } from "@/components/integration/request-progress";
@@ -14,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REQUEST_TYPE_LABELS, SCORE_CRITERIA } from "@/config/request-stages";
-import { useAddRequestComment, useRequest } from "@/hooks";
+import { useAddRequestComment, useMe, useRequest } from "@/hooks";
 import { formatDateLabel } from "@/lib/date";
 import { formatCurrency, formatNumber } from "@/lib/format";
 import { sourceLabel } from "@/lib/source-label";
@@ -40,6 +43,8 @@ function Comments({ detail }: { detail: RequestDetailResponse }) {
   const { request } = detail;
   const [text, setText] = useState("");
   const add = useAddRequestComment(request.id);
+  // Directors follow requests; they talk to the manager directly instead of commenting.
+  const canComment = useMe().data?.user.role !== "DIRECTOR";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -63,19 +68,21 @@ function Comments({ detail }: { detail: RequestDetailResponse }) {
       ) : (
         <p className="text-sm text-muted-foreground">No comments yet.</p>
       )}
-      <form onSubmit={submit} className="flex gap-2">
-        <Input
-          aria-label="Comment"
-          placeholder="Write a comment"
-          maxLength={2000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <Button type="submit" variant="outline" disabled={!text.trim() || add.isPending}>
-          {add.isPending ? <Loader2 className="animate-spin" /> : <MessageSquare data-icon="inline-start" />}
-          Send
-        </Button>
-      </form>
+      {canComment && (
+        <form onSubmit={submit} className="flex gap-2">
+          <Input
+            aria-label="Comment"
+            placeholder="Write a comment"
+            maxLength={2000}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <Button type="submit" variant="outline" disabled={!text.trim() || add.isPending}>
+            {add.isPending ? <Loader2 className="animate-spin" /> : <MessageSquare data-icon="inline-start" />}
+            Send
+          </Button>
+        </form>
+      )}
       {add.error && <p className="text-sm text-destructive">The comment wasn&apos;t saved. Please try again.</p>}
     </DetailSection>
   );
@@ -130,7 +137,13 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
         />
       </DetailSection>
 
+      {(request.type === "NEW_API" || request.type === "CHANGE_API") && <RequestIntake detail={detail} />}
+
+      <RequestGates detail={detail} />
+
       <RequestApis detail={detail} />
+
+      <RequestFiles detail={detail} />
 
       {request.scoreInput && (
         <DetailSection title="Priority">
@@ -191,7 +204,7 @@ export function RequestSheet({ id, onClose }: { id: string | null; onClose: () =
       badge={request && <RequestStageBadge stage={request.stage} />}
       description={
         request &&
-        `${request.id}, ${REQUEST_TYPE_LABELS[request.type]}, from ${request.requester.name}${
+        `${request.id}, ${REQUEST_TYPE_LABELS[request.type]}, from ${request.requesterOrg ?? request.requester.name}${
           request.source ? ` for ${sourceLabel(request.source)}` : ""
         }`
       }

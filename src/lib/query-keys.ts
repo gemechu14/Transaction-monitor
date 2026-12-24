@@ -13,7 +13,6 @@ import type {
   TransactionTrendParams,
 } from "@/types/api";
 import type { RequestListParams } from "@/types/integration";
-import type { ImpactParams } from "@/types/impact";
 import type { OwnerSuggestionParams } from "@/types/suggestions";
 
 export const queryKeys = {
@@ -40,6 +39,8 @@ export const queryKeys = {
   dailyTransaction: (params: DailyTransactionParams) =>
     ["daily-transaction", params] as const,
   apiCatalog: () => ["api-catalog"] as const,
+  approvals: () => ["api-catalog", "approvals"] as const,
+  approval: (id: string) => ["api-catalog", "approvals", id] as const,
   /** Under the catalog, so saving the catalog refreshes it. */
   apiDetail: (id: string) => ["api-catalog", "detail", id] as const,
   /** Prefix of every request query, for invalidating after a change. */
@@ -53,6 +54,6 @@ export const queryKeys = {
   /** Prefix of everything that shows team workload, for invalidating after a change. */
   teamAll: () => ["team"] as const,
   members: () => ["team", "members"] as const,
+  member: (id: string) => ["team", "members", id] as const,
   /** Under "team" because delivered requests change it. */
-  impact: (params: ImpactParams) => ["team", "impact", params] as const,
 };

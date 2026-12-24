@@ -32,7 +32,6 @@ const BRANDING_FIELDS: FieldSpec[] = [
 ];
 
 const MODULE_SWITCHES: SwitchSpec[] = [
-  { group: "modules", key: "value", label: "Value", hint: "Team impact and the value pages" },
   { group: "modules", key: "integration", label: "Integration", hint: "Requests and API catalog" },
   { group: "modules", key: "team", label: "Team", hint: "Project board and members" },
 ];
@@ -68,8 +67,7 @@ export function SlaTab() {
             title="Service levels"
             description="How fast the team commits to answer requests and exceptions."
             fields={[
-              { key: "triageHours", label: "Triage a request within", unit: "hours" },
-              { key: "decisionHours", label: "Decide on a request within", unit: "hours" },
+              { key: "triageHours", label: "Score and assign a new request within", unit: "hours" },
               { key: "exceptionHours", label: "Handle an exception within", unit: "hours", hint: "Used once reconciliation runs on live data." },
             ]}
           />

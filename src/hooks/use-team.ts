@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   deactivateMember,
+  getMember,
   listMembers,
   reactivateMember,
   registerMember,
@@ -12,6 +13,11 @@ import type { MemberUpdatePayload, NewMemberPayload } from "@/types/team";
 
 export function useMembers() {
   return useQuery({ queryKey: queryKeys.members(), queryFn: listMembers, staleTime: 30_000 });
+}
+
+/** One member's page: their profile, workload, projects and APIs. */
+export function useMember(id: string) {
+  return useQuery({ queryKey: queryKeys.member(id), queryFn: () => getMember(id), staleTime: 30_000 });
 }
 
 /** Every member change refreshes the members and anything else that shows workload. */

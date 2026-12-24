@@ -121,7 +121,7 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {(totalsQuery.error || dailyQuery.error) && (
+      {(totalsQuery.error || dailyQuery.error) ? (
         <QueryErrorAlert
           title="Some figures couldn't load"
           error={totalsQuery.error ?? dailyQuery.error}
@@ -131,7 +131,8 @@ export default function OverviewPage() {
             if (dailyQuery.error) void dailyQuery.refetch();
           }}
         />
-      )}
+      ) : (
+        <>
 
       <OverviewKpiGrid
         kpis={kpis}
@@ -160,7 +161,6 @@ export default function OverviewPage() {
             selected={source}
             onSelect={setSource}
             isLoading={totalsQuery.isPending}
-            errorMessage={totalsQuery.error?.message}
           />
         ))}
       </div>
@@ -175,7 +175,6 @@ export default function OverviewPage() {
               selected={source}
               onSelect={setSource}
               isLoading={totalsQuery.isPending}
-              errorMessage={totalsQuery.error?.message}
             />
             {/* Status card hidden: allAdvanced has no success/failed/reversed/pending figures.
             <StatusDistributionCard data={dataset?.status} isLoading={isLoading} /> */}
@@ -183,7 +182,6 @@ export default function OverviewPage() {
               data={sourceRows(totalsQuery.data)}
               range={period.range}
               isLoading={totalsQuery.isPending}
-              errorMessage={totalsQuery.error?.message}
             />
           </div>
 
@@ -197,6 +195,8 @@ export default function OverviewPage() {
               className="min-[901px]:max-[1180px]:col-span-2"
             />
           </div> */}
+        </>
+      )}
         </>
       )}
     </div>
