@@ -5,7 +5,6 @@ import { ShieldCheck } from "lucide-react";
 
 import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { NotificationSettings } from "@/components/layout/notification-settings";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -68,7 +67,7 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="w-full max-w-sm space-y-4">
+      <div className="w-full max-w-sm">
         <Card>
           <CardContent className="flex flex-col items-start gap-3 pt-2 text-left">
             <div className="flex w-full items-center gap-3">
@@ -107,7 +106,6 @@ export default function ProfilePage() {
             </p>
           </CardContent>
         </Card>
-        {user && user.role !== "RECONCILIATION" && <NotificationSettings />}
       </div>
 
       {/*

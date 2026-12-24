@@ -77,8 +77,9 @@ function Item({ n, onOpen }: { n: HubNotification; onOpen: (n: HubNotification) 
 }
 
 /**
- * The bell in the top bar: what needs the person's attention, newest first. Opening one
- * marks it read and goes to the request or change it is about.
+ * The bell in the top bar: what needs the person's attention, newest first. Each one is
+ * also emailed to their Coop address. Opening one marks it read and goes to the request
+ * or change it is about.
  */
 export function NotificationBell() {
   const me = useMe();
@@ -140,7 +141,7 @@ export function NotificationBell() {
               <Bell className="size-5" />
             </span>
             <p className="text-sm font-medium text-foreground">Nothing yet</p>
-            <p className="text-xs text-muted-foreground">New requests, assignments, comments and approvals that concern you show here.</p>
+            <p className="text-xs text-muted-foreground">New requests, assignments, comments and approvals that concern you show here, and are emailed to you.</p>
           </div>
         )}
       </PopoverContent>

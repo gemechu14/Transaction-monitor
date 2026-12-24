@@ -10,8 +10,3 @@ export function listNotifications(): Promise<NotificationsResponse> {
 export function markNotificationsRead(ids?: string[]): Promise<{ marked: number }> {
   return authFetch("/api/notifications/read", { method: "POST", body: JSON.stringify(ids ? { ids } : {}) });
 }
-
-/** Turns notification emails on or off; the bell keeps working either way. */
-export function setNotificationEmails(email: boolean): Promise<{ email: boolean }> {
-  return authFetch("/api/notifications/settings", { method: "PUT", body: JSON.stringify({ email }) });
-}

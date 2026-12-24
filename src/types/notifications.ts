@@ -21,6 +21,4 @@ export interface HubNotification {
 export interface NotificationsResponse {
   items: HubNotification[];
   unread: number;
-  /** `on`: this person gets emails; `available`: the server can send them. */
-  email: { on: boolean; available: boolean };
 }

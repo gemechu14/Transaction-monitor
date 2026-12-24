@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { listNotifications, markNotificationsRead, setNotificationEmails } from "@/lib/api/notifications";
+import { listNotifications, markNotificationsRead } from "@/lib/api/notifications";
 import { queryKeys } from "@/lib/query-keys";
 import type { NotificationsResponse } from "@/types/notifications";
 
@@ -30,13 +30,5 @@ export function useMarkNotificationsRead() {
       });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications() }),
-  });
-}
-
-export function useSetNotificationEmails() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: setNotificationEmails,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications() }),
   });
 }
