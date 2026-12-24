@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
-import { GateChecks, gateBefore, nextGate } from "@/components/integration/request-gates";
+import { GateChecks, nextGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -285,13 +285,12 @@ export function RequestActionPanel({
         </div>
       )}
 
-      {upcoming && (
+      {/* Only the gate this step needs; later gates wait in the request's Gates section. */}
+      {upcoming?.blocking && (
         <div className="space-y-1.5">
           <GateChecks detail={detail} gate={upcoming.gate} />
           <p className="text-xs text-muted-foreground">
-            {upcoming.blocking
-              ? `${actions.filter(isForward).map((a) => a.label).join(", ") || "The next step"} waits until these are ticked.`
-              : `Not needed for this step: tick them as they are done, ${gateBefore(upcoming.gate.opens)}.`}
+            {actions.filter(isForward).map((a) => a.label).join(", ") || "The next step"} waits until these are ticked.
             {!detail.canTickChecks && " The owner or the manager ticks these."}
           </p>
         </div>

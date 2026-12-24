@@ -227,10 +227,10 @@ function StageExtras({ detail }: { detail: RequestDetailResponse }) {
   }
 }
 
-/** Without a step to take here, the next gate still shows, so its checks can be followed or ticked. */
+/** Without a step to take here, the gate the next step needs still shows, so its checks can be followed or ticked. */
 function GateForViewers({ detail }: { detail: RequestDetailResponse }) {
   const upcoming = nextGate(detail);
-  if (detail.actions.length > 0 || !upcoming) return null;
+  if (detail.actions.length > 0 || !upcoming?.blocking) return null;
   return (
     <div className="space-y-1.5">
       <GateChecks detail={detail} gate={upcoming.gate} />
