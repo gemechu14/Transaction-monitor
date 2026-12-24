@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Menu } from "lucide-react";
 
 import { NavLinks } from "@/components/layout/nav-links";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { SidebarProfile } from "@/components/layout/sidebar-profile";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,8 @@ export function TopNav() {
         <p className="truncate text-xs text-muted-foreground">{page.description}</p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
+        <NotificationBell />
         <ThemeToggle />
       </div>
     </header>
