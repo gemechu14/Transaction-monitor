@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Clock, Download, ExternalLink, FileCode2, Mail, Trash2 } from "lucide-react";
+import { ArrowLeft, Clock, Download, ExternalLink, FileCode2, Mail, Pencil, Trash2 } from "lucide-react";
 
 import { ChangeStatusBadge } from "@/components/integration/api-change-view";
 import { ApiDocsDialog } from "@/components/integration/api-docs-dialog";
 import { DeleteApiDialog } from "@/components/integration/delete-api-dialog";
+import { hasRegister, RegisterDialog, RegisterSummary } from "@/components/integration/api-register";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EndpointCard } from "@/components/integration/api-endpoint";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
@@ -33,6 +34,7 @@ export default function ApiDetailPage() {
   const query = useApi(id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const api = query.data?.api;
   const canEditDocs = !!query.data?.canEditDocs;
   const needsApproval = !!query.data?.changesNeedApproval;
@@ -167,6 +169,26 @@ export default function ApiDetailPage() {
                     />
                   </DetailSection>
 
+                  <section className="space-y-3" aria-label="Register">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Register</h3>
+                      {canEditDocs && (
+                        <Button variant="ghost" size="xs" className="text-primary" disabled={!!pending} onClick={() => setRegistering(true)}>
+                          <Pencil data-icon="inline-start" />
+                          {hasRegister(api) ? "Edit" : "Add"}
+                        </Button>
+                      )}
+                    </div>
+                    {hasRegister(api) ? (
+                      <RegisterSummary api={api} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No ITSM ticket, VPN details, contract or review dates yet.
+                        {canEditDocs && " Add them once the API is on its way to production."}
+                      </p>
+                    )}
+                  </section>
+
                   <DetailSection title="Channels using it">
                     {api.consumers.length ? (
                       <div className="flex flex-wrap gap-2">
@@ -231,6 +253,7 @@ export default function ApiDetailPage() {
           </div>
 
           {editing && <ApiDocsDialog api={api} onClose={() => setEditing(false)} />}
+          {registering && <RegisterDialog api={api} needsApproval={needsApproval} onClose={() => setRegistering(false)} />}
           {deleting && <DeleteApiDialog api={api} needsApproval={needsApproval} onClose={() => setDeleting(false)} />}
         </>
       )}

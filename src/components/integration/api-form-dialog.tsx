@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Blocks, Loader2 } from "lucide-react";
+import { Blocks, ChevronDown, Loader2 } from "lucide-react";
 
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { hasRegister, RegisterFields, registerValues } from "@/components/integration/api-register";
 import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
@@ -48,6 +49,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         ownerId: api.ownerId,
         consumers: api.consumers,
         docUrl: api.docUrl ?? "",
+        ...registerValues(api),
       }
     : {
         name: "",
@@ -62,6 +64,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         ownerId: null,
         consumers: [],
         docUrl: "",
+        ...registerValues(null),
       };
 }
 
@@ -96,6 +99,8 @@ export function ApiFormDialog({
   const [error, setError] = useState<{ field?: keyof ApiFormValues; message: string } | null>(null);
   const save = useSaveApi();
   const [reason, setReason] = useState("");
+  // The register is optional: folded away on a new API, open when the API already has some.
+  const [moreOpen, setMoreOpen] = useState(() => hasRegister(api));
   // Apps already linked keep showing even if WSO2 stops reporting them.
   const sources = [...new Set([...REPORTED_SOURCES, ...values.consumers])];
 
@@ -109,6 +114,7 @@ export function ApiFormDialog({
     const check = validateApiForm(values);
     if (!check.success) {
       setError({ field: check.field, message: check.message });
+      if (["itsmTicket", "vpnDetails", "contractExpiry", "nextReview"].includes(check.field)) setMoreOpen(true);
       return;
     }
     // An edit says why; adding a new API doesn't need to.
@@ -377,6 +383,28 @@ export function ApiFormDialog({
               ))}
             </ToggleGroup>
           </fieldset>
+
+          <div className="sm:col-span-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ml-2 text-primary"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              <ChevronDown className={moreOpen ? "rotate-180 transition-transform" : "transition-transform"} data-icon="inline-start" />
+              {moreOpen ? "Fewer details" : "More details"}
+              <span className="font-normal text-muted-foreground">ITSM ticket, VPN, contract and review dates</span>
+            </Button>
+          </div>
+          {moreOpen && (
+            <RegisterFields
+              values={values}
+              onChange={(field, value) => set(field, value)}
+              invalid={(field) => invalid(field)}
+            />
+          )}
 
           {api && (
             <ReasonField
