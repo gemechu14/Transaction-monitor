@@ -173,7 +173,7 @@ export function MemberFormDialog({
                 type="email"
                 value={form.email}
                 disabled={existing !== NEW_PERSON}
-                placeholder="name@coopbankoromia.com.et"
+                placeholder="name@coopbankoromiasc.com"
                 aria-invalid={invalid("email")}
                 onChange={(e) => set("email", e.target.value)}
               />,
