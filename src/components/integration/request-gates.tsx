@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { useTickRequestCheck } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
-import type { GateCheck, RequestDetailResponse, RequestGate } from "@/types/integration";
+import { REQUEST_STAGE_LABELS } from "@/config/request-stages";
+import type { GateCheck, RequestDetailResponse, RequestGate, RequestStage } from "@/types/integration";
 
 const dateTime = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -20,21 +21,29 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Addis_Ababa",
 });
 
+/** "before the build starts": which move a gate holds, in plain words. */
+const BEFORE: Partial<Record<RequestStage, string>> = {
+  BUILD: "before the build starts",
+  UAT: "before user acceptance testing",
+  CLOSED: "before it is released to production",
+};
+export const gateBefore = (opens: RequestStage) => BEFORE[opens] ?? `before it moves to ${REQUEST_STAGE_LABELS[opens]}`;
+
 /**
- * The gate the request's next step goes through, while it still has checks to tick; null when
- * nothing holds the next step. The action panel shows it on top, so the checks are where the
- * blocked button is.
+ * The next gate that still has checks to tick, and whether it holds the request's very next step
+ * (then that step waits for it). Null when every gate ahead is ticked. The action panel shows it
+ * on top, so the checks are where the buttons are.
  */
-export function blockingGate(detail: RequestDetailResponse): RequestGate | null {
+export function nextGate(detail: RequestDetailResponse): { gate: RequestGate; blocking: boolean } | null {
   const { request, flow, gates } = detail;
-  if (request.returnStage) return null;
-  const nextStage = flow[flow.indexOf(request.stage) + 1];
-  const gate = gates.find((g) => g.opens === nextStage);
-  return gate && gate.checks.some((c) => !c.done) ? gate : null;
+  if (request.returnStage || request.stage === "CLOSED") return null;
+  const at = flow.indexOf(request.stage);
+  const gate = gates.find((g) => flow.indexOf(g.opens) > at && g.checks.some((c) => !c.done));
+  return gate ? { gate, blocking: gate.opens === flow[at + 1] } : null;
 }
 
-/** The blocking gate's checks, tickable, for the top of the action panel. */
-export function BlockingGate({ detail, gate }: { detail: RequestDetailResponse; gate: RequestGate }) {
+/** A gate's checks, tickable, for the top of the action panel. */
+export function GateChecks({ detail, gate }: { detail: RequestDetailResponse; gate: RequestGate }) {
   return <Gate detail={detail} gate={gate} state="next" />;
 }
 
@@ -95,7 +104,7 @@ function Gate({ detail, gate, state }: { detail: RequestDetailResponse; gate: Re
         ))}
       </ul>
       {state === "next" && done < total && (
-        <p className="mt-2 text-xs text-muted-foreground">The request can&apos;t move on until every check here is ticked.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Tick every check here {gateBefore(gate.opens)}.</p>
       )}
     </div>
   );

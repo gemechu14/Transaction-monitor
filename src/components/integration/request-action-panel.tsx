@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
-import { BlockingGate, blockingGate } from "@/components/integration/request-gates";
+import { GateChecks, gateBefore, nextGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -82,8 +82,9 @@ export function RequestActionPanel({
   const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
   const [size, setSize] = useState<IntegrationSize | null>(request.size);
   const missingIntake = needs.has("sizing") && !request.intake;
-  // Checks the next step's gate still needs: shown here, and the step waits for them.
-  const gate = blockingGate(detail);
+  // The next gate with checks still open: shown here; when it holds the next step, that step waits.
+  const upcoming = nextGate(detail);
+  const blocked = !!upcoming?.blocking;
   const isForward = (a: RequestAction) => a.id !== "reject" && !OUTLINE_ACTIONS.has(a.id);
   const hours = Number(estimate);
   const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 2000;
@@ -284,12 +285,15 @@ export function RequestActionPanel({
         </div>
       )}
 
-      {gate && (
+      {upcoming && (
         <div className="space-y-1.5">
-          <BlockingGate detail={detail} gate={gate} />
-          {!detail.canTickChecks && (
-            <p className="text-xs text-muted-foreground">The owner or the manager ticks these.</p>
-          )}
+          <GateChecks detail={detail} gate={upcoming.gate} />
+          <p className="text-xs text-muted-foreground">
+            {upcoming.blocking
+              ? `${actions.filter(isForward).map((a) => a.label).join(", ") || "The next step"} waits until these are ticked.`
+              : `Not needed for this step: tick them as they are done, ${gateBefore(upcoming.gate.opens)}.`}
+            {!detail.canTickChecks && " The owner or the manager ticks these."}
+          </p>
         </div>
       )}
 
@@ -327,7 +331,7 @@ export function RequestActionPanel({
                 advance.isPending ||
                 (action.needs.includes("note") && note.trim().length < MIN_NOTE) ||
                 (action.needs.includes("sizing") && missingIntake) ||
-                (!!gate && isForward(action))
+                (blocked && isForward(action))
               }
               onClick={() => run(action)}
             >
