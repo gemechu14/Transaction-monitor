@@ -9,7 +9,7 @@ import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredMark } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -153,7 +153,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
       {needs.has("sizing") && (
         <div className="grid gap-3 sm:grid-cols-2">
           <fieldset className="space-y-1.5">
-            <legend className={`${FIELD_LABEL} mb-1.5`}>Risk tier</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5`}>Risk tier <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               size="sm"
@@ -171,7 +171,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
             </ToggleGroup>
           </fieldset>
           <fieldset className="space-y-1.5">
-            <legend className={`${FIELD_LABEL} mb-1.5`}>Size</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5`}>Size <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               size="sm"
@@ -202,7 +202,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
       {needs.has("owner") && (
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label htmlFor="request-owner" className={FIELD_LABEL}>
+            <Label htmlFor="request-owner" className={FIELD_LABEL} required>
               Owner
             </Label>
             <Select
@@ -223,7 +223,7 @@ export function RequestActionPanel({ detail }: { detail: RequestDetailResponse }
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="request-target" className={FIELD_LABEL}>
+            <Label htmlFor="request-target" className={FIELD_LABEL} required>
               Target date
             </Label>
             <Input

@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredMark } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ROLE_LABELS, TEAM_MEMBER_ROLES } from "@/config/roles";
@@ -29,6 +29,9 @@ import type { ExperienceLevel, MembersResponse, TeamMember, TeamRole } from "@/t
 const NEW_PERSON = "new";
 
 /** Registers a member, or edits one when `member` is given. */
+
+/** Fields the form can't save without; they get a red star. */
+const REQUIRED = new Set<keyof MemberForm>(["name", "email", "jobTitle", "weeklyHours"]);
 export function MemberFormDialog({
   member,
   notOnTeam = [],
@@ -102,7 +105,7 @@ export function MemberFormDialog({
 
   const field = (id: keyof MemberForm, label: string, control: ReactNode, hint?: string, className = "space-y-1.5") => (
     <div className={className}>
-      <Label htmlFor={`member-${id}`} className={FIELD_LABEL}>
+      <Label htmlFor={`member-${id}`} className={FIELD_LABEL} required={REQUIRED.has(id)}>
         {label}
       </Label>
       {control}
@@ -200,7 +203,7 @@ export function MemberFormDialog({
           )}
 
           <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Experience with WSO2</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Experience with WSO2 <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               aria-label="Experience with WSO2"
@@ -222,7 +225,7 @@ export function MemberFormDialog({
           </fieldset>
 
           <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Role on the team</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Role on the team <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               aria-label="Role on the team"

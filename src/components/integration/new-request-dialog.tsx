@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredMark } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -95,9 +95,18 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
     }
   }
 
+  // Required fields get a red star; the API details only for API requests, the API only for changes.
+  const required = new Set<keyof NewRequestForm>([
+    "requesterOrg",
+    "title",
+    "reason",
+    "neededBy",
+    ...(isApi ? (["source", "expectedVolume", "expectedValue"] as const) : []),
+    ...(form.type === "CHANGE_API" ? (["apiId"] as const) : []),
+  ]);
   const field = (id: keyof NewRequestForm, label: string, control: ReactNode, className = "space-y-1.5") => (
     <div className={className}>
-      <Label htmlFor={`request-${id}`} className={FIELD_LABEL}>
+      <Label htmlFor={`request-${id}`} className={FIELD_LABEL} required={required.has(id)}>
         {label}
       </Label>
       {control}
@@ -127,7 +136,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
           className="grid max-h-[calc(100dvh-160px)] gap-4 overflow-y-auto px-6 sm:grid-cols-2"
         >
           <fieldset className="space-y-1.5 sm:col-span-2">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>What kind of request?</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>What kind of request? <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               aria-label="Request type"
@@ -148,7 +157,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Who is asking?</legend>
+            <legend className={`${FIELD_LABEL} mb-1.5 font-medium`}>Who is asking? <RequiredMark className="ml-0" /></legend>
             <ToggleGroup
               variant="outline"
               aria-label="Who is asking"

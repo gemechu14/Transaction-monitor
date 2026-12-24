@@ -115,7 +115,7 @@ function IntakeDialog({ detail, external, onClose }: { detail: RequestDetailResp
 
   const field = (id: keyof IntakeForm, label: string, control: ReactNode, wide = false) => (
     <div className={cn("space-y-1.5", wide && "sm:col-span-2")}>
-      <Label htmlFor={`intake-${id}`} className={FIELD_LABEL}>
+      <Label htmlFor={`intake-${id}`} className={FIELD_LABEL} required={id !== "serverLocation" && (id !== "country" || form.external)}>
         {label}
       </Label>
       {control}

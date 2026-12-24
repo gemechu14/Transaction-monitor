@@ -185,7 +185,7 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-6" noValidate>
           <div className="space-y-1.5">
-            <Label htmlFor="new-user-email" className={FIELD_LABEL}>
+            <Label htmlFor="new-user-email" className={FIELD_LABEL} required>
               Work email
             </Label>
             <Input
@@ -206,7 +206,7 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="new-user-role" className={FIELD_LABEL}>
+            <Label htmlFor="new-user-role" className={FIELD_LABEL} required>
               Role
             </Label>
             <RoleSelect id="new-user-role" value={role} onChange={setRole} roles={NEW_USER_ROLES} />
@@ -297,7 +297,7 @@ function EditUserDialog({
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 px-6" noValidate>
           <div className="space-y-1.5">
-            <Label htmlFor={`edit-email-${user.id}`} className={FIELD_LABEL}>
+            <Label htmlFor={`edit-email-${user.id}`} className={FIELD_LABEL} required>
               Work email
             </Label>
             <Input
@@ -320,7 +320,7 @@ function EditUserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor={`edit-role-${user.id}`} className={FIELD_LABEL}>
+            <Label htmlFor={`edit-role-${user.id}`} className={FIELD_LABEL} required>
               Role
             </Label>
             <RoleSelect id={`edit-role-${user.id}`} value={role} onChange={setRole} />

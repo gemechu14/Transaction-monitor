@@ -34,6 +34,9 @@ import type { CatalogApi, TeamMember } from "@/types/integration";
 
 const NO_OWNER = "none";
 
+/** Fields the form can't save without; they get a red star. */
+const REQUIRED = new Set<keyof ApiFormValues>(["name", "version", "context", "domain", "securityStage", "stage", "environment"]);
+
 function initialValues(api: CatalogApi | null): ApiFormValues {
   return api
     ? {
@@ -143,7 +146,7 @@ export function ApiFormDialog({
 
   const field = (key: keyof ApiFormValues, label: string, control: ReactNode, className?: string) => (
     <div className={className ?? "space-y-1.5"}>
-      <Label htmlFor={`api-${key}`} className={FIELD_LABEL}>
+      <Label htmlFor={`api-${key}`} className={FIELD_LABEL} required={REQUIRED.has(key)}>
         {label}
       </Label>
       {control}

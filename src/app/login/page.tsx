@@ -130,7 +130,7 @@ export default function LoginPage() {
             )}
 
             <div>
-              <Label htmlFor="identifier" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]">
+              <Label htmlFor="identifier" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]" required>
                 Username or email
               </Label>
               <Input
@@ -156,7 +156,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <Label htmlFor="password" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]">
+              <Label htmlFor="password" className="mb-[7px] text-[13px] font-semibold text-[var(--l-text-2)]" required>
                 Password
               </Label>
               <div className="relative">
