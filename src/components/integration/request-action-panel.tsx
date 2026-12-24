@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
+import { BlockingGate, blockingGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,9 @@ export function RequestActionPanel({
   const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
   const [size, setSize] = useState<IntegrationSize | null>(request.size);
   const missingIntake = needs.has("sizing") && !request.intake;
+  // Checks the next step's gate still needs: shown here, and the step waits for them.
+  const gate = blockingGate(detail);
+  const isForward = (a: RequestAction) => a.id !== "reject" && !OUTLINE_ACTIONS.has(a.id);
   const hours = Number(estimate);
   const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 2000;
   const [error, setError] = useState<string | null>(null);
@@ -280,6 +284,15 @@ export function RequestActionPanel({
         </div>
       )}
 
+      {gate && (
+        <div className="space-y-1.5">
+          <BlockingGate detail={detail} gate={gate} />
+          {!detail.canTickChecks && (
+            <p className="text-xs text-muted-foreground">The owner or the manager ticks these.</p>
+          )}
+        </div>
+      )}
+
       <div className="space-y-1.5">
         <Label htmlFor="request-note" className={FIELD_LABEL}>
           {request.stage === "INFO_NEEDED" ? "Information" : "Note"}
@@ -313,7 +326,8 @@ export function RequestActionPanel({
               disabled={
                 advance.isPending ||
                 (action.needs.includes("note") && note.trim().length < MIN_NOTE) ||
-                (action.needs.includes("sizing") && missingIntake)
+                (action.needs.includes("sizing") && missingIntake) ||
+                (!!gate && isForward(action))
               }
               onClick={() => run(action)}
             >

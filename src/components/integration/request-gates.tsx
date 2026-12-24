@@ -20,6 +20,24 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Africa/Addis_Ababa",
 });
 
+/**
+ * The gate the request's next step goes through, while it still has checks to tick; null when
+ * nothing holds the next step. The action panel shows it on top, so the checks are where the
+ * blocked button is.
+ */
+export function blockingGate(detail: RequestDetailResponse): RequestGate | null {
+  const { request, flow, gates } = detail;
+  if (request.returnStage) return null;
+  const nextStage = flow[flow.indexOf(request.stage) + 1];
+  const gate = gates.find((g) => g.opens === nextStage);
+  return gate && gate.checks.some((c) => !c.done) ? gate : null;
+}
+
+/** The blocking gate's checks, tickable, for the top of the action panel. */
+export function BlockingGate({ detail, gate }: { detail: RequestDetailResponse; gate: RequestGate }) {
+  return <Gate detail={detail} gate={gate} state="next" />;
+}
+
 /** The SOP's gates on an API request: what must be ticked before it moves on, and who ticked what. */
 export function RequestGates({ detail }: { detail: RequestDetailResponse }) {
   const { request, flow, gates } = detail;
