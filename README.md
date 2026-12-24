@@ -67,6 +67,12 @@ npm run dev -- -p 3002  # http://localhost:3002
 | `npm run lint` | Runs ESLint |
 | `npx tsc --noEmit` | Type-checks |
 
+## Deploying
+
+`scripts/deploy-prod.sh deploy` builds the site on your machine and ships it to the server over SSH; the server needs only Node.js. `rollback` goes back to the previous release and `status` shows what is live. Deploy the backend first with its own script, which also looks after the database.
+
+The production settings are built into the site, so they come from `PROD_*` lines in your `.env` (e.g. `PROD_AUTH_BACKEND_URL`), used without the prefix; your local lines are never used in the build. How to reach the server is in `DEPLOY_*` lines. See `.env.example` and the top of the script.
+
 ## Code layout
 
 ```

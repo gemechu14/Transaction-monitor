@@ -130,6 +130,11 @@ export function formatDateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
 }
 
+/** "12 Dec" for a timestamp, by its Addis Ababa day. */
+export function formatAddisDate(iso: string): string {
+  return formatDateLabel(addisDay(iso));
+}
+
 /** The Addis Ababa day of a timestamp as "YYYY-MM-DD", so late-evening events don't land on the next UTC day. */
 export function addisDay(iso: string): string {
   return DAY.format(new Date(iso));

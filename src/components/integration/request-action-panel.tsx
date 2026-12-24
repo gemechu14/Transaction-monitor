@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
+import { GateChecks, nextGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -81,6 +82,10 @@ export function RequestActionPanel({
   const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
   const [size, setSize] = useState<IntegrationSize | null>(request.size);
   const missingIntake = needs.has("sizing") && !request.intake;
+  // The next gate with checks still open: shown here; when it holds the next step, that step waits.
+  const upcoming = nextGate(detail);
+  const blocked = !!upcoming?.blocking;
+  const isForward = (a: RequestAction) => a.id !== "reject" && !OUTLINE_ACTIONS.has(a.id);
   const hours = Number(estimate);
   const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 2000;
   const [error, setError] = useState<string | null>(null);
@@ -280,6 +285,17 @@ export function RequestActionPanel({
         </div>
       )}
 
+      {/* Only the gate this step needs; later gates wait in the request's Gates section. */}
+      {upcoming?.blocking && (
+        <div className="space-y-1.5">
+          <GateChecks detail={detail} gate={upcoming.gate} />
+          <p className="text-xs text-muted-foreground">
+            {actions.filter(isForward).map((a) => a.label).join(", ") || "The next step"} waits until these are ticked.
+            {!detail.canTickChecks && " The owner or the manager ticks these."}
+          </p>
+        </div>
+      )}
+
       <div className="space-y-1.5">
         <Label htmlFor="request-note" className={FIELD_LABEL}>
           {request.stage === "INFO_NEEDED" ? "Information" : "Note"}
@@ -313,7 +329,8 @@ export function RequestActionPanel({
               disabled={
                 advance.isPending ||
                 (action.needs.includes("note") && note.trim().length < MIN_NOTE) ||
-                (action.needs.includes("sizing") && missingIntake)
+                (action.needs.includes("sizing") && missingIntake) ||
+                (blocked && isForward(action))
               }
               onClick={() => run(action)}
             >

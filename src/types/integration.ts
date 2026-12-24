@@ -47,6 +47,9 @@ export interface ApiRequestRef {
   stage: RequestStage;
   requesterOrg?: string | null;
   createdAt?: string;
+  /** Who it is assigned to, and when; null until it has an owner. */
+  owner?: string | null;
+  assignedAt?: string | null;
 }
 
 export interface CatalogApi {
@@ -291,6 +294,8 @@ export interface IntegrationRequest {
   /** The asking team or company; null on requests from before it was asked. */
   requesterOrg: string | null;
   owner: TeamMember | null;
+  /** When it was given its owner; null until assigned. */
+  assignedAt: string | null;
   /** The owner's estimate in hours, set when it was assigned. */
   estimateHours: number | null;
   /** Weighted 1–5; null until scored. */

@@ -1,0 +1,488 @@
+#!/usr/bin/env bash
+# Builds the frontend on this machine and deploys it to the production server over SSH. The server
+# needs only Node.js: nothing is installed or built there, and it needs no internet or GitHub
+# access. Run from Git Bash in the project root.
+#
+#   scripts/deploy-prod.sh deploy   [-y] [--skip-install]
+#       build DEPLOY_REF and make it the live site
+#   scripts/deploy-prod.sh rollback [-y]
+#       switch back to the release before the current one
+#   scripts/deploy-prod.sh status
+#       show the live release, the app's state, what is on its port and kept releases
+#
+# How it runs on the server: each build is unpacked to DEPLOY_APP_DIR/releases/<time>, and
+# DEPLOY_APP_DIR/current links to the live one. The app runs under pm2, or a systemd service when
+# pm2 isn't installed, on DEPLOY_PORT. If a new release doesn't answer, the previous one is put back.
+# Deploy the backend first (its own scripts/deploy-prod.sh): the frontend sends every /api call to it.
+#
+# The site's settings are built into it, so they come from this machine: every PROD_* line in .env
+# is used without the prefix, e.g.
+#
+#   PROD_AUTH_BACKEND_URL=http://10.12.53.67:4400     where the backend answers      (required)
+#   PROD_NEXT_PUBLIC_API_BASE_URL=...                  the WSO2 gateway, as on the server today
+#
+# Your other .env lines (the ones for local development) are never used in the build.
+#
+# Deploy settings come from DEPLOY_* lines in .env (only those lines are read; the file is never run):
+#
+#   DEPLOY_SERVER=youruser@10.12.53.67   SSH login                                       (required)
+#   DEPLOY_SSH_PORT=22
+#   DEPLOY_SSH_KEY=                       private key path; leave empty to use the password
+#   DEPLOY_SSH_PASSWORD=                  SSH password (used when no key is set)
+#   DEPLOY_SUDO_PASSWORD=                 only for the systemd setup; leave empty to be prompted
+#   DEPLOY_REF=main                       branch or commit to deploy
+#   DEPLOY_APP_DIR=integration-hub/frontend  on the server; relative paths are from the SSH user's home
+#   DEPLOY_NAME=hub-frontend              the app's name in pm2 / systemd
+#   DEPLOY_PORT=3002                      port the site listens on
+#   DEPLOY_RUNNER=auto                    auto (pm2 if installed, else systemd), pm2 or systemd
+#   DEPLOY_KEEP_RELEASES=5                releases kept for rollback
+#   DEPLOY_REMOTE_TMP=/tmp                upload directory on the server
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+ENV_FILE="${ENV_FILE:-.env}"
+REPO_DIR="$(pwd)"
+# A separate checkout used only for building, so your working folder (its .env, uncommitted
+# changes and running dev server) never ends up in a production build.
+BUILD_DIR="${BUILD_DIR:-$HOME/.hub-deploy/frontend}"
+
+log()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '    \033[32mOK\033[0m %s\n' "$*"; }
+warn() { printf '    \033[33mWARN\033[0m %s\n' "$*"; }
+die()  { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# Last KEY=value line in a file (later lines win), quotes and CR stripped.
+value_in() {
+    [[ -f "$2" ]] || return 0
+    { grep -E "^[[:space:]]*$1=" "$2" || true; } | tail -n 1 | cut -d= -f2- \
+        | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^["'\'']//' -e 's/["'\'']$//'
+}
+env_get() { value_in "$1" "$ENV_FILE"; }
+
+confirm() {
+    [[ "$ASSUME_YES" == "1" ]] && return 0
+    local answer
+    read -r -p "    $1 [y/N] " answer
+    [[ "$answer" =~ ^[Yy]$ ]] || die "Cancelled"
+}
+
+load_settings() {
+    [[ -f "$ENV_FILE" ]] || die "$ENV_FILE not found (run from the project root)"
+    SERVER="$(env_get DEPLOY_SERVER)"
+    SSH_PORT="$(env_get DEPLOY_SSH_PORT)";               SSH_PORT="${SSH_PORT:-22}"
+    SSH_KEY="$(env_get DEPLOY_SSH_KEY)"
+    SSH_PASSWORD="$(env_get DEPLOY_SSH_PASSWORD)"
+    SUDO_PASSWORD="$(env_get DEPLOY_SUDO_PASSWORD)"
+    REF="$(env_get DEPLOY_REF)";                         REF="${REF:-main}"
+    APP_DIR="$(env_get DEPLOY_APP_DIR)";                 APP_DIR="${APP_DIR:-integration-hub/frontend}"
+    NAME="$(env_get DEPLOY_NAME)";                       NAME="${NAME:-hub-frontend}"
+    PORT="$(env_get DEPLOY_PORT)";                       PORT="${PORT:-3002}"
+    RUNNER="$(env_get DEPLOY_RUNNER)";                   RUNNER="${RUNNER:-auto}"
+    KEEP_RELEASES="$(env_get DEPLOY_KEEP_RELEASES)";     KEEP_RELEASES="${KEEP_RELEASES:-5}"
+    REMOTE_TMP="$(env_get DEPLOY_REMOTE_TMP)";           REMOTE_TMP="${REMOTE_TMP:-/tmp}"
+    HEALTH_URL="http://127.0.0.1:$PORT/login"
+
+    [[ -n "$SERVER" ]] || die "Set DEPLOY_SERVER=youruser@server-ip in $ENV_FILE"
+    [[ "$KEEP_RELEASES" =~ ^[1-9][0-9]*$ ]] || die "DEPLOY_KEEP_RELEASES must be a number >= 1"
+    [[ "$PORT" =~ ^[0-9]+$ ]] || die "DEPLOY_PORT must be a number"
+    [[ "$RUNNER" =~ ^(auto|pm2|systemd)$ ]] || die "DEPLOY_RUNNER must be auto, pm2 or systemd"
+    [[ -n "$(env_get PROD_AUTH_BACKEND_URL)" ]] || die "Set PROD_AUTH_BACKEND_URL=http://<server>:<backend port> in $ENV_FILE"
+
+    SSH_OPTS=(-p "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+    SCP_OPTS=(-P "$SSH_PORT" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
+    if [[ -n "$SSH_KEY" ]]; then
+        [[ -f "$SSH_KEY" ]] || die "DEPLOY_SSH_KEY not found: $SSH_KEY"
+        SSH_OPTS+=(-i "$SSH_KEY" -o IdentitiesOnly=yes)
+        SCP_OPTS+=(-i "$SSH_KEY" -o IdentitiesOnly=yes)
+    elif [[ -n "$SSH_PASSWORD" ]]; then
+        # Feed the password to ssh/scp through SSH_ASKPASS (OpenSSH 8.4+, as shipped with Git for Windows)
+        ASKPASS="$WORK/askpass.sh"
+        printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$DEPLOY_SSH_PASSWORD"\n' > "$ASKPASS"
+        chmod 700 "$ASKPASS"
+        export DEPLOY_SSH_PASSWORD="$SSH_PASSWORD" SSH_ASKPASS="$ASKPASS" SSH_ASKPASS_REQUIRE=force
+        export DISPLAY="${DISPLAY:-:0}"
+    fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# The part that runs on the server, as the SSH user. Written into the bundle, never run here.
+# ---------------------------------------------------------------------------------------------
+write_remote_script() {
+    cat > "$1" <<'REMOTE'
+#!/usr/bin/env bash
+set -euo pipefail
+: "${APP_DIR:?}" "${NAME:?}" "${PORT:?}" "${RUNNER:?}" "${KEEP_RELEASES:?}" "${HEALTH_URL:?}" "${TS:?}"
+BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$HOME"
+APP_DIR="$(mkdir -p "$APP_DIR" && cd "$APP_DIR" && pwd)"
+RELEASES="$APP_DIR/releases"
+NEW_RELEASE=""
+
+log()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '    \033[32mOK\033[0m %s\n' "$*"; }
+warn() { printf '    \033[33mWARN\033[0m %s\n' "$*"; }
+die()  { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# On any abort, drop the half-installed release unless it is the live one.
+cleanup_failed_release() {
+    local rc=$?
+    if (( rc != 0 )) && [[ -n "$NEW_RELEASE" && "$(current_release)" != "$NEW_RELEASE" ]]; then
+        rm -rf "${RELEASES:?}/$NEW_RELEASE"
+    fi
+}
+trap cleanup_failed_release EXIT
+
+current_release() {
+    local target
+    target="$(readlink "$APP_DIR/current" 2>/dev/null || true)"
+    [[ -n "$target" ]] && basename "$target" || true
+}
+
+# Atomically repoint APP_DIR/current at releases/<name>.
+point_to() {
+    ln -sfn "releases/$1" "$APP_DIR/current.tmp"
+    mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current"
+}
+
+# Runs a command as root, with the sudo password from the first line of stdin when given.
+as_root() {
+    if sudo -n true 2>/dev/null; then sudo "$@"
+    elif [[ -n "${SUDO_PW:-}" ]]; then printf '%s\n' "$SUDO_PW" | sudo -S -p '' "$@"
+    else sudo "$@"
+    fi
+}
+
+runner() {
+    if [[ "$RUNNER" == "auto" ]]; then
+        command -v pm2 >/dev/null && echo pm2 || echo systemd
+    else
+        echo "$RUNNER"
+    fi
+}
+
+port_in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
+
+# Stops our app, then makes sure nothing else holds the port (e.g. the app as it was set up before
+# these scripts): two apps can't share it, and we won't stop something we didn't start.
+stop_app() {
+    case "$(runner)" in
+        pm2) pm2 describe "$NAME" >/dev/null 2>&1 && pm2 delete "$NAME" >/dev/null || true ;;
+        systemd) as_root systemctl stop "$NAME" 2>/dev/null || true ;;
+    esac
+    local i
+    for i in 1 2 3 4 5 6 7 8 9 10; do port_in_use || return 0; sleep 1; done
+    warn "port $PORT is still taken by something these scripts didn't start:"
+    (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep ":$PORT " | sed 's/^/      /' || true
+    die "Stop the old app on port $PORT (see 'pm2 list', 'systemctl', 'docker ps'), then deploy again"
+}
+
+start_app() {
+    local dir="$RELEASES/$1"
+    case "$(runner)" in
+        pm2)
+            (cd "$dir" && PORT="$PORT" HOSTNAME=0.0.0.0 NODE_ENV=production \
+                pm2 start server.js --name "$NAME" --cwd "$dir" --time >/dev/null)
+            pm2 save >/dev/null
+            ;;
+        systemd)
+            # The service runs from APP_DIR/current, so a restart picks up the new release.
+            local unit; unit="$(mktemp)"
+            cat > "$unit" <<UNIT
+[Unit]
+Description=Integration Hub frontend ($NAME)
+After=network.target
+
+[Service]
+User=$(id -un)
+WorkingDirectory=$APP_DIR/current
+Environment=NODE_ENV=production PORT=$PORT HOSTNAME=0.0.0.0
+ExecStart=$(command -v node) server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+            as_root install -m 644 "$unit" "/etc/systemd/system/$NAME.service"
+            rm -f "$unit"
+            as_root systemctl daemon-reload
+            as_root systemctl enable --now "$NAME" >/dev/null 2>&1
+            as_root systemctl restart "$NAME"
+            ;;
+    esac
+}
+
+# Healthy = the sign-in page answers on its port.
+healthy() {
+    local code i
+    for i in $(seq 1 20); do
+        code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)"
+        if [[ "$code" =~ ^[234] ]]; then ok "$HEALTH_URL -> $code"; return 0; fi
+        sleep 3
+    done
+    warn "$HEALTH_URL -> ${code:-no answer}"
+    return 1
+}
+
+# Makes releases/<name> live; puts the previous one back if it doesn't come up.
+activate() {
+    local name="$1" previous
+    previous="$(current_release)"
+    stop_app
+    point_to "$name"
+    start_app "$name"
+    if healthy; then return 0; fi
+    warn "the logs say:"
+    case "$(runner)" in
+        pm2) pm2 logs "$NAME" --lines 30 --nostream 2>/dev/null | sed 's/^/      /' || true ;;
+        systemd) as_root journalctl -u "$NAME" -n 30 --no-pager 2>/dev/null | sed 's/^/      /' || true ;;
+    esac
+    if [[ -n "$previous" && "$previous" != "$name" && -d "$RELEASES/$previous" ]]; then
+        warn "switching back to $previous"
+        stop_app; point_to "$previous"; start_app "$previous"
+    fi
+    die "Release $name did not come up${previous:+; $previous is live again}"
+}
+
+prune_releases() {
+    local current keep=0 name
+    current="$(current_release)"
+    for name in $(ls -1 "$RELEASES" | sort -r); do
+        keep=$((keep + 1))
+        if (( keep > KEEP_RELEASES )) && [[ "$name" != "$current" ]]; then rm -rf "${RELEASES:?}/$name"; fi
+    done
+}
+
+status() {
+    log "live release"
+    printf '    %s\n' "$(current_release || true)"
+    [[ -f "$APP_DIR/RELEASE" ]] && sed 's/^/    /' "$APP_DIR/RELEASE"
+    log "app $NAME ($(runner))"
+    case "$(runner)" in
+        pm2) pm2 describe "$NAME" 2>/dev/null | grep -E '^\s*│ (status|uptime|restarts) ' | sed 's/^/    /' || echo "    not started" ;;
+        systemd) systemctl is-active "$NAME" 2>/dev/null | sed 's/^/    /' || true ;;
+    esac
+    printf '    %s -> %s\n' "$HEALTH_URL" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || echo 'no answer')"
+    log "listening on port $PORT"
+    (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | grep ":$PORT " | sed 's/^/    /' || echo "    nothing"
+    log "server"
+    printf '    node %s, pm2 %s\n' "$(node -v 2>/dev/null || echo missing)" "$(pm2 -v 2>/dev/null || echo missing)"
+    log "releases kept ($RELEASES)"
+    ls -1 "$RELEASES" 2>/dev/null | sort -r | sed 's/^/    /' || echo "    (none)"
+}
+
+SUDO_PW=""
+[[ "${SUDO_PW_ON_STDIN:-0}" == "1" ]] && IFS= read -r SUDO_PW || true
+mkdir -p "$RELEASES"
+
+case "${1:-status}" in
+    deploy)
+        command -v node >/dev/null || die "Node.js is not installed on the server (needs 20 or later)"
+        [[ ! -e "$RELEASES/$TS" ]] || die "Release $TS already exists"
+        log "unpacking release $TS"
+        NEW_RELEASE="$TS"
+        mkdir -p "$RELEASES/$TS"
+        tar -xzf "$BUNDLE_DIR/app.tar.gz" -C "$RELEASES/$TS"
+        [[ -f "$RELEASES/$TS/server.js" ]] || die "Bundle has no server.js"
+        log "activating $TS"
+        activate "$TS"
+        { cat "$BUNDLE_DIR/VERSION"; echo "release=$TS"; echo "installed_at=$(date -Is)"; } > "$APP_DIR/RELEASE"
+        prune_releases
+        ok "release $TS is live"
+        status
+        ;;
+    rollback)
+        cur="$(current_release)"
+        [[ -n "$cur" ]] || die "No release is live yet"
+        prev="$(ls -1 "$RELEASES" | sort | awk -v c="$cur" '$0 < c' | tail -n 1)"
+        [[ -n "$prev" ]] || die "No release older than $cur to roll back to"
+        log "rolling back $cur -> $prev"
+        activate "$prev"
+        { echo "rolled_back_from=$cur"; echo "release=$prev"; echo "installed_at=$(date -Is)"; } > "$APP_DIR/RELEASE"
+        ok "rollback finished"
+        status
+        ;;
+    restart)
+        cur="$(current_release)"
+        [[ -n "$cur" ]] || die "No release is live yet"
+        stop_app; start_app "$cur"; healthy || die "The app did not come back up"
+        ;;
+    status) status ;;
+    *) die "Unknown command '$1'" ;;
+esac
+REMOTE
+}
+
+# ---------------------------------------------------------------------------------------------
+# Talking to the server
+# ---------------------------------------------------------------------------------------------
+
+# Uploads the bundle in $WORK/bundle and runs remote.sh <cmd> on the server (2 SSH connections).
+# Extra environment for remote.sh can be given as NAME=value arguments after the command.
+run_on_server() {
+    local cmd="$1"; shift
+    local remote_dir="$REMOTE_TMP/hub-frontend-deploy-$TS"
+    [[ -f "$WORK/bundle/remote.sh" ]] || { mkdir -p "$WORK/bundle"; write_remote_script "$WORK/bundle/remote.sh"; }
+    # Only a deploy needs the app itself; everything else sends just the script.
+    if [[ "$cmd" == "deploy" ]]; then
+        tar -czf "$WORK/bundle.tar.gz" -C "$WORK/bundle" .
+    else
+        tar -czf "$WORK/bundle.tar.gz" -C "$WORK/bundle" remote.sh
+    fi
+    scp -q "${SCP_OPTS[@]}" "$WORK/bundle.tar.gz" "$SERVER:$remote_dir.tar.gz" \
+        || die "Upload failed (check DEPLOY_SERVER, VPN/network and SSH credentials)"
+
+    # A terminal only where sudo may ask for its password (the systemd setup), never when the
+    # output is read by this script.
+    local tty=()
+    [[ "$cmd" =~ ^(deploy|rollback|restart)$ && -t 0 ]] && tty=(-t)
+    local env_args remote extra=""
+    env_args="$(printf 'APP_DIR=%q NAME=%q PORT=%q RUNNER=%q KEEP_RELEASES=%q HEALTH_URL=%q TS=%q' \
+        "$APP_DIR" "$NAME" "$PORT" "$RUNNER" "$KEEP_RELEASES" "$HEALTH_URL" "$TS")"
+    local kv; for kv in "$@"; do extra+=" $(printf '%q' "$kv")"; done
+    remote="mkdir -p '$remote_dir' && tar -xzf '$remote_dir.tar.gz' -C '$remote_dir' && rm -f '$remote_dir.tar.gz'"
+    if [[ -n "$SUDO_PASSWORD" ]]; then
+        remote+=" && env $env_args SUDO_PW_ON_STDIN=1$extra bash '$remote_dir/remote.sh' $cmd"
+        remote+="; rc=\$?; rm -rf '$remote_dir'; exit \$rc"
+        printf '%s\n' "$SUDO_PASSWORD" | ssh "${SSH_OPTS[@]}" "$SERVER" "$remote"
+    else
+        remote+=" && env $env_args$extra bash '$remote_dir/remote.sh' $cmd"
+        remote+="; rc=\$?; rm -rf '$remote_dir'; exit \$rc"
+        ssh "${tty[@]+"${tty[@]}"}" "${SSH_OPTS[@]}" "$SERVER" "$remote"
+    fi
+}
+
+# ---------------------------------------------------------------------------------------------
+# Building
+# ---------------------------------------------------------------------------------------------
+
+# Puts the build checkout on DEPLOY_REF and installs packages when they changed.
+prepare_build() {
+    local skip_install="$1" commit
+
+    log "checking $REF"
+    git rev-parse -q --verify "$REF^{commit}" >/dev/null || die "No branch or commit '$REF' here"
+    if git fetch -q origin 2>/dev/null; then
+        local remote_head; remote_head="$(git rev-parse -q --verify "origin/$REF" || true)"
+        if [[ -n "$remote_head" && "$remote_head" != "$(git rev-parse "$REF")" ]]; then
+            warn "local $REF ($(git rev-parse --short "$REF")) differs from origin/$REF ($(git rev-parse --short "$remote_head"))"
+            warn "to get the latest: git switch $REF && git merge --ff-only origin/$REF"
+            confirm "Deploy the local $REF anyway?"
+        else
+            ok "$REF @ $(git rev-parse --short "$REF") matches origin/$REF"
+        fi
+    else
+        warn "could not fetch origin - deploying local $REF @ $(git rev-parse --short "$REF")"
+    fi
+    commit="$(git rev-parse "$REF")"
+
+    if [[ ! -e "$BUILD_DIR/.git" ]]; then
+        log "making the build checkout ($BUILD_DIR)"
+        mkdir -p "$(dirname "$BUILD_DIR")"
+        git worktree prune
+        git worktree add --detach "$BUILD_DIR" "$commit" >/dev/null
+    fi
+    git -C "$BUILD_DIR" checkout -q --detach --force "$commit"
+    git -C "$BUILD_DIR" clean -qfdx -e node_modules
+    ok "build checkout at $(git -C "$BUILD_DIR" log -1 --format='%h %s')"
+
+    local lock_hash; lock_hash="$(git -C "$BUILD_DIR" rev-parse HEAD:package-lock.json)"
+    if [[ "$skip_install" != "1" && ( ! -d "$BUILD_DIR/node_modules" || "$(cat "$BUILD_DIR/node_modules/.lock-hash" 2>/dev/null)" != "$lock_hash" ) ]]; then
+        log "npm ci (packages changed)"
+        (cd "$BUILD_DIR" && npm ci --no-audit --no-fund) || die "npm ci failed"
+        echo "$lock_hash" > "$BUILD_DIR/node_modules/.lock-hash"
+    else
+        ok "packages unchanged"
+    fi
+}
+
+build_bundle() {
+    log "build settings (PROD_* lines in $ENV_FILE)"
+    local key
+    : > "$BUILD_DIR/.env.production.local"
+    for key in $(grep -oE '^[[:space:]]*PROD_[A-Za-z0-9_]+' "$ENV_FILE" | tr -d ' ' | sort -u); do
+        printf '%s=%s\n' "${key#PROD_}" "$(env_get "$key")" >> "$BUILD_DIR/.env.production.local"
+        printf '    %s=%s\n' "${key#PROD_}" "$(env_get "$key")"
+    done
+    confirm "Build with these values and deploy to $SERVER (port $PORT)?"
+
+    log "npm run build"
+    # .env.production.local (written above) is the only settings file in the build checkout.
+    (cd "$BUILD_DIR" && rm -rf .next && NEXT_OUTPUT=standalone npm run build) || die "Build failed"
+    [[ -f "$BUILD_DIR/.next/standalone/server.js" ]] || die "Build produced no .next/standalone/server.js"
+
+    log "packing"
+    local app="$WORK/app"
+    cp -r "$BUILD_DIR/.next/standalone" "$app"
+    mkdir -p "$app/.next"
+    cp -r "$BUILD_DIR/.next/static" "$app/.next/static"
+    [[ -d "$BUILD_DIR/public" ]] && cp -r "$BUILD_DIR/public" "$app/public"
+    # The settings are built in; no .env file goes to the server.
+    rm -f "$app"/.env*
+
+    mkdir -p "$WORK/bundle"
+    tar -czf "$WORK/bundle/app.tar.gz" -C "$app" .
+    {
+        echo "ref=$REF"
+        echo "commit=$(git -C "$BUILD_DIR" rev-parse HEAD)"
+        echo "commit_message=$(git -C "$BUILD_DIR" log -1 --format=%s)"
+        echo "built_at=$(date -Iseconds)"
+        echo "built_by=$(git config user.name || whoami)"
+    } > "$WORK/bundle/VERSION"
+    write_remote_script "$WORK/bundle/remote.sh"
+    ok "bundle ready ($(du -h "$WORK/bundle/app.tar.gz" | cut -f1))"
+}
+
+# ---------------------------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------------------------
+
+deploy() {
+    local skip_install=0 a
+    for a in "$@"; do
+        case "$a" in
+            --skip-install) skip_install=1 ;;
+            *) die "Unknown option '$a'" ;;
+        esac
+    done
+
+    prepare_build "$skip_install"
+    build_bundle
+
+    log "deploying"
+    run_on_server deploy
+    log "deploy finished"
+}
+
+main() {
+    local cmd="${1:-}"; shift || true
+    ASSUME_YES=0
+    local args=() a
+    for a in "$@"; do
+        if [[ "$a" == "-y" || "$a" == "--yes" ]]; then ASSUME_YES=1; else args+=("$a"); fi
+    done
+
+    case "$cmd" in
+        deploy|rollback|status) ;;
+        *)
+            sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+            [[ -z "$cmd" ]] && exit 0
+            die "Unknown command '$cmd'"
+            ;;
+    esac
+
+    TS="$(date +%Y%m%d-%H%M%S)"
+    WORK="$(mktemp -d)"
+    trap 'rm -rf "$WORK"' EXIT
+    load_settings
+
+    case "$cmd" in
+        deploy) deploy "${args[@]+"${args[@]}"}" ;;
+        rollback|status)
+            (( ${#args[@]} == 0 )) || die "Unknown option '${args[0]}'"
+            [[ "$cmd" == "rollback" ]] && confirm "Roll $SERVER back to the previous release?"
+            run_on_server "$cmd"
+            ;;
+    esac
+}
+
+main "$@"

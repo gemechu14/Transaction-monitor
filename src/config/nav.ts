@@ -162,6 +162,11 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** Pages reached from elsewhere than the sidebar, so the top bar still names them. */
+export const OTHER_PAGES: { href: string; title: string; description: string }[] = [
+  { href: "/profile", title: "Profile", description: "Who you are signed in as, and what you did last" },
+];
+
 /**
  * Pages taken out of the sidebar until WSO2 has their APIs. They stay closed to every
  * role, since pages outside the nav are otherwise open to anyone signed in.

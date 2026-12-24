@@ -21,7 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { useApi } from "@/hooks";
-import { addisDay, formatDateLabel } from "@/lib/date";
+import { addisDay, formatAddisDate, formatDateLabel } from "@/lib/date";
 import { downloadPostman } from "@/lib/postman";
 import { sourceLabel } from "@/lib/source-label";
 
@@ -215,6 +215,12 @@ export default function ApiDetailPage() {
                                   {r.id}, {REQUEST_TYPE_LABELS[r.type]}
                                   {r.requesterOrg && `, ${r.requesterOrg}`}
                                 </span>
+                                {r.owner && (
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {r.owner}
+                                    {r.assignedAt && `, assigned ${formatAddisDate(r.assignedAt)}`}
+                                  </span>
+                                )}
                               </span>
                               <RequestStageBadge stage={r.stage} />
                             </Link>

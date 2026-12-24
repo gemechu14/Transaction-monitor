@@ -10,7 +10,7 @@ import { OverdueBadge, RequestFrom, RequestStageBadge, ScoreBar } from "@/compon
 import { SlaBadge } from "@/components/shared/sla-badge";
 import { securityHold } from "@/config/api-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
-import { formatDateLabel } from "@/lib/date";
+import { formatAddisDate, formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import type { IntegrationRequest } from "@/types/integration";
 
@@ -55,7 +55,17 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
     header: "Owner",
     className: "whitespace-nowrap",
     value: (r) => r.owner?.name,
-    cell: (r) => r.owner?.name ?? <span className="text-muted-foreground">Not yet</span>,
+    cell: (r) =>
+      r.owner ? (
+        <span className="flex flex-col">
+          {r.owner.name}
+          {r.assignedAt && (
+            <span className="text-xs text-muted-foreground">Assigned {formatAddisDate(r.assignedAt)}</span>
+          )}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Not yet</span>
+      ),
   },
   {
     key: "target",

@@ -11,15 +11,17 @@ import { ApiSecurityBadge, ApiStageBadge } from "@/components/integration/api-st
 import { OverdueBadge, RequestStageBadge } from "@/components/integration/request-badges";
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { AssignRequestDialog } from "@/components/team/assign-request-dialog";
+import { MemberDetails } from "@/components/team/member-details";
 import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { API_STAGES } from "@/config/api-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { LOAD_LABELS, loadBand } from "@/config/team";
 import { useMe, useMember } from "@/hooks";
-import { addisDay, formatDateLabel } from "@/lib/date";
+import { addisDay, formatAddisDate, formatDateLabel } from "@/lib/date";
 import { formatNumber } from "@/lib/format";
 import type { CatalogApi } from "@/types/integration";
 import type { MemberProject } from "@/types/team";
@@ -59,6 +61,13 @@ const PROJECT_COLUMNS: DataTableColumn<MemberProject>[] = [
       ) : (
         <span className="text-muted-foreground">None yet</span>
       ),
+  },
+  {
+    key: "assigned",
+    header: "Assigned",
+    className: "whitespace-nowrap",
+    value: (p) => p.assignedAt ?? "",
+    cell: (p) => (p.assignedAt ? formatAddisDate(p.assignedAt) : <span className="text-muted-foreground">Not set</span>),
   },
   {
     key: "target",
@@ -143,12 +152,21 @@ export default function MemberDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const query = useMember(id);
-  const canManage = useMe().data?.user.role === "ADMIN";
+  const me = useMe().data?.user;
+  const canManage = me?.role === "ADMIN";
   const data = query.data;
   const member = data?.member;
   const w = member?.workload;
   const open = data?.projects.filter(isOpen) ?? [];
   const [assigning, setAssigning] = useState(false);
+  // On your own page the empty messages talk to you.
+  const isMe = !!me?.email && me.email.toLowerCase() === member?.email.toLowerCase();
+  const whose = isMe ? "your" : `${member?.name}'s`;
+  const who = isMe ? "You own" : `${member?.name} owns`;
+  // The live APIs are what people ask about; the ones still being built are a click away.
+  const [apiView, setApiView] = useState<"production" | "all">("production");
+  const liveApis = data?.apis.filter((a) => a.stage === "Production") ?? [];
+  const shownApis = apiView === "production" ? liveApis : (data?.apis ?? []);
 
   return (
     <div className="space-y-4">
@@ -175,7 +193,10 @@ export default function MemberDetailPage() {
             <MemberAvatar id={member.id} name={member.name} />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold text-foreground sm:text-xl">{member.name}</h1>
+                <h1 className="text-lg font-bold text-foreground sm:text-xl">
+                  {member.name}
+                  {isMe && <span className="font-normal text-muted-foreground"> (you)</span>}
+                </h1>
                 <ExperienceBadge level={member.experience} />
                 {member.role === "ADMIN" && <ManagerBadge />}
                 {member.away && <AwayBadge leave={member.away} />}
@@ -229,6 +250,8 @@ export default function MemberDetailPage() {
             />
           </div>
 
+          <MemberDetails member={member} />
+
           <Card>
             <CardHeader>
               <CardTitle className="text-sm font-semibold">Projects</CardTitle>
@@ -241,25 +264,42 @@ export default function MemberDetailPage() {
                 rowKey={(p) => p.id}
                 rowLabel={(p) => p.title}
                 isLoading={false}
-                empty={`${member.name} owns no projects yet.`}
+                empty={`${who} no projects yet.`}
                 onRowClick={(p) => router.push(`/requests?open=${p.id}`)}
               />
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="text-sm font-semibold">APIs</CardTitle>
+              <ToggleGroup
+                variant="outline"
+                size="sm"
+                aria-label="Which APIs"
+                value={[apiView]}
+                onValueChange={(value) => {
+                  const next = value[0] as typeof apiView | undefined;
+                  if (next) setApiView(next);
+                }}
+              >
+                <ToggleGroupItem value="production">In production ({formatNumber(liveApis.length)})</ToggleGroupItem>
+                <ToggleGroupItem value="all">Include in development ({formatNumber(data.apis.length)})</ToggleGroupItem>
+              </ToggleGroup>
             </CardHeader>
             <CardContent>
               <DataTable
                 label="APIs"
                 columns={API_COLUMNS}
-                rows={data.apis}
+                rows={shownApis}
                 rowKey={(api) => api.id}
                 rowLabel={(api) => `${api.name} ${api.version}`}
                 isLoading={false}
-                empty={`${member.name} owns no APIs yet.`}
+                empty={
+                  apiView === "production" && data.apis.length
+                    ? `None of ${whose} APIs is in production yet. Choose "Include in development" to see the ${formatNumber(data.apis.length)} being built.`
+                    : `${who} no APIs yet.`
+                }
                 onRowClick={(api) => router.push(`/api-catalog/${api.id}`)}
               />
             </CardContent>

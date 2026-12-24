@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { REQUEST_TYPE_LABELS } from "@/config/request-stages";
-import { formatDateLabel } from "@/lib/date";
+import { formatAddisDate, formatDateLabel } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import type { BoardColumn, BoardRequest, BoardResponse } from "@/types/integration";
 
@@ -79,12 +79,13 @@ function ProjectCard({
           </DropdownMenu>
         )}
       </div>
-      {(request.targetDate || request.estimateHours) && (
+      {(request.assignedAt || request.targetDate || request.estimateHours) && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {request.assignedAt && <span>Assigned {formatAddisDate(request.assignedAt)}</span>}
           {request.targetDate && (
-            <span className="flex items-center gap-1">
+            <span className="flex items-center gap-1" title="Target date">
               <CalendarDays className="size-3.5" />
-              {formatDateLabel(request.targetDate)}
+              Due {formatDateLabel(request.targetDate)}
             </span>
           )}
           {request.estimateHours && <span>{request.estimateHours} h</span>}
