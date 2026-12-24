@@ -30,6 +30,12 @@ const STATUS_ITEMS: Record<"all" | ApiChangeStatus, string> = {
   APPLIED: "Applied",
 };
 
+/** "Account balance v1.0" as its name and version, so it reads like the catalog. */
+function splitName(apiName: string): { name: string; version: string | null } {
+  const match = /^(.*\S)\s+(v\d[\w.-]*)$/i.exec(apiName);
+  return match ? { name: match[1], version: match[2] } : { name: apiName, version: null };
+}
+
 /** What a change touches, in a few words. */
 function touches(c: ApiChangeRow): string {
   if (c.kind === "DELETE") return "The whole API";
@@ -43,12 +49,17 @@ const COLUMNS: DataTableColumn<ApiChangeRow>[] = [
     header: "API",
     fixed: true,
     value: (c) => c.apiName,
-    cell: (c) => (
-      <div className="min-w-0">
-        <p className="truncate font-medium text-foreground">{c.apiName}</p>
-        <p className="truncate text-xs text-muted-foreground">{touches(c)}</p>
-      </div>
-    ),
+    cell: (c) => {
+      const { name, version } = splitName(c.apiName);
+      return (
+        <div className="min-w-40">
+          <p className="font-medium text-primary">
+            {name} {version && <span className="font-normal text-muted-foreground">{version}</span>}
+          </p>
+          <p className="text-xs text-muted-foreground">{touches(c)}</p>
+        </div>
+      );
+    },
   },
   {
     key: "change",
