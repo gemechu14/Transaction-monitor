@@ -253,7 +253,7 @@ export function MemberFormDialog({
             <Input
               id="member-skills"
               value={form.skills}
-              placeholder="WSO2 Micro Integrator, Java, ISO 20022"
+              placeholder="WSO2 Micro Integrator, WSO2 API Manager, ISO 20022"
               aria-invalid={invalid("skills")}
               onChange={(e) => set("skills", e.target.value)}
             />,
