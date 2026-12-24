@@ -21,7 +21,8 @@
 #   PROD_AUTH_BACKEND_URL=http://10.12.53.67:4400     where the backend answers      (required)
 #   PROD_NEXT_PUBLIC_API_BASE_URL=...                  the WSO2 gateway, as on the server today
 #
-# Your other .env lines (the ones for local development) are never used in the build.
+# Your other .env lines (the ones for local development) are never used in the build. Put no secrets
+# here: the site is sent to every browser, and NEXT_PUBLIC_* values can be read by anyone using it.
 #
 # Deploy settings come from DEPLOY_* lines in .env (only those lines are read; the file is never run):
 #
@@ -216,7 +217,7 @@ healthy() {
     local code i
     for i in $(seq 1 20); do
         code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$HEALTH_URL" 2>/dev/null || true)"
-        if [[ "$code" =~ ^[234] ]]; then ok "$HEALTH_URL -> $code"; return 0; fi
+        if [[ "$code" =~ ^[23] ]]; then ok "$HEALTH_URL -> $code"; return 0; fi
         sleep 3
     done
     warn "$HEALTH_URL -> ${code:-no answer}"
@@ -270,13 +271,35 @@ status() {
     ls -1 "$RELEASES" 2>/dev/null | sort -r | sed 's/^/    /' || echo "    (none)"
 }
 
+# Node.js 20.9 or later, as Next.js 16 needs.
+check_node() {
+    command -v node >/dev/null || die "Node.js is not installed on the server (needs 20.9 or later)"
+    local v major minor
+    v="$(node -p 'process.versions.node')"
+    major="${v%%.*}"; minor="${v#*.}"; minor="${minor%%.*}"
+    (( major > 20 || (major == 20 && minor >= 9) )) || die "Node.js 20.9 or later is needed; the server has $v"
+}
+
 SUDO_PW=""
 [[ "${SUDO_PW_ON_STDIN:-0}" == "1" ]] && IFS= read -r SUDO_PW || true
 mkdir -p "$RELEASES"
 
+# One deploy, rollback or restart at a time: two at once would fight over the app and its current
+# link. The lock goes when this script ends, however it ends.
+case "${1:-status}" in
+    deploy|rollback|restart)
+        if command -v flock >/dev/null; then
+            exec 9>"$APP_DIR/.deploy.lock"
+            flock -n 9 || die "Another deploy or rollback is running on this server; try again when it has finished"
+        else
+            warn "flock is not installed, so a second deploy at the same time is not stopped"
+        fi
+        ;;
+esac
+
 case "${1:-status}" in
     deploy)
-        command -v node >/dev/null || die "Node.js is not installed on the server (needs 20 or later)"
+        check_node
         [[ ! -e "$RELEASES/$TS" ]] || die "Release $TS already exists"
         log "unpacking release $TS"
         NEW_RELEASE="$TS"
@@ -401,7 +424,12 @@ build_bundle() {
     : > "$BUILD_DIR/.env.production.local"
     for key in $(grep -oE '^[[:space:]]*PROD_[A-Za-z0-9_]+' "$ENV_FILE" | tr -d ' ' | sort -u); do
         printf '%s=%s\n' "${key#PROD_}" "$(env_get "$key")" >> "$BUILD_DIR/.env.production.local"
-        printf '    %s=%s\n' "${key#PROD_}" "$(env_get "$key")"
+        # Shown so you can check them before building; anything named like a secret is hidden.
+        if [[ "$key" =~ (SECRET|PASSWORD|TOKEN|KEY) ]]; then
+            printf '    %s=(hidden)\n' "${key#PROD_}"
+        else
+            printf '    %s=%s\n' "${key#PROD_}" "$(env_get "$key")"
+        fi
     done
     confirm "Build with these values and deploy to $SERVER (port $PORT)?"
 
