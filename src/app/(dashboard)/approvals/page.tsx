@@ -225,8 +225,8 @@ export default function ApprovalsPage() {
         <h1 className="text-base font-bold text-foreground sm:text-lg">Approvals</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {data?.canReview
-            ? "Members add APIs and endpoints straight away. Their edits and deletes wait here for you."
-            : "Your edits and deletes of APIs wait here for the manager. Until they approve, the API stays as it is."}
+            ? "Members change APIs freely while they are in development. Their edits and deletes of live APIs wait here for you."
+            : "Your edits and deletes of live APIs wait here for the manager. APIs in development change straight away."}
         </p>
       </div>
 

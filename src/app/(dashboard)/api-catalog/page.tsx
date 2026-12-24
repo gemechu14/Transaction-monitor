@@ -32,7 +32,7 @@ function ApiCatalogBody() {
   const catalog = useApiCatalog();
   const me = useMe();
   const role = me.data?.user.role;
-  // The manager edits any API; a member adds their own and edits those, with the manager's approval.
+  // The manager edits any API; a member adds their own and edits those, with the manager's approval once live.
   const isManager = role === "ADMIN";
   const canAdd = role === "ADMIN" || role === "USER";
   const canEditApi = (api: CatalogApi) => isManager || (role === "USER" && api.ownerId === me.data?.user.userId);

@@ -45,3 +45,6 @@ export const API_STAGE_STYLES: Record<ApiStage, string> = {
   Production: "bg-status-success/10 text-status-success dark:bg-status-success/20",
   Deprecated: "bg-muted text-muted-foreground line-through decoration-muted-foreground/50",
 };
+
+/** Live APIs: a member's edits and deletes of these wait for the manager; during development they apply at once. */
+export const isLiveApi = (stage: ApiStage) => stage === "Production" || stage === "Deprecated";

@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
+import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
@@ -146,9 +146,11 @@ export function ApiFormDialog({
             <DialogTitle className="text-base font-semibold">{api ? `Edit ${api.name}` : "Add API"}</DialogTitle>
             <DialogDescription className="text-[13px]">
               {api
-                ? ownOnly
-                  ? "Your changes go to the manager for approval. The API stays as it is until then."
-                  : "Changes show in the catalog straight away."
+                ? ownOnly && isLiveApi(api.stage)
+                  ? "This API is live, so your changes go to the manager for approval. It stays as it is until then."
+                  : ownOnly
+                    ? "It is still in development, so your changes show straight away. Moving it to production needs the manager's approval."
+                    : "Changes show in the catalog straight away."
                 : ownOnly
                   ? "Add an API you own. It shows in the catalog straight away."
                   : "Add an API the team owns, from request to retirement."}
