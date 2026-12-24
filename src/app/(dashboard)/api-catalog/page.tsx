@@ -133,14 +133,15 @@ function ApiCatalogBody() {
         </div>
       </div>
 
-      {catalog.error && (
+      {catalog.error && !catalog.data ? (
         <QueryErrorAlert
           title="The catalog couldn't load"
           error={catalog.error}
           isRetrying={catalog.isFetching}
           onRetry={() => void catalog.refetch()}
         />
-      )}
+      ) : (
+        <>
 
       <div role="group" aria-label="Filter by stage" className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {API_STAGES.map((s) => {
@@ -211,6 +212,8 @@ function ApiCatalogBody() {
             update({ open: api.id });
           }}
         />
+      )}
+        </>
       )}
     </div>
   );

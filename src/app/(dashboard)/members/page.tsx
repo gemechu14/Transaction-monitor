@@ -80,14 +80,15 @@ function MembersBody() {
         )}
       </div>
 
-      {members.error && (
+      {members.error && !members.data ? (
         <QueryErrorAlert
           title="Members couldn't load"
           error={members.error}
           isRetrying={members.isFetching}
           onRetry={() => void members.refetch()}
         />
-      )}
+      ) : (
+        <>
 
       <FilterCards
         label="Filter members"
@@ -155,6 +156,8 @@ function MembersBody() {
       )}
       {canManage && editing && (
         <MemberFormDialog member={editing} onClose={() => update({ edit: null })} onSaved={() => update({ edit: null })} />
+      )}
+        </>
       )}
     </div>
   );

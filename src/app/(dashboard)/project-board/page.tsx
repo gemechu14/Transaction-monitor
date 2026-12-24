@@ -46,9 +46,10 @@ function ProjectBoardBody() {
         </Button>
       </div>
 
-      {board.error && (
+      {board.error && !board.data ? (
         <QueryErrorAlert title="The board couldn't load" error={board.error} isRetrying={board.isFetching} onRetry={() => void board.refetch()} />
-      )}
+      ) : (
+        <>
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-2">
@@ -87,6 +88,8 @@ function ProjectBoardBody() {
       />
 
       <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
+        </>
+      )}
     </div>
   );
 }

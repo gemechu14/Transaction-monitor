@@ -67,14 +67,15 @@ export default function AnomaliesPage() {
         <DateRangePicker range={range} onRangeChange={setRange} />
       </div>
 
-      {daily.error && (
+      {daily.error ? (
         <QueryErrorAlert
           title="Some sources couldn't load"
           error={daily.error}
           isRetrying={daily.isFetching}
           onRetry={daily.refetchFailed}
         />
-      )}
+      ) : (
+        <>
 
       <FilterCards
         label="Filter by type"
@@ -125,6 +126,8 @@ export default function AnomaliesPage() {
           </>
         }
       />
+        </>
+      )}
     </div>
   );
 }

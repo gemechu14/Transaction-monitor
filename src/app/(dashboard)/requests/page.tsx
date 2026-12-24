@@ -98,14 +98,15 @@ function RequestsBody() {
         </div>
       </div>
 
-      {requests.error && (
+      {requests.error && !requests.data ? (
         <QueryErrorAlert
           title="Requests couldn't load"
           error={requests.error}
           isRetrying={requests.isFetching}
           onRetry={() => void requests.refetch()}
         />
-      )}
+      ) : (
+        <>
 
       {heldBySecurity.length > 0 && !onSecurity && (
         <Alert className="border-status-pending/40">
@@ -205,6 +206,8 @@ function RequestsBody() {
 
       {canCreate && params.get("new") === "1" && (
         <NewRequestDialog onClose={() => update({ new: null })} onCreated={(id) => update({ new: null, open: id })} />
+      )}
+        </>
       )}
     </div>
   );

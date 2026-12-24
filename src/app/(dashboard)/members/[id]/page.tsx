@@ -154,7 +154,7 @@ export default function MemberDetailPage() {
         Members
       </Button>
 
-      {query.error && (
+      {query.error && !data && (
         <QueryErrorAlert title="This member couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />
       )}
 
