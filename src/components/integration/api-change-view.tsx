@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { MethodBadge } from "@/components/integration/api-endpoint";
 import { Badge } from "@/components/ui/badge";
 import { API_SECURITY_LABELS } from "@/config/api-stages";
+import { formatFullDate } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import { cn } from "@/lib/utils";
 import type { ApiChange, ApiChangeStatus, ApiEndpoint, ApiSecurityStage } from "@/types/integration";
@@ -36,6 +37,10 @@ const FIELD_LABELS: Record<string, string> = {
   ownerId: "Owner",
   consumers: "Channels",
   docUrl: "Documentation link",
+  itsmTicket: "ITSM ticket",
+  vpnDetails: "VPN details",
+  contractExpiry: "Contract expiry",
+  nextReview: "Next review",
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -46,6 +51,7 @@ function show(field: string, value: unknown, people: Record<string, string>): st
   if (field === "securityStage") return API_SECURITY_LABELS[value as ApiSecurityStage] ?? String(value);
   if (field === "consumers" && Array.isArray(value)) return value.length ? value.map((v) => sourceLabel(String(v))).join(", ") : "None";
   if (field === "ownerId") return people[String(value)] ?? "Another member";
+  if (field === "contractExpiry" || field === "nextReview") return formatFullDate(String(value));
   return String(value);
 }
 

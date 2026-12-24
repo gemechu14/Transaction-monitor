@@ -79,6 +79,12 @@ export function formatDateLabel(iso: string): string {
   return `${day} ${MONTHS[month - 1]}`;
 }
 
+/** "30 Jun 2027" from "2027-06-30" or a full ISO time at midnight UTC, for dates further out than this year. */
+export function formatFullDate(iso: string): string {
+  const day = iso.slice(0, 10);
+  return `${formatDateLabel(day)} ${day.slice(0, 4)}`;
+}
+
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** Formats "YYYY-MM-DD" as "Wed 17 Aug", using UTC to avoid local-timezone day-of-week drift. */

@@ -2,6 +2,30 @@ import { z } from "zod";
 
 import { API_ENVIRONMENTS, API_SECURITY_STAGES, API_STAGES } from "@/config/api-stages";
 
+/** Free text that may be left empty: empty is null. */
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .transform((value) => value || null);
+
+/** A date from a date field, "2027-06-30", or empty for none. */
+const optionalDate = z
+  .string()
+  .refine((value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value), "Pick a date.")
+  .transform((value) => value || null);
+
+/** The API register: optional, filled in on the API page or under "More details". */
+export const registerSchema = z.object({
+  itsmTicket: optionalText(40, "Keep the ITSM ticket under 41 characters."),
+  vpnDetails: optionalText(500, "Keep the VPN details under 501 characters."),
+  contractExpiry: optionalDate,
+  nextReview: optionalDate,
+});
+
+export type RegisterValues = z.input<typeof registerSchema>;
+
 /** The add/edit API form. Same rules as the backend, so most mistakes are caught before saving. */
 export const apiFormSchema = z.object({
   name: z.string().trim().min(3, "Name the API (at least 3 characters).").max(120),
@@ -29,6 +53,7 @@ export const apiFormSchema = z.object({
     .trim()
     .refine((url) => !url || /^https?:\/\/\S+$/.test(url), "Use a link starting with https://.")
     .transform((url) => url || null),
+  ...registerSchema.shape,
 });
 
 export type ApiFormValues = z.input<typeof apiFormSchema>;
