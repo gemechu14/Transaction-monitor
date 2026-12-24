@@ -109,8 +109,12 @@ export function NotificationBell() {
       >
         <Bell className="size-[18px]" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white ring-2 ring-background">
-            {unread > 99 ? "99+" : unread}
+          // A red dot on the bell while anything is unread, with the count, gently pulsing to draw the eye.
+          <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px]">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-destructive opacity-60 motion-safe:animate-ping" />
+            <span className="relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white ring-2 ring-background">
+              {unread > 99 ? "99+" : unread}
+            </span>
           </span>
         )}
       </PopoverTrigger>

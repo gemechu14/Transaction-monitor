@@ -4,13 +4,13 @@ import { listNotifications, markNotificationsRead } from "@/lib/api/notification
 import { queryKeys } from "@/lib/query-keys";
 import type { NotificationsResponse } from "@/types/notifications";
 
-/** Checks for new notifications every minute, and when the tab comes back into view. */
+/** Checks for new notifications every 30 seconds, and when the tab comes back into view. */
 export function useNotifications(enabled = true) {
   return useQuery({
     queryKey: queryKeys.notifications(),
     queryFn: listNotifications,
     enabled,
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
 }
