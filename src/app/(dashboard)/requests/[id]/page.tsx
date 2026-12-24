@@ -103,7 +103,8 @@ export default function RequestPage() {
               </Block>
             </div>
 
-            <div className="min-w-0 space-y-4">
+            {/* Stays in view while the longer main column scrolls, and scrolls on its own when taller than the screen. */}
+            <div className="menu-scroll min-w-0 space-y-4 xl:sticky xl:top-0 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:pr-1">
               {request.scoreInput && (
                 <Block>
                   <RequestPriority detail={detail} />
