@@ -163,6 +163,7 @@ export type RequestType = "NEW_API" | "CHANGE_API" | "ACCESS" | "SUPPORT";
 
 export type RequestStage =
   | "TRIAGE"
+  | "DESIGN"
   | "BUILD"
   | "TEST"
   | "UAT"
@@ -288,7 +289,7 @@ export interface NewRequestPayload {
 export type RequesterKind = "INTERNAL" | "EXTERNAL";
 
 /** A request on the project board: its column and where it may move. */
-export type BoardColumn = "doing" | "testing" | "acceptance" | "release" | "done";
+export type BoardColumn = "design" | "doing" | "testing" | "acceptance" | "release" | "done";
 
 export interface BoardRequest extends IntegrationRequest {
   column: BoardColumn;
@@ -341,6 +342,21 @@ export interface RequestAction {
   needs: ("note" | "score" | "owner" | "sizing")[];
 }
 
+/** A gate check and, once ticked, who ticked it and when. */
+export interface GateCheck {
+  key: string;
+  label: string;
+  hint: string;
+  done: { by: TeamMember; at: string; note: string | null } | null;
+}
+
+/** One of the SOP's gates: the checks to tick before the request moves into `opens`. */
+export interface RequestGate {
+  opens: RequestStage;
+  label: string;
+  checks: GateCheck[];
+}
+
 export interface RequestDetailResponse {
   request: IntegrationRequestDetail;
   actions: RequestAction[];
@@ -350,6 +366,10 @@ export interface RequestDetailResponse {
   canEditApis: boolean;
   /** The manager, the owner or whoever logged it, while an API request is open. */
   canEditIntake: boolean;
+  /** API requests only; empty for other work. */
+  gates: RequestGate[];
+  /** The owner or the manager, while the request is open. */
+  canTickChecks: boolean;
   members: TeamMember[];
   weights: ScoreInput;
   /** A starting deadline rating from how soon the request is needed. */

@@ -9,6 +9,7 @@ import {
   listRequests,
   moveRequest,
   saveRequestIntake,
+  tickRequestCheck,
   setRequestApis,
   suggestOwners,
 } from "@/lib/api/integration";
@@ -105,6 +106,14 @@ export function useSaveRequestIntake(id: string) {
   return useMutation({
     mutationFn: (intake: RequestIntake) => saveRequestIntake(id, intake),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
+  });
+}
+
+export function useTickRequestCheck(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { key: string; done: boolean; note?: string }) => tickRequestCheck(id, payload),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.request(id) }),
   });
 }
 

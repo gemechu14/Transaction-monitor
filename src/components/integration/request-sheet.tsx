@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, ClipboardList, ListOrdered, Loader2, MessageSquare, Scale, type LucideIcon } from "lucide-react";
 
 import { RequestApis } from "@/components/integration/request-apis";
+import { RequestGates } from "@/components/integration/request-gates";
 import { RequestIntake } from "@/components/integration/request-intake";
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
 import { RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
@@ -136,6 +137,8 @@ function Body({ detail }: { detail: RequestDetailResponse }) {
       </DetailSection>
 
       {(request.type === "NEW_API" || request.type === "CHANGE_API") && <RequestIntake detail={detail} />}
+
+      <RequestGates detail={detail} />
 
       <RequestApis detail={detail} />
 

@@ -88,6 +88,11 @@ export function saveRequestIntake(id: string, intake: RequestIntake): Promise<{ 
   return authFetch(`/api/requests/${encodeURIComponent(id)}/intake`, { method: "PUT", body: JSON.stringify(intake) });
 }
 
+/** Ticks or unticks one gate check, with an optional note such as a ticket number. */
+export function tickRequestCheck(id: string, payload: { key: string; done: boolean; note?: string }): Promise<{ key: string; done: boolean }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}/checks`, { method: "PUT", body: JSON.stringify(payload) });
+}
+
 /** Sets the catalog APIs a request covers. */
 export function setRequestApis(id: string, apiIds: string[]): Promise<{ apiIds: string[] }> {
   return authFetch(`/api/requests/${encodeURIComponent(id)}/apis`, { method: "PUT", body: JSON.stringify({ apiIds }) });
