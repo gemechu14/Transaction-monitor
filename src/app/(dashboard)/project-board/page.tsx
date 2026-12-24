@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { ClipboardList, Search, User } from "lucide-react";
+import { ClipboardList, Search, User, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { ProjectBoard } from "@/components/integration/project-board";
@@ -11,6 +11,7 @@ import { QueryErrorAlert } from "@/components/shared/query-error-alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useBoard, useMe, useMoveRequest, useSearchParamsState } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { formatNumber } from "@/lib/format";
@@ -23,7 +24,8 @@ function ProjectBoardBody() {
   const [search, setSearch] = useState("");
 
   const myId = me.data?.user.userId;
-  const mine = params.get("mine") === "1";
+  // Opens on your own projects; "Everyone" shows the whole team's.
+  const mine = params.get("show") !== "all";
   const text = search.trim().toLowerCase();
   const rows = (board.data?.rows ?? []).filter(
     (r) =>
@@ -37,7 +39,8 @@ function ProjectBoardBody() {
         <div className="min-w-0">
           <h1 className="text-base font-bold text-foreground sm:text-lg">Project board</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every assigned request, by where it is. Move a card and the request moves with it.
+            {mine ? "The requests assigned to you" : "Every assigned request"}, by where it is. Move a card and the request
+            moves with it.
           </p>
         </div>
         <Button variant="outline" nativeButton={false} render={<Link href="/requests" />}>
@@ -63,13 +66,36 @@ function ProjectBoardBody() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Button variant={mine ? "secondary" : "ghost"} aria-pressed={mine} onClick={() => update({ mine: mine ? null : "1" })}>
-            <User data-icon="inline-start" />
-            Mine
-          </Button>
+          <ToggleGroup
+            variant="outline"
+            aria-label="Whose projects"
+            value={[mine ? "mine" : "all"]}
+            onValueChange={(value) => {
+              const next = value[0];
+              if (next) update({ show: next === "all" ? "all" : null });
+            }}
+          >
+            <ToggleGroupItem value="mine">
+              <User />
+              Mine
+            </ToggleGroupItem>
+            <ToggleGroupItem value="all">
+              <Users />
+              Everyone
+            </ToggleGroupItem>
+          </ToggleGroup>
           <span className="text-sm text-muted-foreground tabular-nums sm:ml-auto">{formatNumber(rows.length)} projects</span>
         </CardContent>
       </Card>
+
+      {mine && board.data && me.data && rows.length === 0 && !text && (
+        <p className="text-sm text-muted-foreground">
+          Nothing is assigned to you right now.{" "}
+          <button type="button" className="font-medium text-primary hover:underline" onClick={() => update({ show: "all" })}>
+            See everyone&apos;s projects
+          </button>
+        </p>
+      )}
 
       <ProjectBoard
         board={board.data}
