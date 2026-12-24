@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRightLeft,
   Bell,
+  CalendarClock,
   CheckCheck,
   CircleCheckBig,
   Clock,
@@ -30,6 +31,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   CHANGE_WAITING: Clock,
   CHANGE_DECIDED: CircleCheckBig,
   CHANGE_COMMENT: MessagesSquare,
+  API_DUE: CalendarClock,
 };
 
 /** Roles that work in the integration hub, and so get notifications. */
@@ -141,7 +143,7 @@ export function NotificationBell() {
               <Bell className="size-5" />
             </span>
             <p className="text-sm font-medium text-foreground">Nothing yet</p>
-            <p className="text-xs text-muted-foreground">New requests, assignments, comments and approvals that concern you show here, and are emailed to you.</p>
+            <p className="text-xs text-muted-foreground">New requests, assignments, comments, approvals and API due dates that concern you show here, and are emailed to you.</p>
           </div>
         )}
       </PopoverContent>
