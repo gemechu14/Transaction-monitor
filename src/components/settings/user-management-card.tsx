@@ -37,7 +37,7 @@ import { AuthApiError } from "@/lib/api/auth-client";
 import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { validateUserEmail } from "@/lib/validation/settings";
-import { ROLE_HINTS, ROLE_LABELS, ROLE_ORDER } from "@/config/roles";
+import { manageableRoles, ROLE_HINTS, ROLE_LABELS, ROLE_ORDER } from "@/config/roles";
 import type { AdminUser, UserRole, UserStatus } from "@/types/auth";
 
 const ROLE_FILTER_ITEMS: Record<string, string> = {
@@ -53,7 +53,7 @@ const STATUS_FILTER_ITEMS: Record<string, string> = {
 const ROLE_ITEMS: Record<UserRole, string> = ROLE_LABELS;
 
 /** Integration team members are added from Members, with their experience, so Users adds everyone else. */
-const NEW_USER_ROLES = ROLE_ORDER.filter((role) => role !== "USER");
+const newUserRoles = (roles: readonly UserRole[]) => roles.filter((role) => role !== "USER");
 
 /** Form field label, shared by the Settings dialogs. */
 export const FIELD_LABEL = "text-[13px] text-foreground-2";
@@ -121,7 +121,7 @@ function RoleSelect({
   );
 }
 
-function AddUserDialog({ onCreated }: { onCreated: () => void }) {
+function AddUserDialog({ roles, onCreated }: { roles: readonly UserRole[]; onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<UserRole>("DIRECTOR");
@@ -210,7 +210,7 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
             <Label htmlFor="new-user-role" className={FIELD_LABEL} required>
               Role
             </Label>
-            <RoleSelect id="new-user-role" value={role} onChange={setRole} roles={NEW_USER_ROLES} />
+            <RoleSelect id="new-user-role" value={role} onChange={setRole} roles={newUserRoles(roles)} />
           </div>
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
@@ -229,11 +229,14 @@ function AddUserDialog({ onCreated }: { onCreated: () => void }) {
 function EditUserDialog({
   user,
   isSelf,
+  roles,
   open,
   onOpenChange,
 }: {
   user: AdminUser;
   isSelf: boolean;
+  /** The roles this person may give. */
+  roles: readonly UserRole[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -324,7 +327,7 @@ function EditUserDialog({
             <Label htmlFor={`edit-role-${user.id}`} className={FIELD_LABEL} required>
               Role
             </Label>
-            <RoleSelect id={`edit-role-${user.id}`} value={role} onChange={setRole} />
+            <RoleSelect id={`edit-role-${user.id}`} value={role} onChange={setRole} roles={roles} />
           </div>
 
           {/*
@@ -477,9 +480,11 @@ function UserRowActions({
   user,
   isPending,
   isSelf,
+  roles,
   onToggleStatus,
 }: {
   user: AdminUser;
+  roles: readonly UserRole[];
   isPending: boolean;
   isSelf: boolean;
   onToggleStatus: () => void;
@@ -539,7 +544,7 @@ function UserRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <EditUserDialog user={user} isSelf={isSelf} open={editOpen} onOpenChange={setEditOpen} />
+      <EditUserDialog user={user} isSelf={isSelf} roles={roles} open={editOpen} onOpenChange={setEditOpen} />
       <DeleteUserDialog user={user} open={deleteOpen} onOpenChange={setDeleteOpen} />
       <ToggleStatusDialog
         user={user}
@@ -614,7 +619,9 @@ function StatusLabel({ user }: { user: AdminUser }) {
 
 export function UserManagementCard() {
   const meQuery = useMe();
-  const isAdmin = meQuery.data?.user.role === "ADMIN";
+  // Managers manage every user; directors see them all but manage only the roles they may give.
+  const roles = manageableRoles(meQuery.data?.user.role);
+  const canOpen = roles.length > 0;
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
@@ -626,11 +633,11 @@ export function UserManagementCard() {
       role: roleFilter === "all" ? undefined : roleFilter,
       status: statusFilter === "all" ? undefined : statusFilter,
     },
-    { enabled: isAdmin },
+    { enabled: canOpen },
   );
   const updateUserMutation = useUpdateUser();
 
-  if (!isAdmin) return null;
+  if (!canOpen) return null;
 
   const currentUserId = meQuery.data?.user.userId;
   const users = sortForDisplay(usersQuery.data?.users ?? [], currentUserId);
@@ -678,19 +685,21 @@ export function UserManagementCard() {
       fixed: true,
       align: "right",
       headClassName: "w-14 text-transparent select-none",
-      cell: (user) => (
-        <UserRowActions
-          user={user}
-          isPending={isPendingFor(user.id)}
-          isSelf={user.id === currentUserId}
-          onToggleStatus={() =>
-            updateUserMutation.mutate({
-              id: user.id,
-              payload: { status: user.status === "ACTIVE" ? "DISABLED" : "ACTIVE" },
-            })
-          }
-        />
-      ),
+      cell: (user) =>
+        roles.includes(user.role) && (
+          <UserRowActions
+            user={user}
+            isPending={isPendingFor(user.id)}
+            isSelf={user.id === currentUserId}
+            roles={roles}
+            onToggleStatus={() =>
+              updateUserMutation.mutate({
+                id: user.id,
+                payload: { status: user.status === "ACTIVE" ? "DISABLED" : "ACTIVE" },
+              })
+            }
+          />
+        ),
     },
   ];
 
@@ -703,7 +712,7 @@ export function UserManagementCard() {
             Pre-approve sign-ins and manage who has access to the workspace
           </p>
         </div>
-        <AddUserDialog onCreated={() => usersQuery.refetch()} />
+        <AddUserDialog roles={roles} onCreated={() => usersQuery.refetch()} />
       </header>
 
       <div className="px-6 pt-5 pb-4 max-[620px]:px-[18px]">
