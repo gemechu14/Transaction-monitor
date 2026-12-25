@@ -39,11 +39,11 @@ export interface NavItem {
   module?: HubModule;
 }
 
-/** The monitoring dashboard: admins and regular users. */
-const MONITORING: readonly UserRole[] = ["ADMIN", "USER"];
+/** The monitoring dashboard: the team, plus directors, who only view it. */
+const MONITORING: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
 /** Pages the reconciliation team shares with the monitoring dashboard. Unused while those pages are parked. */
 // const SHARED: readonly UserRole[] = ["ADMIN", "USER", "RECONCILIATION"];
-/** The integration pages: the monitoring roles plus directors. */
+/** The integration pages: the team plus directors. */
 const INTEGRATION: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
 /** The team pages: the team itself plus directors, who follow its work. */
 const TEAM: readonly UserRole[] = ["ADMIN", "USER", "DIRECTOR"];
