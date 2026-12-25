@@ -8,8 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHubSettings } from "@/hooks";
 import type { HubSettings } from "@/types/settings";
 
-/** Loads the settings once for whichever tab is open. */
-function WithSettings({ children }: { children: (s: HubSettings) => ReactNode }) {
+/** Loads the settings once for whichever tab is open. `readOnly` is true for those who may only view them. */
+function WithSettings({ children }: { children: (s: HubSettings, readOnly: boolean) => ReactNode }) {
   const query = useHubSettings();
   if (query.error) {
     return (
@@ -17,7 +17,7 @@ function WithSettings({ children }: { children: (s: HubSettings) => ReactNode })
     );
   }
   if (!query.data) return <Skeleton className="m-6 h-72 rounded-xl" />;
-  return <div className="divide-y divide-border">{children(query.data.settings)}</div>;
+  return <div className="divide-y divide-border">{children(query.data.settings, !query.data.canEdit)}</div>;
 }
 
 const BRANDING_FIELDS: FieldSpec[] = [
@@ -39,11 +39,12 @@ const MODULE_SWITCHES: SwitchSpec[] = [
 export function BrandingTab() {
   return (
     <WithSettings>
-      {(s) => (
+      {(s, readOnly) => (
           <SettingsSectionForm
             key={JSON.stringify(s.branding)}
             section="branding"
             saved={s.branding}
+            readOnly={readOnly}
             title="Team and branding"
             description="Who runs the hub, the session lock and exports, and which sections show in the sidebar."
             fields={BRANDING_FIELDS}
@@ -57,12 +58,13 @@ export function BrandingTab() {
 export function SlaTab() {
   return (
     <WithSettings>
-      {(s) => (
+      {(s, readOnly) => (
         <>
           <SettingsSectionForm
             key={JSON.stringify(s.sla)}
             section="sla"
             saved={s.sla}
+            readOnly={readOnly}
             showHeader
             title="Service levels"
             description="How fast the team commits to answer requests and exceptions."
@@ -75,6 +77,7 @@ export function SlaTab() {
             key={JSON.stringify(s.thresholds)}
             section="thresholds"
             saved={s.thresholds}
+            readOnly={readOnly}
             showHeader
             title="Alert thresholds"
             description="When an API or channel counts as unhealthy. Saved now; alerts start once WSO2 reports failures and response times."
@@ -93,11 +96,12 @@ export function SlaTab() {
 export function MatchingTab() {
   return (
     <WithSettings>
-      {(s) => (
+      {(s, readOnly) => (
         <SettingsSectionForm
           key={JSON.stringify(s.matching)}
           section="matching"
           saved={s.matching}
+          readOnly={readOnly}
           showHeader
           title="Matching rules"
           description="How close two records must be to count as the same transaction when reconciling. Saved now; used once reconciliation runs on live data."

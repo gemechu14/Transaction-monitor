@@ -46,7 +46,8 @@ const toText = (section: Values, fields: FieldSpec[]) =>
  * One settings section inside the Settings card: fields three to a row, switches in a
  * band of their own, and Save in the footer. Fields are checked with the same rules
  * as the server and saved as a whole section. "Undo changes" goes back to what is saved.
- * The heading shows only when a tab holds more than one section.
+ * The heading shows only when a tab holds more than one section. With `readOnly`
+ * (a director) the values show but can't be changed, and there is no Save.
  */
 export function SettingsSectionForm<S extends SettingsSection>({
   section,
@@ -57,6 +58,7 @@ export function SettingsSectionForm<S extends SettingsSection>({
   switches = [],
   summary,
   showHeader = false,
+  readOnly = false,
 }: {
   section: S;
   saved: HubSettings[S];
@@ -67,6 +69,7 @@ export function SettingsSectionForm<S extends SettingsSection>({
   /** Live line under the fields, e.g. the weights' total. */
   summary?: (text: Record<string, string>) => ReactNode;
   showHeader?: boolean;
+  readOnly?: boolean;
 }) {
   const base = saved as Values;
   const [text, setText] = useState(() => toText(base, fields));
@@ -129,6 +132,7 @@ export function SettingsSectionForm<S extends SettingsSection>({
               id={`${section}-${f.key}`}
               className="h-11"
               value={text[f.key]}
+              readOnly={readOnly}
               inputMode={f.type === "text" ? undefined : "decimal"}
               aria-invalid={error?.field === f.key || undefined}
               onChange={(e) => {
@@ -151,6 +155,7 @@ export function SettingsSectionForm<S extends SettingsSection>({
             {switches.map((s) => (
               <Label key={`${s.group}.${s.key}`} title={s.hint} className="flex items-center gap-3 text-[15px] font-normal text-foreground">
                 <Switch
+                  disabled={readOnly}
                   checked={!!(flags[s.group] as Values)[s.key]}
                   onCheckedChange={(on) => setFlags((f) => ({ ...f, [s.group]: { ...(f[s.group] as Values), [s.key]: on } }))}
                 />
@@ -169,19 +174,21 @@ export function SettingsSectionForm<S extends SettingsSection>({
         </div>
       )}
 
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-6 py-4 max-[620px]:px-[18px]">
-        {dirty && <span className="mr-auto text-xs text-muted-foreground">Unsaved changes</span>}
-        {dirty && (
-          <Button variant="ghost" disabled={save.isPending} onClick={reset}>
-            <RotateCcw data-icon="inline-start" />
-            Undo changes
+      {!readOnly && (
+        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-muted/40 px-6 py-4 max-[620px]:px-[18px]">
+          {dirty && <span className="mr-auto text-xs text-muted-foreground">Unsaved changes</span>}
+          {dirty && (
+            <Button variant="ghost" disabled={save.isPending} onClick={reset}>
+              <RotateCcw data-icon="inline-start" />
+              Undo changes
+            </Button>
+          )}
+          <Button size="lg" disabled={!dirty || save.isPending} onClick={() => void submit()}>
+            {save.isPending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Save data-icon="inline-start" />}
+            Save
           </Button>
-        )}
-        <Button size="lg" disabled={!dirty || save.isPending} onClick={() => void submit()}>
-          {save.isPending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Save data-icon="inline-start" />}
-          Save
-        </Button>
-      </footer>
+        </footer>
+      )}
     </section>
   );
 }
