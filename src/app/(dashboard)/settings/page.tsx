@@ -22,6 +22,7 @@ import { UserManagementCard } from "@/components/settings/user-management-card";
 // import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { homePathFor } from "@/config/nav";
 // import { Switch } from "@/components/ui/switch";
 // import { CHANNEL_LIST, type ChannelId } from "@/config/channels";
 import { useMe } from "@/hooks";
@@ -74,14 +75,16 @@ const FRAMELESS = "[&>section]:rounded-none [&>section]:border-0 [&>section]:bg-
 export default function SettingsPage() {
   const router = useRouter();
   const meQuery = useMe();
-  const isAdmin = meQuery.data?.user.role === "ADMIN";
-  const isNonAdmin = !!meQuery.data && !isAdmin;
+  const role = meQuery.data?.user.role;
+  // Managers change settings; directors open them too, mostly read-only.
+  const canOpen = role === "ADMIN" || role === "DIRECTOR";
+  const shutOut = !!meQuery.data && !canOpen;
 
-  // Settings is admin-only: a non-admin (including an admin demoted while on this page)
-  // is sent to Overview instead of being left on a dead end.
+  // Anyone else (including someone whose role changed while on this page) is sent to
+  // their home page instead of being left on a dead end.
   useEffect(() => {
-    if (isNonAdmin) router.replace("/overview");
-  }, [isNonAdmin, router]);
+    if (shutOut) router.replace(homePathFor(role));
+  }, [shutOut, role, router]);
   const [tab, setTab] = useState<SettingsTab>("branding");
   // const user = meQuery.data?.user; // only used by the disabled "Signed in" card below
   // const [thresholds, setThresholds] = useState(DEFAULT_THRESHOLDS);
@@ -125,7 +128,7 @@ export default function SettingsPage() {
       )}
       */}
 
-      {isAdmin ? (
+      {canOpen ? (
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value as SettingsTab)}

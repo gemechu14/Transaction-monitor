@@ -158,7 +158,8 @@ export const NAV_ITEMS: NavItem[] = [
     section: "Administration",
     icon: Settings,
     description: "Branding, service levels, users and channels",
-    roles: ["ADMIN"],
+    // Directors view it all and manage director, president and reconciliation users.
+    roles: ["ADMIN", "DIRECTOR"],
   },
 ];
 
