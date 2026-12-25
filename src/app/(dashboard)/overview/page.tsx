@@ -41,13 +41,14 @@ export default function OverviewPage() {
   const [source, setSource] = useState<Wso2Source>("all");
 
   const meQuery = useMe();
-  const isAdmin = meQuery.data?.user.role === "ADMIN";
+  // Managers and presidents see every tile and chart; everyone else a short set.
+  const seesAll = meQuery.data?.user.role === "ADMIN" || meQuery.data?.user.role === "PRESIDENT";
 
   // One call per period returns every source, so switching source needs no refetch.
   const totalsQuery = useAllAdvanced({ startDate: period.range.from, endDate: period.range.to });
 
   const kpis = applyLiveTotals(
-    LIVE_KPI_TILES.filter((kpi) => isAdmin || USER_VISIBLE_KPI_IDS.has(kpi.id)),
+    LIVE_KPI_TILES.filter((kpi) => seesAll || USER_VISIBLE_KPI_IDS.has(kpi.id)),
     pickSourceTotals(totalsQuery.data, source),
     period.range,
     totalsQuery.error?.message,
@@ -138,7 +139,7 @@ export default function OverviewPage() {
         kpis={kpis}
         isLoading={meQuery.isPending}
         loadingIds={totalsQuery.isPending ? LIVE_KPI_IDS : undefined}
-        skeletonCount={isAdmin ? LIVE_KPI_TILES.length : USER_VISIBLE_KPI_IDS.size}
+        skeletonCount={seesAll ? LIVE_KPI_TILES.length : USER_VISIBLE_KPI_IDS.size}
       />
 
       <DailyTransactionsCard
@@ -165,7 +166,7 @@ export default function OverviewPage() {
         ))}
       </div>
 
-      {isAdmin && (
+      {seesAll && (
         <>
 
           <div className="grid grid-cols-1 gap-4 min-[1101px]:grid-cols-2">

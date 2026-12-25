@@ -56,7 +56,7 @@ import {
   type Wso2ChannelSource,
 } from "@/config/wso2-sources";
 import { APP_KINDS, APP_KIND_LABELS, MAX_BUSINESS_OWNER, type AppKind } from "@/config/app-kinds";
-import { useChannelInfo, useUpdateChannelInfo } from "@/hooks";
+import { useChannelInfo, useMe, useUpdateChannelInfo } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import {
   MAX_OWNERS,
@@ -649,6 +649,8 @@ export function ChannelConfigCard() {
   const [openCount, setOpenCount] = useState(0);
   const infoQuery = useChannelInfo({ fresh: true });
   const info = infoQuery.data ?? {};
+  // Directors see the channels; only managers edit them.
+  const canEdit = useMe().data?.user.role === "ADMIN";
 
   const query = search.trim().toLowerCase();
   const rows: ChannelRowData[] = WSO2_CHANNEL_SOURCES.filter((source) => {
@@ -716,8 +718,8 @@ export function ChannelConfigCard() {
           isLoading={infoQuery.isLoading}
           empty={`No channels match this search${typeFilter !== "all" ? " and type" : ""}.`}
           toolbar={toolbar}
-          onRowClick={edit}
-          rowActions={[{ label: "Edit", icon: Pencil, onSelect: edit }]}
+          onRowClick={canEdit ? edit : undefined}
+          rowActions={canEdit ? [{ label: "Edit", icon: Pencil, onSelect: edit }] : undefined}
         />
       </div>
 
