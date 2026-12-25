@@ -1,8 +1,9 @@
 /**
  * RECONCILIATION users get the reconciliation dashboard instead of the monitoring one.
  * DIRECTOR users follow the integration pages (requests and API catalog).
+ * PRESIDENT users only view the monitoring dashboard.
  */
-export type UserRole = "ADMIN" | "USER" | "RECONCILIATION" | "DIRECTOR";
+export type UserRole = "ADMIN" | "USER" | "RECONCILIATION" | "DIRECTOR" | "PRESIDENT";
 export type UserStatus = "ACTIVE" | "DISABLED";
 
 /** The session user returned by `GET /api/auth/me`. */

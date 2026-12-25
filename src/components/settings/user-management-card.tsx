@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Briefcase, EllipsisVertical, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Briefcase, EllipsisVertical, Landmark, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 
 import { DataTable, DataTableClear, DataTableFilter, DataTableSearch, type DataTableColumn } from "@/components/data-table/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -577,6 +577,14 @@ function RolePill({ role }: { role: UserRole }) {
       <Badge variant="secondary">
         <Briefcase data-icon="inline-start" />
         {ROLE_LABELS.DIRECTOR}
+      </Badge>
+    );
+  }
+  if (role === "PRESIDENT") {
+    return (
+      <Badge variant="secondary">
+        <Landmark data-icon="inline-start" />
+        {ROLE_LABELS.PRESIDENT}
       </Badge>
     );
   }
