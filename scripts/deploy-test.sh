@@ -46,6 +46,9 @@
 #                                         docker: for a server without Node.js or internet. The site runs in
 #                                         DEPLOY_NODE_IMAGE (built on this machine and uploaded once), on
 #                                         127.0.0.1 only, behind the server's nginx.
+#   DEPLOY_NODE=                         the server's Node.js binary when the default `node` is too old,
+#                                         e.g. /home/you/.nvm/versions/node/v22.23.2/bin/node (nvm isn't
+#                                         loaded over SSH); used for the check and to run the app
 #   DEPLOY_NODE_IMAGE=tm-node:22          docker: the image the site runs in
 #   DEPLOY_OLD_CONTAINER=                 docker: a container holding the port before these scripts (e.g.
 #                                         hub-web). It is stopped, and only it, when the port is taken.
@@ -112,6 +115,7 @@ load_settings() {
     KEEP_RELEASES="$(env_get DEPLOY_KEEP_RELEASES)";     KEEP_RELEASES="${KEEP_RELEASES:-5}"
     REMOTE_TMP="$(env_get DEPLOY_REMOTE_TMP)";           REMOTE_TMP="${REMOTE_TMP:-/tmp}"
     OLD_DIR="$(env_get DEPLOY_OLD_DIR)";                 OLD_DIR="${OLD_DIR%/}"
+    NODE_BIN="$(env_get DEPLOY_NODE)"
     IMAGE="$(env_get DEPLOY_NODE_IMAGE)";                IMAGE="${IMAGE:-tm-node:22}"
     OLD_CONTAINER="$(env_get DEPLOY_OLD_CONTAINER)"
     HEALTH_URL="http://127.0.0.1:$PORT/login"
@@ -150,6 +154,11 @@ set -euo pipefail
 : "${APP_DIR:?}" "${NAME:?}" "${PORT:?}" "${RUNNER:?}" "${KEEP_RELEASES:?}" "${HEALTH_URL:?}" "${TS:?}"
 OLD_DIR="${OLD_DIR:-}" IMAGE="${IMAGE:-}" OLD_CONTAINER="${OLD_CONTAINER:-}"
 BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# DEPLOY_NODE: put that Node first, so the version check, pm2 and the systemd service all use it.
+if [[ -n "${NODE_BIN:-}" ]]; then
+    [[ -x "$NODE_BIN" ]] || { printf '\n\033[1;31mERROR: DEPLOY_NODE not found on the server: %s\033[0m\n' "$NODE_BIN" >&2; exit 1; }
+    export PATH="$(dirname "$NODE_BIN"):$PATH"
+fi
 cd "$HOME"
 APP_DIR="$(mkdir -p "$APP_DIR" && cd "$APP_DIR" && pwd)"
 RELEASES="$APP_DIR/releases"
@@ -463,8 +472,8 @@ run_on_server() {
     local tty=()
     [[ "$cmd" =~ ^(deploy|rollback|restart)$ && -t 0 ]] && tty=(-t)
     local env_args remote extra=""
-    env_args="$(printf 'APP_DIR=%q NAME=%q PORT=%q RUNNER=%q KEEP_RELEASES=%q HEALTH_URL=%q TS=%q OLD_DIR=%q IMAGE=%q OLD_CONTAINER=%q' \
-        "$APP_DIR" "$NAME" "$PORT" "$RUNNER" "$KEEP_RELEASES" "$HEALTH_URL" "$TS" "$OLD_DIR" "$IMAGE" "$OLD_CONTAINER")"
+    env_args="$(printf 'APP_DIR=%q NAME=%q PORT=%q RUNNER=%q KEEP_RELEASES=%q HEALTH_URL=%q TS=%q OLD_DIR=%q IMAGE=%q OLD_CONTAINER=%q NODE_BIN=%q' \
+        "$APP_DIR" "$NAME" "$PORT" "$RUNNER" "$KEEP_RELEASES" "$HEALTH_URL" "$TS" "$OLD_DIR" "$IMAGE" "$OLD_CONTAINER" "$NODE_BIN")"
     local kv; for kv in "$@"; do extra+=" $(printf '%q' "$kv")"; done
     remote="mkdir -p '$remote_dir' && tar -xzf '$remote_dir.tar.gz' -C '$remote_dir' && rm -f '$remote_dir.tar.gz'"
     if [[ -n "$SUDO_PASSWORD" ]]; then
