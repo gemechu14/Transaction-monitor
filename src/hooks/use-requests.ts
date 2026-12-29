@@ -14,6 +14,7 @@ import {
   uploadRequestFile,
   setRequestApis,
   suggestOwners,
+  updateRequest,
 } from "@/lib/api/integration";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -21,6 +22,7 @@ import type {
   BoardColumn,
   FileKind,
   NewRequestPayload,
+  RequestEditPayload,
   RequestIntake,
   RequestListParams,
 } from "@/types/integration";
@@ -40,6 +42,15 @@ export function useCreateRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: NewRequestPayload) => createRequest(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
+  });
+}
+
+/** The manager's edit to what was asked. */
+export function useUpdateRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: RequestEditPayload }) => updateRequest(id, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.requestsAll() }),
   });
 }

@@ -356,6 +356,9 @@ export interface NewRequestPayload {
   apiId: string | null;
 }
 
+/** An edit to what was asked. The type and the APIs stay as they are. */
+export type RequestEditPayload = Omit<NewRequestPayload, "type" | "apiId">;
+
 export type RequesterKind = "INTERNAL" | "EXTERNAL";
 
 /** A request on the project board: its column and where it may move. */
@@ -451,6 +454,8 @@ export interface RequestDetailResponse {
   canEditApis: boolean;
   /** The manager, the owner or whoever logged it, while an API request is open. */
   canEditIntake: boolean;
+  /** The manager, before development starts: may change what was asked. */
+  canEdit: boolean;
   /** API requests only; empty for other work. */
   gates: RequestGate[];
   /** The owner or the manager, while the request is open. */

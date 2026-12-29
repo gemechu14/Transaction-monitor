@@ -12,6 +12,9 @@ export const REQUEST_TYPE_LABELS: Record<RequestType, string> = {
 /** New and changed APIs go through triage, design and approvals, build, testing, acceptance and release. */
 export const isApiRequestType = (type: RequestType) => type === "NEW_API" || type === "CHANGE_API";
 
+/** Stages before any build or work starts, where the manager can still edit what was asked. Matches the backend. */
+export const EDITABLE_STAGES: readonly RequestStage[] = ["TRIAGE", "DESIGN", "REVIEW", "INFO_NEEDED"];
+
 export const REQUEST_STAGES: readonly RequestStage[] = [
   "TRIAGE",
   "DESIGN",

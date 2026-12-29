@@ -15,10 +15,11 @@ import type {
   CatalogApi,
   FileKind,
   NewRequestPayload,
-  RequestListParams,
   RequestDetailResponse,
-  RequestListResponse,
+  RequestEditPayload,
   RequestIntake,
+  RequestListParams,
+  RequestListResponse,
 } from "@/types/integration";
 
 /** Every API in the catalog, with the people who can own one. */
@@ -82,6 +83,11 @@ export function listRequests(params: RequestListParams = {}): Promise<RequestLis
 
 export function createRequest(payload: NewRequestPayload): Promise<{ id: string }> {
   return authFetch("/api/requests", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** The manager changes what was asked, before development starts. */
+export function updateRequest(id: string, payload: RequestEditPayload): Promise<{ id: string; changed: string[] }> {
+  return authFetch(`/api/requests/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) });
 }
 
 /** One request by its "REQ-101" id, with the actions open to the signed-in user. */
