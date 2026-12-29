@@ -311,8 +311,8 @@ export interface IntegrationRequest {
   intake: RequestIntake | null;
   /** Place in the queue of open requests; null once finished. */
   queuePosition: number | null;
-  /** "YYYY-MM-DD" */
-  neededBy: string;
+  /** "YYYY-MM-DD"; null when the requester gave no date. */
+  neededBy: string | null;
   targetDate: string | null;
   overdue: boolean;
   /** When it reached its current stage. */
@@ -346,8 +346,8 @@ export interface NewRequestPayload {
   title: string;
   reason: string;
   source: string | null;
-  /** "YYYY-MM-DD" */
-  neededBy: string;
+  /** "YYYY-MM-DD"; null when the requester gave no date. */
+  neededBy: string | null;
   expectedVolume: number | null;
   expectedValue: number | null;
   requesterKind: RequesterKind;
@@ -355,6 +355,9 @@ export interface NewRequestPayload {
   /** The catalog API it is about; required for a change, empty for a new API. */
   apiId: string | null;
 }
+
+/** An edit to what was asked. The type and the APIs stay as they are. */
+export type RequestEditPayload = Omit<NewRequestPayload, "type" | "apiId">;
 
 export type RequesterKind = "INTERNAL" | "EXTERNAL";
 
@@ -451,6 +454,8 @@ export interface RequestDetailResponse {
   canEditApis: boolean;
   /** The manager, the owner or whoever logged it, while an API request is open. */
   canEditIntake: boolean;
+  /** The manager, before development starts: may change what was asked. */
+  canEdit: boolean;
   /** API requests only; empty for other work. */
   gates: RequestGate[];
   /** The owner or the manager, while the request is open. */

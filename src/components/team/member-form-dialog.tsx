@@ -35,26 +35,30 @@ const REQUIRED = new Set<keyof MemberForm>(["name", "email", "jobTitle", "weekly
 export function MemberFormDialog({
   member,
   notOnTeam = [],
+  pickedId,
   onClose,
   onSaved,
 }: {
   member?: TeamMember;
   notOnTeam?: MembersResponse["notOnTeam"];
+  /** One of `notOnTeam` to start with, e.g. a user added to the team from Settings. */
+  pickedId?: string;
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
   const registering = !member;
+  const picked = notOnTeam.find((p) => p.id === pickedId);
   const [form, setForm] = useState<MemberForm>({
-    name: member?.name ?? "",
-    email: member?.email ?? "",
+    name: member?.name ?? (picked && picked.name !== picked.email ? picked.name : ""),
+    email: member?.email ?? picked?.email ?? "",
     jobTitle: member?.jobTitle ?? "",
     experience: member?.experience ?? "NEW",
     weeklyHours: String(member?.weeklyHours ?? 32),
     skills: member?.skills.join(", ") ?? "",
     domains: member?.domains.join(", ") ?? "",
-    role: member?.role === "ADMIN" ? "ADMIN" : "USER",
+    role: (member?.role ?? picked?.role) === "ADMIN" ? "ADMIN" : "USER",
   });
-  const [existing, setExisting] = useState(NEW_PERSON);
+  const [existing, setExisting] = useState(picked?.id ?? NEW_PERSON);
   const [error, setError] = useState<{ field?: keyof MemberForm; message: string } | null>(null);
   const register = useRegisterMember();
   const update = useUpdateMember();

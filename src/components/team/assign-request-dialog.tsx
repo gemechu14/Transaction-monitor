@@ -19,7 +19,7 @@ const WAITING = { stage: ["TRIAGE" as const, "REVIEW" as const] };
 
 function WaitingList({ onPick }: { onPick: (id: string) => void }) {
   const query = useRequests(WAITING);
-  const rows = (query.data?.rows ?? []).filter((r) => !r.owner).sort((a, b) => a.neededBy.localeCompare(b.neededBy));
+  const rows = (query.data?.rows ?? []).filter((r) => !r.owner).sort((a, b) => (a.neededBy ?? "9999").localeCompare(b.neededBy ?? "9999"));
 
   if (query.error && !query.data) {
     return <QueryErrorAlert title="Waiting requests couldn't load" error={query.error} isRetrying={query.isFetching} onRetry={() => void query.refetch()} />;
@@ -48,7 +48,7 @@ function WaitingList({ onPick }: { onPick: (id: string) => void }) {
               <span className="block truncate text-sm font-medium text-foreground">{r.title}</span>
               <span className="block text-xs text-muted-foreground">
                 {r.id}, {REQUEST_TYPE_LABELS[r.type]}
-                {r.requesterOrg && `, from ${r.requesterOrg}`}, needed by {formatDateLabel(r.neededBy)}
+                {r.requesterOrg && `, from ${r.requesterOrg}`}{r.neededBy && `, needed by ${formatDateLabel(r.neededBy)}`}
               </span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

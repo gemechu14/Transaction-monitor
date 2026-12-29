@@ -135,7 +135,7 @@ export function RequestSummary({ detail }: { detail: RequestDetailResponse }) {
           { label: "From", value: <RequestFrom request={request} />, wide: true },
           { label: "Type", value: REQUEST_TYPE_LABELS[request.type] },
           ...(request.source ? [{ label: "App", value: sourceLabel(request.source) }] : []),
-          { label: "Needed by", value: formatDateLabel(request.neededBy) },
+          { label: "Needed by", value: request.neededBy ? formatDateLabel(request.neededBy) : "No date given" },
           ...(request.sla ? [{ label: "Service level", value: <SlaBadge clock={request.sla} /> }] : []),
           ...(request.expectedVolume !== null
             ? [{ label: "Expected volume", value: `${formatNumber(request.expectedVolume)} a month` }]
