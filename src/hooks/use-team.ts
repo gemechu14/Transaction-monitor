@@ -11,8 +11,8 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import type { MemberUpdatePayload, NewMemberPayload } from "@/types/team";
 
-export function useMembers() {
-  return useQuery({ queryKey: queryKeys.members(), queryFn: listMembers, staleTime: 30_000 });
+export function useMembers(options: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: queryKeys.members(), queryFn: listMembers, staleTime: 30_000, enabled: options.enabled });
 }
 
 /** One member's page: their profile, workload, projects and APIs. */
