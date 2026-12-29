@@ -45,6 +45,8 @@ export function RequestIntake({ detail }: { detail: RequestDetailResponse }) {
   const [editing, setEditing] = useState(false);
   const intake = request.intake;
   const external = request.requesterKind === "EXTERNAL";
+  // While the manager is at triage, the missing details are filled in there, above Score and assign.
+  const inTriage = !intake && detail.canEditIntake && detail.actions.some((a) => a.needs.includes("sizing"));
 
   return (
     <DetailSection title="Integration details">
@@ -70,11 +72,13 @@ export function RequestIntake({ detail }: { detail: RequestDetailResponse }) {
         <div className="flex items-start gap-3 rounded-xl border border-dashed border-border px-4 py-3">
           <FileWarning className="mt-0.5 size-4 shrink-0 text-status-pending" />
           <p className="text-sm text-muted-foreground">
-            Not filled in yet: Business Owner, data, connectivity and style. The manager needs them to assign the request.
+            {inTriage
+              ? "Not filled in yet. Fill them in under Triage above; they're saved when you score and assign."
+              : "Not filled in yet: Business Owner, data, connectivity and style. The manager needs them to assign the request."}
           </p>
         </div>
       )}
-      {detail.canEditIntake && (
+      {detail.canEditIntake && !inTriage && (
         <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing(true)}>
           {intake ? <Pencil data-icon="inline-start" /> : <ClipboardPen data-icon="inline-start" />}
           {intake ? "Edit details" : "Add details"}
