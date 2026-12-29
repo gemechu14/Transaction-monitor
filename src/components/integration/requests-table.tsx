@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { DataTable } from "@/components/data-table/data-table";
@@ -9,6 +9,7 @@ import { ApiSecurityBadge } from "@/components/integration/api-stage-badge";
 import { OverdueBadge, RequestFrom, RequestStageBadge, ScoreBar } from "@/components/integration/request-badges";
 import { SlaBadge } from "@/components/shared/sla-badge";
 import { securityHold } from "@/config/api-stages";
+import { EDITABLE_STAGES } from "@/config/request-stages";
 import { REQUEST_STAGES, REQUEST_TYPE_LABELS } from "@/config/request-stages";
 import { formatAddisDate, formatDateLabel } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
@@ -117,6 +118,7 @@ export function RequestsTable({
   isLoading,
   selectedId,
   onOpen,
+  onEdit,
   empty,
   toolbar,
 }: {
@@ -124,6 +126,8 @@ export function RequestsTable({
   isLoading: boolean;
   selectedId?: string | null;
   onOpen?: (request: IntegrationRequest) => void;
+  /** The manager: offered on requests not yet in development. */
+  onEdit?: (request: IntegrationRequest) => void;
   empty: ReactNode;
   toolbar?: ReactNode;
 }) {
@@ -140,7 +144,16 @@ export function RequestsTable({
       toolbar={toolbar}
       onRowClick={onOpen}
       rowClassName={(r) => (r.id === selectedId ? "bg-muted" : undefined)}
-      rowActions={onOpen ? [{ label: "Open", icon: ClipboardList, onSelect: onOpen }] : undefined}
+      rowActions={
+        onOpen
+          ? [
+              { label: "Open", icon: ClipboardList, onSelect: onOpen },
+              ...(onEdit
+                ? [{ label: "Edit", icon: Pencil, onSelect: onEdit, hidden: (r: IntegrationRequest) => !EDITABLE_STAGES.includes(r.stage) }]
+                : []),
+            ]
+          : undefined
+      }
     />
   );
 }

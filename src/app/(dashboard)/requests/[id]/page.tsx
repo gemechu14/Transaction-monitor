@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
+import { toast } from "sonner";
 
+import { NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { RequestActionPanel } from "@/components/integration/request-action-panel";
 import { RequestApis } from "@/components/integration/request-apis";
 import { RequestStageBadge } from "@/components/integration/request-badges";
@@ -45,6 +48,7 @@ export default function RequestPage() {
   const detail = query.data;
   const request = detail?.request;
   const isApi = request?.type === "NEW_API" || request?.type === "CHANGE_API";
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="space-y-4">
@@ -67,12 +71,29 @@ export default function RequestPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-bold text-foreground sm:text-xl">{request.title}</h1>
               <RequestStageBadge stage={request.stage} />
+              {detail.canEdit && (
+                <Button variant="outline" size="sm" className="ml-auto" onClick={() => setEditing(true)}>
+                  <Pencil data-icon="inline-start" />
+                  Edit
+                </Button>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">
               {request.id}, {REQUEST_TYPE_LABELS[request.type]}, from {request.requesterOrg ?? request.requester.name}
               {request.source && ` for ${sourceLabel(request.source)}`}
             </p>
           </div>
+
+          {editing && detail.canEdit && (
+            <NewRequestDialog
+              editing={request}
+              onClose={() => setEditing(false)}
+              onCreated={() => {
+                toast.success(`${request.id} updated`);
+                setEditing(false);
+              }}
+            />
+          )}
 
           <Block>
             <RequestProgress flow={detail.flow} stage={request.stage} returnStage={request.returnStage} />

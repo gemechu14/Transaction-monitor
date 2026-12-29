@@ -5,7 +5,7 @@ import { AlarmClock, ClipboardList, Plus, ShieldAlert } from "lucide-react";
 import { securityHold } from "@/config/api-stages";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
-import { NewRequestDialog } from "@/components/integration/new-request-dialog";
+import { EditRequestDialog, NewRequestDialog } from "@/components/integration/new-request-dialog";
 import { PriorityWeightsPopover } from "@/components/integration/priority-weights-popover";
 import { RequestSheet } from "@/components/integration/request-sheet";
 import { RequestsTable } from "@/components/integration/requests-table";
@@ -46,7 +46,10 @@ function RequestsBody() {
   const onSecurity = params.get("security") === "1";
   const requests = useRequests({ stage, type, mine });
   // Directors follow the queue; the manager and the team log requests for the companies and teams asking.
-  const canCreate = useMe().data?.user.role !== "DIRECTOR";
+  const role = useMe().data?.user.role;
+  const canCreate = role !== "DIRECTOR";
+  // Only the manager edits a request, and only before development starts.
+  const canEdit = role === "ADMIN";
   const [search, setSearch] = useState("");
 
   const data = requests.data;
@@ -189,6 +192,7 @@ function RequestsBody() {
             isLoading={requests.isPending}
             selectedId={params.get("open")}
             onOpen={(r) => update({ open: r.id })}
+            onEdit={canEdit ? (r) => update({ edit: r.id }) : undefined}
             empty={
               <span className="flex flex-col items-center gap-1 py-6">
                 <ClipboardList className="size-5 text-muted-foreground" />
@@ -204,6 +208,9 @@ function RequestsBody() {
 
       <RequestSheet id={params.get("open")} onClose={() => update({ open: null })} />
 
+      {canEdit && params.get("edit") && (
+        <EditRequestDialog key={params.get("edit")} id={params.get("edit")!} onClose={() => update({ edit: null })} />
+      )}
       {canCreate && params.get("new") === "1" && (
         <NewRequestDialog onClose={() => update({ new: null })} onCreated={(id) => update({ new: null, open: id })} />
       )}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ClipboardList, Loader2, Search } from "lucide-react";
+import { toast } from "sonner";
 
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
 import { DialogIcon, FIELD_LABEL } from "@/components/settings/user-management-card";
@@ -24,12 +25,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { isApiRequestType, REQUEST_TYPE_LABELS, REQUEST_TYPES } from "@/config/request-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
-import { useApiCatalog, useCreateRequest } from "@/hooks";
+import { useApiCatalog, useCreateRequest, useRequest, useUpdateRequest } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { toISODate } from "@/lib/date";
 import { sourceLabel } from "@/lib/source-label";
 import { validateNewRequest, type NewRequestForm } from "@/lib/validation/requests";
-import type { RequesterKind, RequestType } from "@/types/integration";
+import type { IntegrationRequestDetail, RequesterKind, RequestType } from "@/types/integration";
 
 const NO_APP = "none";
 const NO_API = "none";
@@ -41,28 +42,43 @@ const keywords = (title: string) =>
     .split(/\W+/)
     .filter((w) => w.length > 3);
 
-/** Submits a request. For API requests it first suggests catalog APIs that may already cover it. */
-export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+/**
+ * Submits a request. For API requests it first suggests catalog APIs that may already cover it.
+ * With `editing`, the manager changes what was asked instead: same fields, but the type and the
+ * APIs stay as they are (APIs are linked on the request itself).
+ */
+export function NewRequestDialog({
+  editing,
+  onClose,
+  onCreated,
+}: {
+  editing?: IntegrationRequestDetail;
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
   const today = toISODate(new Date());
   const [form, setForm] = useState<NewRequestForm>({
-    type: "SUPPORT",
-    title: "",
-    reason: "",
-    requesterKind: "INTERNAL",
-    requesterOrg: "",
-    source: "",
-    apiId: "",
-    neededBy: "",
-    expectedVolume: "",
-    expectedValue: "",
-    today,
+    type: editing?.type ?? "SUPPORT",
+    title: editing?.title ?? "",
+    reason: editing?.reason ?? "",
+    requesterKind: editing?.requesterKind ?? "INTERNAL",
+    requesterOrg: editing?.requesterOrg ?? "",
+    source: editing?.source ?? "",
+    apiId: editing?.apis[0]?.id ?? "",
+    neededBy: editing?.neededBy ?? "",
+    expectedVolume: editing?.expectedVolume == null ? "" : String(editing.expectedVolume),
+    expectedValue: editing?.expectedValue == null ? "" : String(editing.expectedValue),
+    // A needed-by date that has already passed may stay when editing; a new one can't be in the past.
+    today: editing?.neededBy && editing.neededBy < today ? editing.neededBy : today,
   });
   const [error, setError] = useState<{ field?: keyof NewRequestForm; message: string } | null>(null);
   const create = useCreateRequest();
+  const update = useUpdateRequest();
+  const saving = create.isPending || update.isPending;
   const isApi = isApiRequestType(form.type);
   const catalog = useApiCatalog();
 
-  const words = isApi ? keywords(form.title) : [];
+  const words = isApi && !editing ? keywords(form.title) : [];
   const similar = words.length
     ? (catalog.data?.apis ?? [])
         .map((api) => ({
@@ -88,8 +104,17 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
       return;
     }
     try {
-      const { id } = await create.mutateAsync(check.data);
-      onCreated(id);
+      if (editing) {
+        const { title, reason, source, neededBy, expectedVolume, expectedValue, requesterKind, requesterOrg } = check.data;
+        await update.mutateAsync({
+          id: editing.id,
+          payload: { title, reason, source, neededBy, expectedVolume, expectedValue, requesterKind, requesterOrg },
+        });
+        onCreated(editing.id);
+      } else {
+        const { id } = await create.mutateAsync(check.data);
+        onCreated(id);
+      }
     } catch (err) {
       setError({ message: explainSaveError(err) });
     }
@@ -121,9 +146,11 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
             <ClipboardList className="size-4" />
           </DialogIcon>
           <div className="space-y-1">
-            <DialogTitle className="text-base font-semibold">New request</DialogTitle>
+            <DialogTitle className="text-base font-semibold">{editing ? `Edit ${editing.id}` : "New request"}</DialogTitle>
             <DialogDescription className="text-[13px]">
-              {isApi
+              {editing
+                ? "Change what was asked. The type and the APIs stay as they are; link APIs on the request itself."
+                : isApi
                 ? "Start with these few fields. Add the integration details on the request afterwards."
                 : "Goes to the integration team, who review it and assign someone."}
             </DialogDescription>
@@ -141,6 +168,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
               variant="outline"
               aria-label="Request type"
               value={[form.type]}
+              disabled={!!editing}
               onValueChange={(value) => value[0] && set("type", value[0] as RequestType)}
               className="flex flex-wrap justify-start gap-1.5"
             >
@@ -277,7 +305,7 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
             </Select>,
           )}
 
-          {form.type !== "NEW_API" &&
+          {form.type !== "NEW_API" && !editing &&
             field(
               "apiId",
               form.type === "CHANGE_API" ? "API to change" : "API (if it concerns one)",
@@ -353,13 +381,36 @@ export function NewRequestDialog({ onClose, onCreated }: { onClose: () => void; 
 
           <DialogFooter className="-mx-6 mt-1 flex-row justify-end border-t border-line-soft px-6 pt-4 pb-5 sm:col-span-2 max-[620px]:[&>*]:flex-1">
             <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />}
-              Send request
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="animate-spin" data-icon="inline-start" />}
+              {editing ? "Save" : "Send request"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Loads a request and opens it for editing. Closes again if it can't be edited any more. */
+export function EditRequestDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const query = useRequest(id);
+  const detail = query.data;
+  const blocked = (!!detail && !detail.canEdit) || !!query.error;
+  useEffect(() => {
+    if (!blocked) return;
+    toast.error(`${id} can't be edited`, { description: "Only the manager edits a request, and only before development starts." });
+    onClose();
+  }, [blocked, id, onClose]);
+  if (!detail?.canEdit) return null;
+  return (
+    <NewRequestDialog
+      editing={detail.request}
+      onClose={onClose}
+      onCreated={() => {
+        toast.success(`${id} updated`);
+        onClose();
+      }}
+    />
   );
 }
