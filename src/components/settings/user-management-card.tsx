@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Briefcase, EllipsisVertical, Landmark, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Briefcase, EllipsisVertical, Landmark, Loader2, Pencil, Power, Scale, ShieldCheck, Trash2, UserPlus, UsersRound } from "lucide-react";
+import { toast } from "sonner";
 
 import { DataTable, DataTableClear, DataTableFilter, DataTableSearch, type DataTableColumn } from "@/components/data-table/data-table";
+import { MemberFormDialog } from "@/components/team/member-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -32,13 +35,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useUpdateUser } from "@/hooks";
+import { useAdminUsers, useCreateUser, useDeleteUser, useMe, useMembers, useUpdateUser } from "@/hooks";
 import { AuthApiError } from "@/lib/api/auth-client";
 import { explainSaveError } from "@/lib/api/error-message";
 import { cn } from "@/lib/utils";
 import { validateUserEmail } from "@/lib/validation/settings";
 import { manageableRoles, ROLE_HINTS, ROLE_LABELS, ROLE_ORDER } from "@/config/roles";
 import type { AdminUser, UserRole, UserStatus } from "@/types/auth";
+import type { MembersResponse } from "@/types/team";
+
+/** Someone with an account who can be put on the integration team. */
+type TeamCandidate = MembersResponse["notOnTeam"][number];
+
+const teamCandidate = (u: AdminUser): TeamCandidate => ({
+  id: u.id,
+  email: u.email,
+  name: u.displayName || u.email,
+  role: u.role === "ADMIN" ? "ADMIN" : "USER",
+});
 
 const ROLE_FILTER_ITEMS: Record<string, string> = {
   all: "All roles",
@@ -121,16 +135,28 @@ function RoleSelect({
   );
 }
 
-function AddUserDialog({ roles, onCreated }: { roles: readonly UserRole[]; onCreated: () => void }) {
+function AddUserDialog({
+  roles,
+  onCreated,
+  onAddToTeam,
+}: {
+  roles: readonly UserRole[];
+  onCreated: () => void;
+  /** Given to managers: a new manager can go straight on to the integration team. */
+  onAddToTeam?: (user: AdminUser) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<UserRole>("DIRECTOR");
+  const [joinTeam, setJoinTeam] = useState(false);
+  const canJoinTeam = !!onAddToTeam && role === "ADMIN";
   const [error, setError] = useState<string | null>(null);
   const createUserMutation = useCreateUser();
 
   function reset() {
     setEmail("");
     setRole("DIRECTOR");
+    setJoinTeam(false);
     setError(null);
   }
 
@@ -143,10 +169,12 @@ function AddUserDialog({ roles, onCreated }: { roles: readonly UserRole[]; onCre
     }
     setError(null);
     try {
-      await createUserMutation.mutateAsync({ email: check.email, role });
+      const { user } = await createUserMutation.mutateAsync({ email: check.email, role });
+      const thenTeam = canJoinTeam && joinTeam;
       reset();
       setOpen(false);
       onCreated();
+      if (thenTeam) onAddToTeam?.(user);
     } catch (err) {
       if (err instanceof AuthApiError && err.status === 409) {
         setError("This user has already been pre-approved.");
@@ -179,7 +207,7 @@ function AddUserDialog({ roles, onCreated }: { roles: readonly UserRole[]; onCre
             <DialogTitle className="text-base font-semibold">Add user</DialogTitle>
             <DialogDescription className="text-[13px]">
               They can sign in with this email once added. Integration team members are added from
-              Members.
+              Members; a manager can also join the team from here.
             </DialogDescription>
           </div>
         </DialogHeader>
@@ -212,6 +240,18 @@ function AddUserDialog({ roles, onCreated }: { roles: readonly UserRole[]; onCre
             </Label>
             <RoleSelect id="new-user-role" value={role} onChange={setRole} roles={newUserRoles(roles)} />
           </div>
+
+          {canJoinTeam && (
+            <Label className="flex items-start gap-3 text-sm font-normal text-foreground">
+              <Checkbox checked={joinTeam} onCheckedChange={(on) => setJoinTeam(!!on)} className="mt-0.5" />
+              <span>
+                Also add to the integration team
+                <span className="block text-xs text-muted-foreground">
+                  Next, you fill in their experience, hours and skills.
+                </span>
+              </span>
+            </Label>
+          )}
 
           <DialogFooter className="-mx-6 mt-1 border-t border-line-soft px-6 pt-4 pb-5 flex-row justify-end max-[620px]:[&>*]:flex-1">
             <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
@@ -482,12 +522,15 @@ function UserRowActions({
   isSelf,
   roles,
   onToggleStatus,
+  onAddToTeam,
 }: {
   user: AdminUser;
   roles: readonly UserRole[];
   isPending: boolean;
   isSelf: boolean;
   onToggleStatus: () => void;
+  /** Set when they can go on the integration team: a manager or member who isn't on it. */
+  onAddToTeam?: () => void;
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -514,6 +557,12 @@ function UserRowActions({
             <Pencil className="size-3.5" />
             Edit user
           </DropdownMenuItem>
+          {onAddToTeam && (
+            <DropdownMenuItem className="gap-2 rounded-lg px-2.5 py-2" onClick={onAddToTeam}>
+              <UsersRound className="size-3.5" />
+              Add to integration team
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant={user.status === "ACTIVE" ? "destructive" : "default"}
             disabled={isSelf}
@@ -622,6 +671,13 @@ export function UserManagementCard() {
   // Managers manage every user; directors see them all but manage only the roles they may give.
   const roles = manageableRoles(meQuery.data?.user.role);
   const canOpen = roles.length > 0;
+  const isManager = meQuery.data?.user.role === "ADMIN";
+  // Who is on the integration team already, so the rest can be added to it from here.
+  const team = useMembers({ enabled: isManager });
+  const onTeam = new Set(team.data?.rows.map((m) => m.id));
+  const [teamCandidateOpen, setTeamCandidateOpen] = useState<TeamCandidate | null>(null);
+  const canJoinTeam = (u: AdminUser) =>
+    isManager && !!team.data && (u.role === "ADMIN" || u.role === "USER") && u.status === "ACTIVE" && !onTeam.has(u.id);
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
@@ -670,6 +726,7 @@ export function UserManagementCard() {
               <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <span className="truncate">{user.displayName ?? user.email}</span>
                 {isSelf && <Badge variant="warning">You</Badge>}
+                {onTeam.has(user.id) && <Badge variant="secondary">Team</Badge>}
               </p>
               <p className="truncate text-[13px] text-muted-foreground">{user.email}</p>
             </div>
@@ -692,6 +749,7 @@ export function UserManagementCard() {
             isPending={isPendingFor(user.id)}
             isSelf={user.id === currentUserId}
             roles={roles}
+            onAddToTeam={canJoinTeam(user) ? () => setTeamCandidateOpen(teamCandidate(user)) : undefined}
             onToggleStatus={() =>
               updateUserMutation.mutate({
                 id: user.id,
@@ -712,7 +770,11 @@ export function UserManagementCard() {
             Pre-approve sign-ins and manage who has access to the workspace
           </p>
         </div>
-        <AddUserDialog roles={roles} onCreated={() => usersQuery.refetch()} />
+        <AddUserDialog
+          roles={roles}
+          onCreated={() => usersQuery.refetch()}
+          onAddToTeam={isManager ? (u) => setTeamCandidateOpen(teamCandidate(u)) : undefined}
+        />
       </header>
 
       <div className="px-6 pt-5 pb-4 max-[620px]:px-[18px]">
@@ -751,6 +813,17 @@ export function UserManagementCard() {
           }
         />
       </div>
+      {teamCandidateOpen && (
+        <MemberFormDialog
+          notOnTeam={[teamCandidateOpen]}
+          pickedId={teamCandidateOpen.id}
+          onClose={() => setTeamCandidateOpen(null)}
+          onSaved={() => {
+            toast.success(`${teamCandidateOpen.name} is on the integration team`);
+            setTeamCandidateOpen(null);
+          }}
+        />
+      )}
     </section>
   );
 }
