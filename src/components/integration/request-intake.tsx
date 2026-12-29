@@ -39,14 +39,20 @@ export function RiskTierBadge({ tier }: { tier: NonNullable<IntegrationRequest["
   );
 }
 
-/** The request form's integration details, with Add or Edit for whoever may fill them in. */
-export function RequestIntake({ detail }: { detail: RequestDetailResponse }) {
+/** True when the step being taken sizes the request: its action panel then shows the integration details. */
+export const sizesRequest = (detail: RequestDetailResponse) => detail.actions.some((a) => a.needs.includes("sizing"));
+
+/**
+ * The request form's integration details, with Add or Edit for whoever may fill them in.
+ * `inPanel`: shown inside triage's action panel, above Score and assign. Elsewhere it steps aside
+ * while that panel shows them, so they appear once.
+ */
+export function RequestIntake({ detail, inPanel = false }: { detail: RequestDetailResponse; inPanel?: boolean }) {
   const { request } = detail;
   const [editing, setEditing] = useState(false);
   const intake = request.intake;
   const external = request.requesterKind === "EXTERNAL";
-  // While the manager is at triage, the missing details are filled in there, above Score and assign.
-  const inTriage = !intake && detail.canEditIntake && detail.actions.some((a) => a.needs.includes("sizing"));
+  if (!inPanel && sizesRequest(detail)) return null;
 
   return (
     <DetailSection title="Integration details">
@@ -72,13 +78,11 @@ export function RequestIntake({ detail }: { detail: RequestDetailResponse }) {
         <div className="flex items-start gap-3 rounded-xl border border-dashed border-border px-4 py-3">
           <FileWarning className="mt-0.5 size-4 shrink-0 text-status-pending" />
           <p className="text-sm text-muted-foreground">
-            {inTriage
-              ? "Not filled in yet. Fill them in under Triage above; they're saved when you score and assign."
-              : "Not filled in yet: Business Owner, data, connectivity and style. The manager needs them to assign the request."}
+            Not filled in yet: Business Owner, data, connectivity and style. The manager needs them to assign the request.
           </p>
         </div>
       )}
-      {detail.canEditIntake && !inTriage && (
+      {detail.canEditIntake && (
         <Button variant="outline" size="sm" className="self-start" onClick={() => setEditing(true)}>
           {intake ? <Pencil data-icon="inline-start" /> : <ClipboardPen data-icon="inline-start" />}
           {intake ? "Edit details" : "Add details"}
