@@ -113,37 +113,6 @@ function IntakeDialog({ detail, external, onClose }: { detail: RequestDetailResp
     }
   }
 
-  const field = (id: keyof IntakeForm, label: string, control: ReactNode, wide = false) => (
-    <div className={cn("space-y-1.5", wide && "sm:col-span-2")}>
-      <Label htmlFor={`intake-${id}`} className={FIELD_LABEL} required={id !== "serverLocation" && (id !== "country" || form.external)}>
-        {label}
-      </Label>
-      {control}
-    </div>
-  );
-
-  const choice = (id: keyof IntakeForm, label: string, options: Record<string, string>, placeholder: string) =>
-    field(
-      id,
-      label,
-      <Select
-        items={{ [NONE]: placeholder, ...options }}
-        value={String(form[id]) || NONE}
-        onValueChange={(v) => set(id, !v || v === NONE ? "" : (v as string))}
-      >
-        <SelectTrigger id={`intake-${id}`} className="w-full" aria-invalid={invalid(id)}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {Object.entries(options).map(([value, text]) => (
-            <SelectItem key={value} value={value}>
-              {text}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>,
-    );
-
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-[600px] rounded-2xl ring-border">
@@ -159,49 +128,7 @@ function IntakeDialog({ detail, external, onClose }: { detail: RequestDetailResp
           </div>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="grid max-h-[calc(100dvh-180px)] gap-4 overflow-y-auto px-6 sm:grid-cols-2">
-          {field(
-            "businessOwner",
-            "Business Owner (owns it after go-live)",
-            <Input
-              id="intake-businessOwner"
-              placeholder="e.g. Meron Tadesse, Digital Channels"
-              maxLength={80}
-              value={form.businessOwner}
-              aria-invalid={invalid("businessOwner")}
-              onChange={(e) => set("businessOwner", e.target.value)}
-            />,
-            true,
-          )}
-          {choice("dataFlow", "Data flow", DATA_FLOW_LABELS, "Choose")}
-          {choice("classification", "Data classification", CLASSIFICATION_LABELS, "Choose")}
-          {choice("personalData", "Customer personal data?", YES_NO, "Choose")}
-          {choice("financialData", "Account, balance or transaction data?", YES_NO, "Choose")}
-          {choice("connectivity", "Connectivity", CONNECTIVITY_LABELS, "Choose")}
-          {choice("style", "Integration style", STYLE_LABELS, "Choose")}
-          {field(
-            "country",
-            external ? "Company country" : "Company country (if any)",
-            <Input
-              id="intake-country"
-              placeholder="e.g. Ethiopia"
-              maxLength={60}
-              value={form.country}
-              aria-invalid={invalid("country")}
-              onChange={(e) => set("country", e.target.value)}
-            />,
-          )}
-          {field(
-            "serverLocation",
-            "Their servers (country, city)",
-            <Input
-              id="intake-serverLocation"
-              placeholder="e.g. Kenya, Nairobi"
-              maxLength={120}
-              value={form.serverLocation}
-              aria-invalid={invalid("serverLocation")}
-              onChange={(e) => set("serverLocation", e.target.value)}
-            />,
-          )}
+          <IntakeFields form={form} set={set} invalid={invalid} external={external} />
           {error && (
             <Alert variant="destructive" className="sm:col-span-2">
               <AlertDescription>{error.message}</AlertDescription>
@@ -219,5 +146,99 @@ function IntakeDialog({ detail, external, onClose }: { detail: RequestDetailResp
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The integration details' fields, laid out for a two-column grid. Used by the dialog and by triage. */
+export function IntakeFields({
+  form,
+  set,
+  invalid,
+  external,
+  idPrefix = "intake",
+}: {
+  form: IntakeForm;
+  set: (field: keyof IntakeForm, value: string) => void;
+  invalid: (field: keyof IntakeForm) => true | undefined;
+  external: boolean;
+  idPrefix?: string;
+}) {
+  const field = (id: keyof IntakeForm, label: string, control: ReactNode, wide = false) => (
+    <div className={cn("space-y-1.5", wide && "sm:col-span-2")}>
+      <Label htmlFor={`${idPrefix}-${id}`} className={FIELD_LABEL} required={id !== "serverLocation" && (id !== "country" || form.external)}>
+        {label}
+      </Label>
+      {control}
+    </div>
+  );
+
+  const choice = (id: keyof IntakeForm, label: string, options: Record<string, string>, placeholder: string) =>
+    field(
+      id,
+      label,
+      <Select
+        items={{ [NONE]: placeholder, ...options }}
+        value={String(form[id]) || NONE}
+        onValueChange={(v) => set(id, !v || v === NONE ? "" : (v as string))}
+      >
+        <SelectTrigger id={`${idPrefix}-${id}`} className="w-full" aria-invalid={invalid(id)}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(options).map(([value, text]) => (
+            <SelectItem key={value} value={value}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>,
+    );
+
+  return (
+    <>
+      {field(
+        "businessOwner",
+        "Business Owner (owns it after go-live)",
+        <Input
+          id={`${idPrefix}-businessOwner`}
+          placeholder="e.g. Meron Tadesse, Digital Channels"
+          maxLength={80}
+          value={form.businessOwner}
+          aria-invalid={invalid("businessOwner")}
+          onChange={(e) => set("businessOwner", e.target.value)}
+        />,
+        true,
+      )}
+      {choice("dataFlow", "Data flow", DATA_FLOW_LABELS, "Choose")}
+      {choice("classification", "Data classification", CLASSIFICATION_LABELS, "Choose")}
+      {choice("personalData", "Customer personal data?", YES_NO, "Choose")}
+      {choice("financialData", "Account, balance or transaction data?", YES_NO, "Choose")}
+      {choice("connectivity", "Connectivity", CONNECTIVITY_LABELS, "Choose")}
+      {choice("style", "Integration style", STYLE_LABELS, "Choose")}
+      {field(
+        "country",
+        external ? "Company country" : "Company country (if any)",
+        <Input
+          id={`${idPrefix}-country`}
+          placeholder="e.g. Ethiopia"
+          maxLength={60}
+          value={form.country}
+          aria-invalid={invalid("country")}
+          onChange={(e) => set("country", e.target.value)}
+        />,
+      )}
+      {field(
+        "serverLocation",
+        "Their servers (country, city)",
+        <Input
+          id={`${idPrefix}-serverLocation`}
+          placeholder="e.g. Kenya, Nairobi"
+          maxLength={120}
+          value={form.serverLocation}
+          aria-invalid={invalid("serverLocation")}
+          onChange={(e) => set("serverLocation", e.target.value)}
+        />,
+      )}
+    </>
   );
 }

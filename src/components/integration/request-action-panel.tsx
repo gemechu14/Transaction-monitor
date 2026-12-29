@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
+import { IntakeFields } from "@/components/integration/request-intake";
 import { GateChecks, nextGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,15 +17,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addWorkingDays, RISK_TIER_LABELS, RISK_TIERS, SIZE_LABELS, SIZES } from "@/config/intake";
 import { SCORE_CRITERIA } from "@/config/request-stages";
-import { useAdvanceRequest } from "@/hooks";
+import { useAdvanceRequest, useSaveRequestIntake } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { formatDateLabel, toISODate } from "@/lib/date";
+import { intakeForm, validateIntake, type IntakeForm } from "@/lib/validation/intake";
 import type {
   AdvanceRequestPayload,
   IntegrationRequest,
   IntegrationSize,
   RequestAction,
   RequestDetailResponse,
+  RequestIntake,
   RiskTier,
   ScoreInput,
 } from "@/types/integration";
@@ -40,8 +43,7 @@ export function weightedScore(input: ScoreInput, weights: ScoreInput): number {
 }
 
 /** A starting risk tier from the integration details: payments or restricted data are critical. */
-function suggestedTier(request: IntegrationRequest): RiskTier | null {
-  const intake = request.intake;
+function suggestedTier(request: IntegrationRequest, intake: RequestIntake | null = request.intake): RiskTier | null {
   if (!intake) return null;
   if (intake.classification === "RESTRICTED" || (intake.financialData && intake.personalData)) return "TIER_1";
   if (intake.classification === "CONFIDENTIAL" || request.requesterKind === "EXTERNAL") return "TIER_2";
@@ -79,9 +81,19 @@ export function RequestActionPanel({
   );
   const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy && request.neededBy >= today ? request.neededBy : ""));
   const [estimate, setEstimate] = useState(String(request.estimateHours ?? 16));
-  const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
   const [size, setSize] = useState<IntegrationSize | null>(request.size);
   const missingIntake = needs.has("sizing") && !request.intake;
+  // Missing details are filled in right here, above the button, and saved with it.
+  const inlineIntake = missingIntake && detail.canEditIntake;
+  const [intake, setIntake] = useState<IntakeForm>(() => intakeForm(null, request.requesterKind === "EXTERNAL"));
+  const [intakeError, setIntakeError] = useState<keyof IntakeForm | null>(null);
+  const saveIntake = useSaveRequestIntake(request.id);
+  const typedIntake = inlineIntake ? validateIntake(intake) : null;
+  // The tier follows the details until the manager picks one.
+  const [pickedTier, setPickedTier] = useState<RiskTier | null>(request.riskTier);
+  const riskTier =
+    pickedTier ?? suggestedTier(request, typedIntake?.success ? typedIntake.data : request.intake);
+  const setRiskTier = setPickedTier;
   // The next gate with checks still open: shown here; when it holds the next step, that step waits.
   const upcoming = nextGate(detail);
   const blocked = !!upcoming?.blocking;
@@ -97,12 +109,24 @@ export function RequestActionPanel({
     setTargetDate(addWorkingDays(today, SIZES.find((s) => s.value === value)!.days));
   }
 
-  function run(action: RequestAction) {
+  function setIntakeField(field: keyof IntakeForm, value: string) {
+    setIntake((f) => ({ ...f, [field]: value }));
+    if (intakeError === field) {
+      setIntakeError(null);
+      setError(null);
+    }
+  }
+
+  async function run(action: RequestAction) {
     const payload: AdvanceRequestPayload = { action: action.id };
     if (note.trim()) payload.note = note.trim();
     if (action.needs.includes("score")) payload.score = score;
     if (action.needs.includes("sizing")) {
-      if (!request.intake) return setError("Add the integration details first, or ask the requester for them.");
+      if (!request.intake && !inlineIntake) return setError("Add the integration details first, or ask the requester for them.");
+      if (typedIntake && !typedIntake.success) {
+        setIntakeError(typedIntake.field);
+        return setError(`Integration details: ${typedIntake.message}`);
+      }
       if (!riskTier) return setError("Choose the risk tier.");
       if (!size) return setError("Choose the size: minor, major or complex.");
       payload.riskTier = riskTier;
@@ -117,6 +141,13 @@ export function RequestActionPanel({
       payload.estimateHours = hours;
     }
     setError(null);
+    if (typedIntake?.success && action.needs.includes("sizing")) {
+      try {
+        await saveIntake.mutateAsync(typedIntake.data);
+      } catch (err) {
+        return setError(explainSaveError(err));
+      }
+    }
     advance.mutate(payload, {
       onSuccess: () => {
         toast.success(`${request.id}: ${action.label}`);
@@ -165,7 +196,25 @@ export function RequestActionPanel({
         </div>
       )}
 
-      {missingIntake && (
+      {inlineIntake && (
+        <fieldset className="space-y-3 rounded-lg border border-border bg-card p-3">
+          <legend className="px-1 text-sm font-semibold">Integration details</legend>
+          <p className="text-xs text-muted-foreground">
+            Not filled in yet. Add them here: they set the suggested risk tier and are saved when you assign.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <IntakeFields
+              form={intake}
+              set={setIntakeField}
+              invalid={(f) => (intakeError === f ? true : undefined)}
+              external={intake.external}
+              idPrefix="triage-intake"
+            />
+          </div>
+        </fieldset>
+      )}
+
+      {missingIntake && !inlineIntake && (
         <Alert>
           <AlertDescription>
             {assignOnly
@@ -320,7 +369,9 @@ export function RequestActionPanel({
 
       <div className="flex flex-wrap gap-2">
         {actions.map((action) => {
-          const busy = advance.isPending && advance.variables?.action === action.id;
+          const busy =
+            (advance.isPending && advance.variables?.action === action.id) ||
+            (saveIntake.isPending && action.needs.includes("sizing"));
           return (
             <Button
               key={action.id}
@@ -328,8 +379,9 @@ export function RequestActionPanel({
               variant={action.id === "reject" ? "destructive" : OUTLINE_ACTIONS.has(action.id) ? "outline" : "default"}
               disabled={
                 advance.isPending ||
+                saveIntake.isPending ||
                 (action.needs.includes("note") && note.trim().length < MIN_NOTE) ||
-                (action.needs.includes("sizing") && missingIntake) ||
+                (action.needs.includes("sizing") && missingIntake && !inlineIntake) ||
                 (blocked && isForward(action))
               }
               onClick={() => run(action)}
