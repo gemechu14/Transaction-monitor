@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { OwnerSuggestions } from "@/components/integration/owner-suggestions";
-import { IntakeFields } from "@/components/integration/request-intake";
+import { IntakeFields, RequestIntake as IntakeSummary } from "@/components/integration/request-intake";
 import { GateChecks, nextGate } from "@/components/integration/request-gates";
 import { FIELD_LABEL } from "@/components/settings/user-management-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -212,6 +212,13 @@ export function RequestActionPanel({
             />
           </div>
         </fieldset>
+      )}
+
+      {/* Filled in: reviewed here, above the button, with Edit details. */}
+      {needs.has("sizing") && request.intake && !assignOnly && (
+        <div className="rounded-lg border border-border bg-card p-3">
+          <IntakeSummary detail={detail} inPanel />
+        </div>
       )}
 
       {missingIntake && !inlineIntake && (
