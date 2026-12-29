@@ -69,10 +69,12 @@ const COLUMNS: DataTableColumn<IntegrationRequest>[] = [
     key: "target",
     header: "Target",
     className: "whitespace-nowrap",
-    value: (r) => r.targetDate ?? r.neededBy,
+    value: (r) => r.targetDate ?? r.neededBy ?? "",
     cell: (r) =>
       r.targetDate ? (
         formatDateLabel(r.targetDate)
+      ) : !r.neededBy ? (
+        <span className="text-muted-foreground">—</span>
       ) : (
         <span className="text-muted-foreground" title="Needed by">
           Needed {formatDateLabel(r.neededBy)}

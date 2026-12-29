@@ -120,13 +120,11 @@ export function NewRequestDialog({
     }
   }
 
-  // Required fields get a red star; the API details only for API requests, the API only for changes.
+  // Required fields get a red star; the app, date, volume and value are optional (add them later if unknown).
   const required = new Set<keyof NewRequestForm>([
     "requesterOrg",
     "title",
     "reason",
-    "neededBy",
-    ...(isApi ? (["source", "expectedVolume", "expectedValue"] as const) : []),
     ...(form.type === "CHANGE_API" ? (["apiId"] as const) : []),
   ]);
   const field = (id: keyof NewRequestForm, label: string, control: ReactNode, className = "space-y-1.5") => (
@@ -285,9 +283,9 @@ export function NewRequestDialog({
 
           {field(
             "source",
-            isApi ? "App" : "App (if it concerns one)",
+            "App (if it concerns one)",
             <Select
-              items={{ [NO_APP]: isApi ? "Choose an app" : "None", ...Object.fromEntries(REPORTED_SOURCES.map((s) => [s, sourceLabel(s)])) }}
+              items={{ [NO_APP]: "None", ...Object.fromEntries(REPORTED_SOURCES.map((s) => [s, sourceLabel(s)])) }}
               value={form.source || NO_APP}
               onValueChange={(value) => set("source", value === NO_APP ? "" : (value as string))}
             >
@@ -295,7 +293,7 @@ export function NewRequestDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_APP}>{isApi ? "Choose an app" : "None"}</SelectItem>
+                <SelectItem value={NO_APP}>None</SelectItem>
                 {REPORTED_SOURCES.map((s) => (
                   <SelectItem key={s} value={s}>
                     {sourceLabel(s)}

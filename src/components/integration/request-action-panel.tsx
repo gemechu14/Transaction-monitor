@@ -77,7 +77,7 @@ export function RequestActionPanel({
   const [ownerId, setOwnerId] = useState(
     (preferredOwner && members.some((m) => m.id === preferredOwner) ? preferredOwner : null) ?? request.owner?.id ?? members[0]?.id ?? "",
   );
-  const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy >= today ? request.neededBy : ""));
+  const [targetDate, setTargetDate] = useState(request.targetDate ?? (request.neededBy && request.neededBy >= today ? request.neededBy : ""));
   const [estimate, setEstimate] = useState(String(request.estimateHours ?? 16));
   const [riskTier, setRiskTier] = useState<RiskTier | null>(request.riskTier ?? suggestedTier(request));
   const [size, setSize] = useState<IntegrationSize | null>(request.size);

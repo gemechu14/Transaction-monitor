@@ -311,8 +311,8 @@ export interface IntegrationRequest {
   intake: RequestIntake | null;
   /** Place in the queue of open requests; null once finished. */
   queuePosition: number | null;
-  /** "YYYY-MM-DD" */
-  neededBy: string;
+  /** "YYYY-MM-DD"; null when the requester gave no date. */
+  neededBy: string | null;
   targetDate: string | null;
   overdue: boolean;
   /** When it reached its current stage. */
@@ -346,8 +346,8 @@ export interface NewRequestPayload {
   title: string;
   reason: string;
   source: string | null;
-  /** "YYYY-MM-DD" */
-  neededBy: string;
+  /** "YYYY-MM-DD"; null when the requester gave no date. */
+  neededBy: string | null;
   expectedVolume: number | null;
   expectedValue: number | null;
   requesterKind: RequesterKind;

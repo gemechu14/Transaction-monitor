@@ -21,7 +21,7 @@ export const newRequestSchema = z
     requesterOrg: z.string().trim().max(80, "Keep the name under 80 characters."),
     source: z.string(),
     apiId: z.string(),
-    neededBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date you need it by."),
+    neededBy: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, "Enter a valid date."),
     expectedVolume: z.string(),
     expectedValue: z.string(),
     today: z.string(),
@@ -41,12 +41,12 @@ export const newRequestSchema = z
       ctx.addIssue({ code: "custom", path: ["apiId"], message: "Choose the API to change." });
     }
     if (!API_TYPES.includes(form.type)) return;
-    if (!form.source) ctx.addIssue({ code: "custom", path: ["source"], message: "Choose the app that will use the API." });
+    // The app, volume and value are optional; when given, the numbers must make sense.
     const volume = parseNumber(form.expectedVolume);
-    if (!/^[\d,\s]+$/.test(form.expectedVolume) || !Number.isInteger(volume) || volume < 1) {
+    if (form.expectedVolume.trim() && (!/^[\d,\s]+$/.test(form.expectedVolume) || !Number.isInteger(volume) || volume < 1)) {
       ctx.addIssue({ code: "custom", path: ["expectedVolume"], message: "Enter a whole number of transactions a month." });
     }
-    if (!/^[\d,\s]+(\.\d{1,2})?$/.test(form.expectedValue)) {
+    if (form.expectedValue.trim() && !/^[\d,\s]+(\.\d{1,2})?$/.test(form.expectedValue)) {
       ctx.addIssue({ code: "custom", path: ["expectedValue"], message: "Enter the expected value a month in birr." });
     }
   })
@@ -59,9 +59,9 @@ export const newRequestSchema = z
       requesterOrg: form.requesterOrg,
       source: form.source || null,
       apiId: form.type === "NEW_API" ? null : form.apiId || null,
-      neededBy: form.neededBy,
-      expectedVolume: API_TYPES.includes(form.type) ? parseNumber(form.expectedVolume) : null,
-      expectedValue: API_TYPES.includes(form.type) ? parseNumber(form.expectedValue) : null,
+      neededBy: form.neededBy || null,
+      expectedVolume: API_TYPES.includes(form.type) && form.expectedVolume.trim() ? parseNumber(form.expectedVolume) : null,
+      expectedValue: API_TYPES.includes(form.type) && form.expectedValue.trim() ? parseNumber(form.expectedValue) : null,
     }),
   );
 
