@@ -26,6 +26,13 @@
 #
 # Deploy settings come from DEPLOY_* lines in .env (only those lines are read; the file is never run):
 #
+# Several servers: name each one and prefix its own lines with the name, e.g. OLD_DEPLOY_SERVER=...
+# and NEW_DEPLOY_PORT=... (and OLD_PROD_AUTH_BACKEND_URL=... for the build). A plain DEPLOY_* line is
+# used when the server has none of its own. DEPLOY_TARGET=new picks the server when none is given;
+# --target old (or -t old) on any command picks it for that run.
+#
+#   DEPLOY_TARGET=                        the server to use when --target isn't given
+#
 #   DEPLOY_SERVER=youruser@10.12.53.67   SSH login                                       (required)
 #   DEPLOY_SSH_PORT=22
 #   DEPLOY_SSH_KEY=                       private key path; leave empty to use the password
@@ -66,7 +73,14 @@ value_in() {
     { grep -E "^[[:space:]]*$1=" "$2" || true; } | tail -n 1 | cut -d= -f2- \
         | sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^["'\'']//' -e 's/["'\'']$//'
 }
-env_get() { value_in "$1" "$ENV_FILE"; }
+# A setting for the chosen server: <TARGET>_<KEY> when that line exists, else <KEY>.
+env_get() {
+    if [[ -n "${TARGET:-}" ]] && grep -qE "^[[:space:]]*${TARGET}_$1=" "$ENV_FILE" 2>/dev/null; then
+        value_in "${TARGET}_$1" "$ENV_FILE"
+    else
+        value_in "$1" "$ENV_FILE"
+    fi
+}
 
 confirm() {
     [[ "$ASSUME_YES" == "1" ]] && return 0
@@ -76,6 +90,14 @@ confirm() {
 }
 
 load_settings() {
+    [[ -f "$ENV_FILE" ]] || die "$ENV_FILE not found"
+    # --target wins, then DEPLOY_TARGET; names are case-insensitive (old = OLD).
+    TARGET="${TARGET:-$(value_in DEPLOY_TARGET "$ENV_FILE")}"
+    TARGET="$(printf '%s' "$TARGET" | tr '[:lower:]' '[:upper:]')"
+    [[ -z "$TARGET" || "$TARGET" =~ ^[A-Z][A-Z0-9]*$ ]] || die "The target name must be letters and digits, e.g. old or new"
+    if [[ -n "$TARGET" ]] && ! grep -qE "^[[:space:]]*${TARGET}_DEPLOY_" "$ENV_FILE"; then
+        die "No ${TARGET}_DEPLOY_* lines in $ENV_FILE for target '${TARGET,,}'"
+    fi
     [[ -f "$ENV_FILE" ]] || die "$ENV_FILE not found (run from the project root)"
     SERVER="$(env_get DEPLOY_SERVER)"
     SSH_PORT="$(env_get DEPLOY_SSH_PORT)";               SSH_PORT="${SSH_PORT:-22}"
@@ -94,7 +116,8 @@ load_settings() {
     OLD_CONTAINER="$(env_get DEPLOY_OLD_CONTAINER)"
     HEALTH_URL="http://127.0.0.1:$PORT/login"
 
-    [[ -n "$SERVER" ]] || die "Set DEPLOY_SERVER=youruser@server-ip in $ENV_FILE"
+    [[ -n "$SERVER" ]] || die "Set ${TARGET:+${TARGET}_}DEPLOY_SERVER=youruser@server-ip in $ENV_FILE"
+    printf '    target: \033[1m%s\033[0m  %s, port %s\n' "${TARGET:-default}" "$SERVER" "$PORT"
     [[ "$KEEP_RELEASES" =~ ^[1-9][0-9]*$ ]] || die "DEPLOY_KEEP_RELEASES must be a number >= 1"
     [[ "$PORT" =~ ^[0-9]+$ ]] || die "DEPLOY_PORT must be a number"
     [[ "$RUNNER" =~ ^(auto|pm2|systemd|docker)$ ]] || die "DEPLOY_RUNNER must be auto, pm2, systemd or docker"
@@ -500,10 +523,13 @@ prepare_build() {
 }
 
 build_bundle() {
-    log "build settings (PROD_* lines in $ENV_FILE)"
+    log "build settings (PROD_* lines in $ENV_FILE${TARGET:+, ${TARGET}_PROD_* first})"
     local key
     : > "$BUILD_DIR/.env.production.local"
-    for key in $(grep -oE '^[[:space:]]*PROD_[A-Za-z0-9_]+' "$ENV_FILE" | tr -d ' ' | sort -u); do
+    # PROD_* lines, and the target's own <TARGET>_PROD_* lines (env_get prefers those).
+    for key in $( { grep -oE '^[[:space:]]*PROD_[A-Za-z0-9_]+' "$ENV_FILE"
+                    [[ -n "$TARGET" ]] && grep -oE "^[[:space:]]*${TARGET}_PROD_[A-Za-z0-9_]+" "$ENV_FILE" | sed "s/${TARGET}_//"
+                  } | tr -d ' ' | sort -u); do
         printf '%s=%s\n' "${key#PROD_}" "$(env_get "$key")" >> "$BUILD_DIR/.env.production.local"
         # Shown so you can check them before building; anything named like a secret is hidden.
         if [[ "$key" =~ (SECRET|PASSWORD|TOKEN|KEY) ]]; then
@@ -588,8 +614,15 @@ main() {
     local cmd="${1:-}"; shift || true
     ASSUME_YES=0
     local args=() a
-    for a in "$@"; do
-        if [[ "$a" == "-y" || "$a" == "--yes" ]]; then ASSUME_YES=1; else args+=("$a"); fi
+    TARGET=""
+    while (( $# )); do
+        case "$1" in
+            -y|--yes) ASSUME_YES=1 ;;
+            -t|--target) [[ -n "${2:-}" ]] || die "--target needs a name, e.g. --target old"; TARGET="$2"; shift ;;
+            --target=*) TARGET="${1#--target=}" ;;
+            *) args+=("$1") ;;
+        esac
+        shift
     done
 
     case "$cmd" in
