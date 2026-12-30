@@ -6,7 +6,7 @@ import { PanelLeft } from "lucide-react";
 import { NavLinks } from "@/components/layout/nav-links";
 import { SidebarProfile } from "@/components/layout/sidebar-profile";
 import { Button } from "@/components/ui/button";
-import { SITE_CONFIG } from "@/config/site";
+import { useProductName } from "@/hooks";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({
@@ -16,6 +16,7 @@ export function Sidebar({
   collapsed: boolean;
   onToggleCollapse: () => void;
 }) {
+  const productName = useProductName();
   return (
     <aside
       className={cn(
@@ -34,14 +35,7 @@ export function Sidebar({
               priority
               className="size-8 shrink-0"
             />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold tracking-tight text-foreground">
-                {SITE_CONFIG.brandName}
-              </p>
-              <p className="truncate text-[10px] leading-tight font-medium tracking-wide text-muted-foreground uppercase">
-                {SITE_CONFIG.brandTagline}
-              </p>
-            </div>
+            <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold tracking-tight text-foreground">{productName}</p>
           </>
         )}
         <Button

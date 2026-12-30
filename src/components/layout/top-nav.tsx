@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Menu } from "lucide-react";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/sheet";
 import { NAV_ITEMS, OTHER_PAGES } from "@/config/nav";
 import { SITE_CONFIG } from "@/config/site";
+import { useProductName } from "@/hooks";
 
 function useCurrentPage(): { title: string; description: string; section?: string } {
   const pathname = usePathname();
@@ -34,6 +35,20 @@ function useCurrentPage(): { title: string; description: string; section?: strin
 export function TopNav() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const page = useCurrentPage();
+  const productName = useProductName();
+
+  // The name is a setting, so the browser tab is named here and not in each page's metadata.
+  // Next.js puts its own title back after a page change, so watch for that.
+  useEffect(() => {
+    const title = page.title === productName ? productName : `${page.title} · ${productName}`;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [page.title, productName]);
 
   return (
     <header className="flex shrink-0 items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
@@ -51,7 +66,7 @@ export function TopNav() {
           className="flex w-64 flex-col border-r-0 bg-sidebar p-0 text-sidebar-foreground"
         >
           <SheetHeader className="flex h-16 flex-row items-center gap-2 px-5">
-            <SheetTitle className="sr-only">{SITE_CONFIG.brandName} navigation</SheetTitle>
+            <SheetTitle className="sr-only">{productName} navigation</SheetTitle>
             <Image
               src="/wso2-mark.png"
               alt=""
@@ -59,14 +74,7 @@ export function TopNav() {
               height={185}
               className="size-8 shrink-0"
             />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold tracking-tight text-foreground">
-                {SITE_CONFIG.brandName}
-              </p>
-              <p className="truncate text-[10px] leading-tight font-medium tracking-wide text-muted-foreground uppercase">
-                {SITE_CONFIG.brandTagline}
-              </p>
-            </div>
+            <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-semibold tracking-tight text-foreground">{productName}</p>
           </SheetHeader>
           <div className="menu-scroll min-h-0 flex-1 overflow-y-auto pt-2 pb-4">
             <p className="px-6 pb-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
