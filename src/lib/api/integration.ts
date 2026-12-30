@@ -6,6 +6,8 @@ import type {
   ApiDetailResponse,
   ApiDocsPayload,
   ApiDocsSaveResult,
+  ApiImportPayload,
+  ApiImportResult,
   ApiPayload,
   ApiSaveResult,
   ApprovalDetailResponse,
@@ -41,6 +43,11 @@ export function saveApiDocs(id: string, payload: ApiDocsPayload & { reason: stri
 /** Adds an API; a member's is theirs, and may go under one of their projects. */
 export function createApi(payload: ApiPayload & { requestId?: string | null }): Promise<{ api: CatalogApi }> {
   return authFetch("/api/apis", { method: "POST", body: JSON.stringify(payload) });
+}
+
+/** Adds many APIs with their endpoints, all or none; a member's are theirs. */
+export function importApis(apis: ApiImportPayload[]): Promise<ApiImportResult> {
+  return authFetch("/api/apis/import", { method: "POST", body: JSON.stringify({ apis }) });
 }
 
 /** Admin only. Sends only the fields to change. */
