@@ -1,9 +1,7 @@
 export const SITE_CONFIG = {
-  name: "Transaction Monitoring",
+  /** Shown before sign-in and until Settings loads; after that the product name comes from Settings › Team and branding. */
+  name: "Coop Integration Hub",
   shortName: "TxMonitor",
   description:
     "Executive dashboard for monitoring transactions across payment channels.",
-  /** Sidebar brand mark. */
-  brandName: "WSO2",
-  brandTagline: "TRANSACTION OPS",
 };

@@ -9,8 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROLE_LABELS } from "@/config/roles";
-import { SITE_CONFIG } from "@/config/site";
-import { useMe } from "@/hooks";
+import { useMe, useProductName } from "@/hooks";
 
 
 // const ACTIVITY = [
@@ -46,6 +45,7 @@ function initialsFor(name: string | null | undefined, fallback: string) {
 
 export default function ProfilePage() {
   const meQuery = useMe();
+  const productName = useProductName();
   const user = meQuery.data?.user;
 
   return (
@@ -62,7 +62,7 @@ export default function ProfilePage() {
             )}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Your identity within the {SITE_CONFIG.name} workspace.
+            Your identity within the {productName} workspace.
           </p>
         </div>
       </div>

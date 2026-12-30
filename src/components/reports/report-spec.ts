@@ -1,3 +1,4 @@
+import { SITE_CONFIG } from "@/config/site";
 import { formatAmountValue } from "@/lib/format";
 
 /**
@@ -7,7 +8,7 @@ import { formatAmountValue } from "@/lib/format";
  */
 
 export const REPORT_INSTITUTION = "Cooperative Bank of Oromia";
-export const REPORT_SYSTEM = "Transaction Monitoring System";
+export const REPORT_SYSTEM = SITE_CONFIG.name;
 export const REPORT_CLASSIFICATION = "Confidential – Internal use only";
 export const REPORT_LOGO_PATH = "/coop-bank-logo.png";
 /** Width / height of the cropped logo, so it can be placed without distortion. */
@@ -153,7 +154,7 @@ export function accessLevel(role: string | undefined): string {
 export function reportAuthor(
   user: { displayName: string | null; username: string | null; email: string } | undefined,
 ): string {
-  return user?.displayName || user?.username || user?.email || "Transaction Ops user";
+  return user?.displayName || user?.username || user?.email || `${SITE_CONFIG.name} user`;
 }
 
 /** File-name part for a channel id or "all", e.g. "mbesa_p2p" → "mbesa-p2p". */
