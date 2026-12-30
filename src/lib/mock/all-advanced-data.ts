@@ -24,6 +24,8 @@ const DAILY_PROFILE: Partial<Record<Wso2ChannelSource, { amount: number; transac
   jica: { amount: 310_000, transactions: 5 },
   souflle: { amount: 120_000, transactions: 22 },
   transaction_log: { amount: 6_800_000_000, transactions: 20_400 },
+  michuMizan: { amount: 5_600_000, transactions: 254 },
+  walletBirrToBank: { amount: 67_000, transactions: 1 },
 };
 
 /** Saturday and Sunday run lighter than weekdays. */

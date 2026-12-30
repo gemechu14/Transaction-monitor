@@ -1,6 +1,7 @@
 /**
  * Payment sources as keyed in the WSO2 `allAdvanced` response (see ADVANCED_API.md),
- * except `ips`, which the dashboard builds from `IPS_PARTS`.
+ * except `ips`, which the dashboard builds from `IPS_PARTS`, and the ids in
+ * `SOURCE_API_KEYS`, which the API knows under another key.
  */
 export type Wso2ChannelSource =
   | "tas"
@@ -15,10 +16,21 @@ export type Wso2ChannelSource =
   | "coopremitOtherBank"
   | "terapayOtherBank"
   | "transaction_log"
+  | "walletBirrToBank"
+  | "michuMizan"
   | PlaceholderSource;
 
 /** WSO2 reports IPS as two sources; the dashboard adds them up into one `ips` channel. */
 export const IPS_PARTS = ["ips_incoming", "ips_push"] as const;
+
+/**
+ * Sources whose API key differs from their id. The id stays as it is because
+ * saved channel details (description, owners, type) are stored under it.
+ */
+export const SOURCE_API_KEYS: Partial<Record<Wso2Source, string>> = {
+  walletBirrToBank: "walletbirr",
+  michuMizan: "ifbmichu",
+};
 
 /**
  * Channels shown on the dashboard before WSO2 reports them: always zero, and
@@ -28,8 +40,6 @@ export const IPS_PARTS = ["ips_incoming", "ips_push"] as const;
 export const PLACEHOLDER_SOURCES = [
   "saccoLink",
   "saccopay",
-  "walletBirrToBank",
-  "michuMizan",
   "supplyChain",
   "redRose",
   "redCross",
@@ -76,10 +86,10 @@ export const WSO2_SOURCE_LABELS: Record<Wso2Source, string> = {
   coopremitOtherBank: "CoopRemit Other Bank",
   terapayOtherBank: "Terapay Other Bank",
   transaction_log: "SmartBranch",
+  walletBirrToBank: "Wallet Birr to Bank",
+  michuMizan: "MichuMizan",
   saccoLink: "SaccoLink",
   saccopay: "Saccopay",
-  walletBirrToBank: "WalletBirr to Bank",
-  michuMizan: "MichuMizan",
   supplyChain: "Supply Chain",
   redRose: "RedRose",
   redCross: "RedCross",
@@ -123,10 +133,10 @@ export const WSO2_SOURCE_DESCRIPTIONS: Record<Wso2Source, string> = {
   coopremitOtherBank: "CoopRemit remittances paid to other banks",
   terapayOtherBank: "Terrapay remittances paid to other banks",
   transaction_log: "SmartBranch transactions",
+  walletBirrToBank: "Transfers from Wallet Birr into Coopbank",
+  michuMizan: "MichuMizan payments",
   saccoLink: "SaccoLink payments (not reported yet)",
   saccopay: "Saccopay payments (not reported yet)",
-  walletBirrToBank: "WalletBirr transfers (not reported yet)",
-  michuMizan: "MichuMizan payments (not reported yet)",
   supplyChain: "Supply chain payments (not reported yet)",
   redRose: "RedRose payments (not reported yet)",
   redCross: "RedCross payments (not reported yet)",
@@ -192,10 +202,10 @@ export const WSO2_SOURCE_INITIALS: Record<Wso2ChannelSource, string> = {
   coopremitOtherBank: "CR",
   terapayOtherBank: "TP",
   transaction_log: "SB",
-  saccoLink: "SL",
-  saccopay: "SP",
   walletBirrToBank: "WB",
   michuMizan: "MM",
+  saccoLink: "SL",
+  saccopay: "SP",
   supplyChain: "SC",
   redRose: "RR",
   redCross: "RC",

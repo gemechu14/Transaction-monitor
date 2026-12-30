@@ -1,4 +1,4 @@
-import { IPS_PARTS, isPlaceholderSource } from "@/config/wso2-sources";
+import { IPS_PARTS, isPlaceholderSource, SOURCE_API_KEYS } from "@/config/wso2-sources";
 import { AUTH_API_BASE_URL } from "@/lib/api/auth-client";
 import { ApiError } from "@/lib/api/client";
 // Dummy data, for working without the backend: uncomment this import and the two
@@ -47,7 +47,7 @@ export async function getAllAdvanced(params: AllAdvancedParams): Promise<AllAdva
       url,
     );
   }
-  return mergeIps(body.data as Record<string, SourceTotals>);
+  return mergeIps(renameApiKeys(body.data as Record<string, SourceTotals>));
 }
 
 /** Adds `a` and `b`, treating a missing side as zero. */
@@ -56,6 +56,17 @@ function addTotals(a: SourceTotals | undefined, b: SourceTotals | undefined): So
     totalTransactions: (a?.totalTransactions ?? 0) + (b?.totalTransactions ?? 0),
     totalAmount: (a?.totalAmount ?? 0) + (b?.totalAmount ?? 0),
   };
+}
+
+/** Moves entries the API keys differently (see `SOURCE_API_KEYS`) to their dashboard source id. */
+function renameApiKeys(data: Record<string, SourceTotals>): Record<string, SourceTotals> {
+  const renamed = { ...data };
+  for (const [source, apiKey] of Object.entries(SOURCE_API_KEYS)) {
+    if (!(apiKey in renamed)) continue;
+    renamed[source] = renamed[apiKey];
+    delete renamed[apiKey];
+  }
+  return renamed;
 }
 
 /** Replaces WSO2's separate IPS sources with one `ips` entry holding their sum. */
@@ -86,7 +97,8 @@ export async function getDailyTransaction(params: DailyTransactionParams): Promi
     return merged;
   }
 
-  return fetchDailyTransaction(params, params.source ?? "all");
+  const source = params.source ?? "all";
+  return fetchDailyTransaction(params, SOURCE_API_KEYS[source] ?? source);
 }
 
 async function fetchDailyTransaction(params: DailyTransactionParams, source: string): Promise<DailyTransactionTotals> {
