@@ -128,6 +128,7 @@ function MembersBody() {
             rows={rows}
             isLoading={members.isPending}
             onOpen={(m) => router.push(`/members/${m.id}`)}
+            onEdit={canManage ? (m) => update({ edit: m.id }) : undefined}
             empty={
               <span className="flex flex-col items-center gap-1 py-6">
                 <Users className="size-5 text-muted-foreground" />
