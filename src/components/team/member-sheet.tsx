@@ -38,6 +38,7 @@ function TagList({ tags }: { tags: string[] }) {
 /** Leave periods, with add and remove for the admin. Saving replaces the whole list. */
 function LeaveEditor({ member, canManage }: { member: TeamMember; canManage: boolean }) {
   const update = useUpdateMember();
+  const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ type: "Annual leave", from: "", to: "" });
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +59,13 @@ function LeaveEditor({ member, canManage }: { member: TeamMember; canManage: boo
       setError(check.error.issues[0].message);
       return;
     }
-    if (await save([...member.leave, check.data])) setDraft({ type: "Annual leave", from: "", to: "" });
+    if (await save([...member.leave, check.data])) close();
+  }
+
+  function close() {
+    setAdding(false);
+    setDraft({ type: "Annual leave", from: "", to: "" });
+    setError(null);
   }
 
   return (
@@ -91,9 +98,15 @@ function LeaveEditor({ member, canManage }: { member: TeamMember; canManage: boo
         <p className="text-sm text-muted-foreground">No leave planned.</p>
       )}
 
-      {canManage && (
-        <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
-          <div className="space-y-1">
+      {canManage && !adding && (
+        <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+          <Plus data-icon="inline-start" />
+          Add leave
+        </Button>
+      )}
+      {canManage && adding && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="space-y-1 sm:col-span-2">
             <Label htmlFor="leave-type" className="text-xs" required>
               Kind
             </Label>
@@ -111,10 +124,14 @@ function LeaveEditor({ member, canManage }: { member: TeamMember; canManage: boo
             </Label>
             <Input id="leave-to" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
           </div>
-          <Button variant="outline" onClick={() => void add()} disabled={update.isPending}>
-            <Plus data-icon="inline-start" />
-            Add
-          </Button>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <Button variant="ghost" onClick={close} disabled={update.isPending}>
+              Cancel
+            </Button>
+            <Button onClick={() => void add()} disabled={update.isPending}>
+              Save leave
+            </Button>
+          </div>
         </div>
       )}
       {error && (
