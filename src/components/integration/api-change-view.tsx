@@ -127,7 +127,7 @@ export function DocsDiff({ change }: { change: ApiChange }) {
         <div className="overflow-hidden rounded-xl border border-border">
           <SideHeads />
           <div className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[160px_1fr_24px_1fr] sm:items-start sm:gap-3">
-            <span className="font-medium text-foreground-2">Purpose</span>
+            <span className="font-medium text-foreground-2">Description</span>
             <span className="rounded-md bg-destructive/5 px-2 py-1 text-muted-foreground line-through decoration-destructive/40">
               {purposeBefore || "Not set"}
             </span>

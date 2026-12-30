@@ -52,7 +52,7 @@ const endpointSchema = z.object({
 /** The docs editor. Same rules as the backend, plus a JSON check on the examples. */
 export const apiDocsSchema = z
   .object({
-    description: z.string().trim().max(2000, "Keep the purpose under 2,000 characters."),
+    description: z.string().trim().max(2000, "Keep the description under 2,000 characters."),
     endpoints: z.array(endpointSchema).max(50, "At most 50 endpoints."),
   })
   .refine(

@@ -115,7 +115,7 @@ export default function ApiDetailPage() {
             <div className="min-w-0 space-y-4">
               <Card>
                 <CardContent className="space-y-2">
-                  <h2 className="text-sm font-semibold text-foreground">Purpose</h2>
+                  <h2 className="text-sm font-semibold text-foreground">Description</h2>
                   <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
                     {api.description || "Not written yet. The owner can add why this API exists and who it is for."}
                   </p>

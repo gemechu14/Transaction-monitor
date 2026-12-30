@@ -363,7 +363,7 @@ export function ApiFormDialog({
           )}
           {field(
             "description",
-            "Description and purpose",
+            "Description",
             <Textarea
               id="api-description"
               className="min-h-20"
