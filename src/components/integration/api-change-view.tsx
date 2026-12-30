@@ -45,7 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   hostingEnvironment: "Hosting environment",
   accessClassification: "Access classification",
   dataClassification: "Data classification",
-  connectedSystems: "Connected systems",
+  connectedSystems: "Integration details",
   operationalStatus: "Operational status",
 };
 

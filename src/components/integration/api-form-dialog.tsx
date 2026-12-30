@@ -117,7 +117,7 @@ export function ApiFormDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    // A new API needs its purpose and the security register; edits to older APIs don't.
+    // A new API needs its description, owner and classifications; edits to older APIs don't.
     const missing = api ? null : securityProblem(values);
     if (missing) {
       setError(missing);
@@ -395,7 +395,7 @@ export function ApiFormDialog({
           <div className="sm:col-span-2 border-t border-line-soft pt-4">
             <h3 className="text-sm font-semibold text-foreground">Security register</h3>
             <p className="text-xs text-muted-foreground">
-              {api ? "Fill in what's missing; older APIs may not have it yet." : "Needed by the security team for every new API."}
+              {api ? "Fill in what's missing; older APIs may not have it yet." : "For the security team. Fields without a star can be added later."}
             </p>
           </div>
           <SecurityFields values={values} onChange={(f, v) => set(f, v as ApiFormValues[typeof f])} invalid={(f) => invalid(f)} required={!api} />

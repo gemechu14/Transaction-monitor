@@ -181,7 +181,7 @@ export default function ApiDetailPage() {
                       <SecuritySummary api={api} />
                     ) : (
                       <p className="text-sm text-muted-foreground">
-                        Not filled in yet.{canEditDocs && " Use Edit to add the Business Owner, classifications and connected systems."}
+                        Not filled in yet.{canEditDocs && " Use Edit to add the Business Owner, classifications and integration details."}
                       </p>
                     )}
                   </DetailSection>
