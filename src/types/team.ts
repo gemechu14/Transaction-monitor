@@ -40,6 +40,9 @@ export interface TeamMember {
   active: boolean;
   joinedAt: string;
   deactivatedAt: string | null;
+  /** When they were added to the team, and by whom (null for members added before that was kept). */
+  createdAt?: string;
+  createdBy?: { id: string; email: string; name: string } | null;
   leave: Leave[];
   away: Leave | null;
   workload: Workload | null;

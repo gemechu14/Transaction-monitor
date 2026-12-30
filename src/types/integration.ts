@@ -85,6 +85,8 @@ export interface CatalogApi {
   /** Left out where only the API itself was saved. */
   requests?: ApiRequestRef[];
   createdAt: string;
+  /** Who added it; null when that wasn't kept (APIs added before it was). */
+  createdBy: TeamMember | null;
   updatedAt: string;
   updatedBy: string | null;
 }

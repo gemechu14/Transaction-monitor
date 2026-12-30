@@ -156,6 +156,12 @@ export default function ApiDetailPage() {
                         },
                         { label: "Domain", value: api.domain },
                         { label: "Environment", value: api.environment },
+                        {
+                          label: "Added",
+                          value: api.createdBy
+                            ? `${formatDateLabel(addisDay(api.createdAt))} by ${api.createdBy.name}`
+                            : formatDateLabel(addisDay(api.createdAt)),
+                        },
                         { label: "Last change", value: formatDateLabel(addisDay(api.updatedAt)) },
                         {
                           label: "Documentation",

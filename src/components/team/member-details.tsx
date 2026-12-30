@@ -77,6 +77,12 @@ export function MemberDetails({ member }: { member: TeamMember }) {
             {formatFullDate(member.joinedAt)}
             {member.deactivatedAt && `, left ${formatFullDate(member.deactivatedAt)}`}
           </Row>
+          {member.createdAt && (
+            <Row label="Added to the team">
+              {formatFullDate(member.createdAt)}
+              {member.createdBy && ` by ${member.createdBy.name}`}
+            </Row>
+          )}
           <Row label="Last signed in">
             {member.lastLoginAt ? formatDateTime(member.lastLoginAt) : <span className="text-muted-foreground">Never</span>}
           </Row>
