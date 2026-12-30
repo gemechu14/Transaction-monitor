@@ -26,7 +26,7 @@ export const registerSchema = z.object({
 
 export type RegisterValues = z.input<typeof registerSchema>;
 
-/** The security register. Optional on an edit; a new API needs it all (see securityProblem). */
+/** The security register. Optional on an edit; a new API needs part of it (see securityProblem). */
 export const securitySchema = z.object({
   businessOwner: optionalText(120, "Keep the Business Owner under 121 characters."),
   hostingEnvironment: optionalText(120, "Keep the hosting environment under 121 characters."),
@@ -41,20 +41,17 @@ export type SecurityValues = z.input<typeof securitySchema>;
 /** Shortest description that says what the API is for. */
 const MIN_PURPOSE = 10;
 
-/** What a new API still needs before it can be added: its purpose and the whole security register. */
+/** What a new API still needs before it can be added: its description, owner and classifications. */
 export function securityProblem(values: ApiFormValues): { field: keyof ApiFormValues; message: string } | null {
   if (values.description.trim().length < MIN_PURPOSE) {
     return { field: "description", message: `Describe what the API is for (at least ${MIN_PURPOSE} characters).` };
   }
   const missing: [keyof ApiFormValues, string][] = [
     ["businessOwner", "Choose or type the Business Owner."],
-    ["hostingEnvironment", "Choose the hosting environment."],
     ["accessClassification", "Choose the access classification."],
     ["dataClassification", "Choose the data classification."],
-    ["operationalStatus", "Choose the operational status."],
   ];
   for (const [field, message] of missing) if (!String(values[field] ?? "").trim()) return { field, message };
-  if (!values.connectedSystems.length) return { field: "connectedSystems", message: "Add at least one connected system." };
   return null;
 }
 

@@ -8,9 +8,12 @@ export const SECURITY_FIELDS = [
   { key: "hostingEnvironment", list: "hostingEnvironments", label: "Hosting environment" },
   { key: "accessClassification", list: "accessClassifications", label: "Access classification" },
   { key: "dataClassification", list: "dataClassifications", label: "Data classification" },
-  { key: "connectedSystems", list: "connectedSystems", label: "Connected systems", hint: "Systems, applications and outside providers" },
+  { key: "connectedSystems", list: "connectedSystems", label: "Integration details", hint: "Systems and outside providers this API calls, e.g. T24, IPS" },
   { key: "operationalStatus", list: "operationalStatuses", label: "Operational status" },
 ] as const;
+
+/** What a new API must have; the rest is often known only after design and can be added later. */
+export const REQUIRED_SECURITY_FIELDS: readonly SecurityField[] = ["businessOwner", "accessClassification", "dataClassification"];
 
 export type SecurityField = (typeof SECURITY_FIELDS)[number]["key"];
 
@@ -29,6 +32,6 @@ export const DEFAULT_REGISTRY: RegistryChoices = {
   hostingEnvironments: ["On-Premises", "Private Cloud", "Public Cloud", "Hybrid", "Third-Party Hosted"],
   accessClassifications: ["Internal", "External/Partner", "Public"],
   dataClassifications: ["Public", "Internal", "Confidential", "Restricted"],
-  connectedSystems: ["T24 core banking", "WSO2 API Manager", "WSO2 Micro Integrator", "IPS", "SMS gateway", "Coop app"],
+  connectedSystems: ["T24 core banking", "WSO2 API Manager", "WSO2 Micro Integrator", "IPS", "SMS gateway"],
   operationalStatuses: ["Active", "Inactive", "Suspended", "Under Maintenance"],
 };

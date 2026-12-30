@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { SECURITY_FIELDS, type RegistryChoices } from "@/config/api-registry";
+import { REQUIRED_SECURITY_FIELDS, SECURITY_FIELDS, type RegistryChoices } from "@/config/api-registry";
 import { useRegistryChoices } from "@/hooks";
 import type { SecurityValues } from "@/lib/validation/api-catalog";
 import type { CatalogApi } from "@/types/integration";
@@ -40,7 +40,7 @@ const listFor = (choices: RegistryChoices, key: keyof SecurityValues) =>
 /**
  * The security team's register: Business Owner, hosting, access and data classification,
  * connected systems and operational status. Choices come from Settings › API registry.
- * `required` puts the red stars on (a new API needs them all).
+ * `required` puts the red stars on the ones a new API needs.
  */
 export function SecurityFields({
   values,
@@ -56,10 +56,11 @@ export function SecurityFields({
   const choices = useRegistryChoices();
   const [otherSystem, setOtherSystem] = useState("");
 
+  const isRequired = (field: keyof SecurityValues) => required && REQUIRED_SECURITY_FIELDS.includes(field);
   const label = (field: keyof SecurityValues) => {
     const spec = SECURITY_FIELDS.find((f) => f.key === field)!;
     return (
-      <Label htmlFor={`api-${field}`} className={FIELD_LABEL} required={required}>
+      <Label htmlFor={`api-${field}`} className={FIELD_LABEL} required={isRequired(field)}>
         {spec.label}
       </Label>
     );
@@ -79,6 +80,7 @@ export function SecurityFields({
             <SelectValue placeholder="Choose…" />
           </SelectTrigger>
           <SelectContent>
+            {!isRequired(field) && values[field] && <SelectItem value={null}>Not set</SelectItem>}
             {items.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
@@ -131,21 +133,22 @@ export function SecurityFields({
 
       <div className="space-y-1.5 sm:col-span-2">
         {label("connectedSystems")}
+        <p className="text-xs text-muted-foreground">Systems and outside providers this API calls, e.g. T24, IPS</p>
         <SearchableMultiSelect
           id="api-connectedSystems"
-          aria-label="Connected systems"
+          aria-label="Integration details"
           items={withCurrent(choices.connectedSystems, systems)}
           value={systems}
           onValueChange={(v) => onChange("connectedSystems", v)}
           getLabel={(s) => s}
-          placeholder="Choose the systems it connects to"
+          placeholder="Choose the systems it calls"
           searchPlaceholder="Search systems…"
           emptyMessage="Not listed: add it below"
           className={invalid?.("connectedSystems") ? "border-destructive" : undefined}
         />
         <div className="flex gap-2">
           <Input
-            aria-label="Another connected system"
+            aria-label="Another system"
             placeholder="Not in the list? Type it and press Enter"
             value={otherSystem}
             onChange={(e) => setOtherSystem(e.target.value)}
@@ -188,7 +191,7 @@ export function SecuritySummary({ api }: { api: CatalogApi }) {
         { label: "Hosting environment", value: api.hostingEnvironment },
         { label: "Access classification", value: api.accessClassification },
         { label: "Data classification", value: api.dataClassification },
-        { label: "Connected systems", value: api.connectedSystems?.length ? api.connectedSystems.join(", ") : null, wide: true },
+        { label: "Integration details", value: api.connectedSystems?.length ? api.connectedSystems.join(", ") : null, wide: true },
       ]}
     />
   );

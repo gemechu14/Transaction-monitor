@@ -62,7 +62,7 @@ export function RegistrySection({ saved, readOnly }: { saved: RegistryChoices; r
         <h2 className="text-base font-semibold text-foreground">API registry</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
           The choices on the security register when adding an API. One choice per line, in the order they should show.
-          Business Owner also takes a typed name, and connected systems take ones not listed.
+          Business Owner also takes a typed name, and Integration details takes systems not listed.
         </p>
       </header>
 

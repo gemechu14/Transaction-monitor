@@ -91,7 +91,7 @@ export function ApiDocsDialog({ api, onClose }: { api: CatalogApi; onClose: () =
         <form onSubmit={submit} noValidate className="max-h-[calc(100dvh-200px)] space-y-5 overflow-y-auto px-6">
           <div className="space-y-1.5">
             <Label htmlFor="docs-description" className={FIELD_LABEL}>
-              Purpose
+              Description
             </Label>
             <Textarea
               id="docs-description"

@@ -39,7 +39,7 @@ function splitName(apiName: string): { name: string; version: string | null } {
 /** What a change touches, in a few words. */
 function touches(c: ApiChangeRow): string {
   if (c.kind === "DELETE") return "The whole API";
-  if (c.kind === "DOCS") return "Purpose and endpoints";
+  if (c.kind === "DOCS") return "Description and endpoints";
   return c.fields.map(fieldLabel).join(", ") || "Nothing";
 }
 
