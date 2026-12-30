@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { WSO2_SOURCE_DESCRIPTIONS, type Wso2Source } from "@/config/wso2-sources";
+import { WSO2_SOURCE_DESCRIPTIONS, WSO2_SOURCE_NOTES, type Wso2Source } from "@/config/wso2-sources";
 import { listChannelInfo, updateChannelInfo } from "@/lib/api/channels";
 import { formatOwnerSummary } from "@/lib/channel-owners";
 import type { UpdateChannelInfoPayload } from "@/types/channels";
@@ -17,7 +17,12 @@ export function useChannelInfo({ fresh = false }: { fresh?: boolean } = {}) {
     queryKey: CHANNEL_INFO_QUERY_KEY,
     queryFn: async () => {
       const { channels } = await listChannelInfo();
-      return Object.fromEntries(channels.map((c) => [c.source, c]));
+      const bySource = Object.fromEntries(channels.map((c) => [c.source, c]));
+      // Details saved while SmartBranch was a placeholder are under its old id.
+      if (!bySource.transaction_log && bySource.smartBranch) {
+        bySource.transaction_log = { ...bySource.smartBranch, source: "transaction_log" };
+      }
+      return bySource;
     },
     staleTime: 60_000,
     refetchOnMount: fresh ? "always" : true,
@@ -26,12 +31,16 @@ export function useChannelInfo({ fresh = false }: { fresh?: boolean } = {}) {
 
 /**
  * A source's description for hover text: the admin-saved one, else the built-in
- * one from `WSO2_SOURCE_DESCRIPTIONS` (also while loading or if the call fails).
+ * one from `WSO2_SOURCE_DESCRIPTIONS` (also while loading or if the call fails),
+ * followed by the source's caveat from `WSO2_SOURCE_NOTES`, if it has one.
  */
 export function useSourceDescription() {
   const { data } = useChannelInfo();
   return useCallback(
-    (source: Wso2Source) => data?.[source]?.description || WSO2_SOURCE_DESCRIPTIONS[source],
+    (source: Wso2Source) =>
+      [data?.[source]?.description || WSO2_SOURCE_DESCRIPTIONS[source], WSO2_SOURCE_NOTES[source]]
+        .filter(Boolean)
+        .join(" · "),
     [data],
   );
 }

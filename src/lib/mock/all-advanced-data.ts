@@ -23,6 +23,7 @@ const DAILY_PROFILE: Partial<Record<Wso2ChannelSource, { amount: number; transac
   hajj: { amount: 540_000, transactions: 9 },
   jica: { amount: 310_000, transactions: 5 },
   souflle: { amount: 120_000, transactions: 22 },
+  transaction_log: { amount: 6_800_000_000, transactions: 20_400 },
 };
 
 /** Saturday and Sunday run lighter than weekdays. */
