@@ -9,6 +9,7 @@ import { ChangeStatusBadge } from "@/components/integration/api-change-view";
 import { ApiDocsDialog } from "@/components/integration/api-docs-dialog";
 import { DeleteApiDialog } from "@/components/integration/delete-api-dialog";
 import { hasRegister, RegisterDialog, RegisterSummary } from "@/components/integration/api-register";
+import { hasSecurity, SecuritySummary } from "@/components/integration/api-security";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EndpointCard } from "@/components/integration/api-endpoint";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
@@ -173,6 +174,16 @@ export default function ApiDetailPage() {
                         },
                       ]}
                     />
+                  </DetailSection>
+
+                  <DetailSection title="Security register">
+                    {hasSecurity(api) ? (
+                      <SecuritySummary api={api} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Not filled in yet.{canEditDocs && " Use Edit to add the Business Owner, classifications and connected systems."}
+                      </p>
+                    )}
                   </DetailSection>
 
                   <section className="space-y-3" aria-label="Register">

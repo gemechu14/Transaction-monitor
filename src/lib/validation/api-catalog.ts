@@ -26,6 +26,38 @@ export const registerSchema = z.object({
 
 export type RegisterValues = z.input<typeof registerSchema>;
 
+/** The security register. Optional on an edit; a new API needs it all (see securityProblem). */
+export const securitySchema = z.object({
+  businessOwner: optionalText(120, "Keep the Business Owner under 121 characters."),
+  hostingEnvironment: optionalText(120, "Keep the hosting environment under 121 characters."),
+  accessClassification: optionalText(120, "Keep the access classification under 121 characters."),
+  dataClassification: optionalText(120, "Keep the data classification under 121 characters."),
+  connectedSystems: z.array(z.string().trim().min(1).max(120, "Keep each connected system under 121 characters.")).max(30, "List at most 30 connected systems."),
+  operationalStatus: optionalText(120, "Keep the operational status under 121 characters."),
+});
+
+export type SecurityValues = z.input<typeof securitySchema>;
+
+/** Shortest description that says what the API is for. */
+const MIN_PURPOSE = 10;
+
+/** What a new API still needs before it can be added: its purpose and the whole security register. */
+export function securityProblem(values: ApiFormValues): { field: keyof ApiFormValues; message: string } | null {
+  if (values.description.trim().length < MIN_PURPOSE) {
+    return { field: "description", message: `Describe what the API is for (at least ${MIN_PURPOSE} characters).` };
+  }
+  const missing: [keyof ApiFormValues, string][] = [
+    ["businessOwner", "Choose or type the Business Owner."],
+    ["hostingEnvironment", "Choose the hosting environment."],
+    ["accessClassification", "Choose the access classification."],
+    ["dataClassification", "Choose the data classification."],
+    ["operationalStatus", "Choose the operational status."],
+  ];
+  for (const [field, message] of missing) if (!String(values[field] ?? "").trim()) return { field, message };
+  if (!values.connectedSystems.length) return { field: "connectedSystems", message: "Add at least one connected system." };
+  return null;
+}
+
 /** The add/edit API form. Same rules as the backend, so most mistakes are caught before saving. */
 export const apiFormSchema = z.object({
   name: z.string().trim().min(3, "Name the API (at least 3 characters).").max(120),
@@ -54,6 +86,7 @@ export const apiFormSchema = z.object({
     .refine((url) => !url || /^https?:\/\/\S+$/.test(url), "Use a link starting with https://.")
     .transform((url) => url || null),
   ...registerSchema.shape,
+  ...securitySchema.shape,
 });
 
 export type ApiFormValues = z.input<typeof apiFormSchema>;
