@@ -14,6 +14,7 @@ export type Wso2ChannelSource =
   | "bankToTelebirr"
   | "coopremitOtherBank"
   | "terapayOtherBank"
+  | "transaction_log"
   | PlaceholderSource;
 
 /** WSO2 reports IPS as two sources; the dashboard adds them up into one `ips` channel. */
@@ -33,7 +34,6 @@ export const PLACEHOLDER_SOURCES = [
   "redRose",
   "redCross",
   "birrLink",
-  "smartBranch",
   "vitaBirr",
   "masterCard",
   "airline",
@@ -75,6 +75,7 @@ export const WSO2_SOURCE_LABELS: Record<Wso2Source, string> = {
   bankToTelebirr: "Bank to Telebirr",
   coopremitOtherBank: "CoopRemit Other Bank",
   terapayOtherBank: "Terapay Other Bank",
+  transaction_log: "SmartBranch",
   saccoLink: "SaccoLink",
   saccopay: "Saccopay",
   walletBirrToBank: "WalletBirr to Bank",
@@ -83,7 +84,6 @@ export const WSO2_SOURCE_LABELS: Record<Wso2Source, string> = {
   redRose: "RedRose",
   redCross: "RedCross",
   birrLink: "BirrLink",
-  smartBranch: "SmartBranch",
   vitaBirr: "VitaBirr",
   masterCard: "MasterCard",
   airline: "Airline",
@@ -122,6 +122,7 @@ export const WSO2_SOURCE_DESCRIPTIONS: Record<Wso2Source, string> = {
   bankToTelebirr: "Transfers from Coopbank to telebirr wallets",
   coopremitOtherBank: "CoopRemit remittances paid to other banks",
   terapayOtherBank: "Terrapay remittances paid to other banks",
+  transaction_log: "SmartBranch transactions",
   saccoLink: "SaccoLink payments (not reported yet)",
   saccopay: "Saccopay payments (not reported yet)",
   walletBirrToBank: "WalletBirr transfers (not reported yet)",
@@ -130,7 +131,6 @@ export const WSO2_SOURCE_DESCRIPTIONS: Record<Wso2Source, string> = {
   redRose: "RedRose payments (not reported yet)",
   redCross: "RedCross payments (not reported yet)",
   birrLink: "BirrLink payments (not reported yet)",
-  smartBranch: "SmartBranch payments (not reported yet)",
   vitaBirr: "VitaBirr payments (not reported yet)",
   masterCard: "MasterCard payments (not reported yet)",
   airline: "Airline payments (not reported yet)",
@@ -149,6 +149,16 @@ export const WSO2_SOURCE_DESCRIPTIONS: Record<Wso2Source, string> = {
   ebirrCrmDeposit: "Ebirr CRM deposits (not reported yet)",
   ebirrCrmWithdrawal: "Ebirr CRM withdrawals (not reported yet)",
   faydaVerse: "FaydaVerse payments (not reported yet)",
+};
+
+/**
+ * Caveats added after a source's description in hover text, even when an admin
+ * has replaced the description. The TM backend doubles SmartBranch counts and
+ * amounts before 2026-12-29; never double them again here.
+ */
+export const WSO2_SOURCE_NOTES: Partial<Record<Wso2Source, string>> = {
+  all: "Includes SmartBranch, whose figures before 29 Dec 2026 are adjusted (×2)",
+  transaction_log: "SmartBranch figures before 29 Dec 2026 are adjusted (×2)",
 };
 
 /**
@@ -181,6 +191,7 @@ export const WSO2_SOURCE_INITIALS: Record<Wso2ChannelSource, string> = {
   bankToTelebirr: "BT",
   coopremitOtherBank: "CR",
   terapayOtherBank: "TP",
+  transaction_log: "SB",
   saccoLink: "SL",
   saccopay: "SP",
   walletBirrToBank: "WB",
@@ -189,7 +200,6 @@ export const WSO2_SOURCE_INITIALS: Record<Wso2ChannelSource, string> = {
   redRose: "RR",
   redCross: "RC",
   birrLink: "BL",
-  smartBranch: "SB",
   vitaBirr: "VB",
   masterCard: "MC",
   airline: "AL",
