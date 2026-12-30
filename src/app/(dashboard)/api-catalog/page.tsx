@@ -1,11 +1,12 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { LayoutGrid, List, Plus } from "lucide-react";
+import { LayoutGrid, List, Plus, Upload } from "lucide-react";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { ApiCatalogTable } from "@/components/integration/api-catalog-table";
 import { ApiFormDialog } from "@/components/integration/api-form-dialog";
+import { ApiImportDialog } from "@/components/integration/api-import-dialog";
 import { ApiPipeline } from "@/components/integration/api-pipeline";
 import { ApiSheet } from "@/components/integration/api-sheet";
 import { ApiStageBadge } from "@/components/integration/api-stage-badge";
@@ -43,6 +44,8 @@ function ApiCatalogBody() {
     .map((r) => ({ id: r.id, title: `${r.id}, ${r.title}` }));
   // null: closed; "new": adding; otherwise the API being edited.
   const [editing, setEditing] = useState<CatalogApi | "new" | null>(null);
+
+  const [importing, setImporting] = useState(false);
 
   const apis = catalog.data?.apis ?? [];
   const text = (params.get("q") ?? "").trim().toLowerCase();
@@ -125,10 +128,16 @@ function ApiCatalogBody() {
             </ToggleGroupItem>
           </ToggleGroup>
           {canAdd && (
-            <Button onClick={() => setEditing("new")}>
-              <Plus data-icon="inline-start" />
-              Add API
-            </Button>
+            <>
+              <Button variant="outline" disabled={!catalog.data} onClick={() => setImporting(true)}>
+                <Upload data-icon="inline-start" />
+                Import
+              </Button>
+              <Button onClick={() => setEditing("new")}>
+                <Plus data-icon="inline-start" />
+                Add API
+              </Button>
+            </>
           )}
         </div>
       </div>
@@ -192,11 +201,15 @@ function ApiCatalogBody() {
 
       {!catalog.isPending && !apis.length && !catalog.error && (
         <p className="text-center text-sm text-muted-foreground">
-          The catalog is empty.{canAdd ? " Use Add API to add the first one." : ""}
+          The catalog is empty.{canAdd ? " Use Add API to add the first one, or Import to add many." : ""}
         </p>
       )}
 
       <ApiSheet api={open} canEdit={!!open && canEditApi(open)} onEdit={setEditing} onClose={() => update({ open: null })} />
+
+      {importing && catalog.data && (
+        <ApiImportDialog catalog={catalog.data} isManager={isManager} onClose={() => setImporting(false)} />
+      )}
 
       {editing && (
         <ApiFormDialog

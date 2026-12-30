@@ -39,12 +39,12 @@ export const securitySchema = z.object({
 export type SecurityValues = z.input<typeof securitySchema>;
 
 /** Shortest description that says what the API is for. */
-const MIN_PURPOSE = 10;
+export const MIN_DESCRIPTION = 10;
 
 /** What a new API still needs before it can be added: its description, owner and classifications. */
 export function securityProblem(values: ApiFormValues): { field: keyof ApiFormValues; message: string } | null {
-  if (values.description.trim().length < MIN_PURPOSE) {
-    return { field: "description", message: `Describe what the API is for (at least ${MIN_PURPOSE} characters).` };
+  if (values.description.trim().length < MIN_DESCRIPTION) {
+    return { field: "description", message: `Describe what the API is for (at least ${MIN_DESCRIPTION} characters).` };
   }
   const missing: [keyof ApiFormValues, string][] = [
     ["businessOwner", "Choose or type the Business Owner."],

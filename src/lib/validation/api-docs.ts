@@ -31,7 +31,7 @@ const headerSchema = z.object({
   description: z.string().trim().max(200, "Keep header notes under 200 characters."),
 });
 
-const endpointSchema = z.object({
+export const endpointSchema = z.object({
   method: z.enum(HTTP_METHODS),
   path: z
     .string()

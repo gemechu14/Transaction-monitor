@@ -242,6 +242,15 @@ export interface ApiPayload {
   operationalStatus: string | null;
 }
 
+/** One API of a bulk import, with its endpoints. */
+export type ApiImportPayload = ApiPayload & { endpoints: ApiEndpoint[] };
+
+/** Skipped APIs were already in the catalog and are unchanged. */
+export interface ApiImportResult {
+  added: number;
+  skipped: number;
+}
+
 export type RequestType = "NEW_API" | "CHANGE_API" | "ACCESS" | "SUPPORT";
 
 export type RequestStage =

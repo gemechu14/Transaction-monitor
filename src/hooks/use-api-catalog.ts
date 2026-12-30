@@ -6,6 +6,7 @@ import {
   deleteApi,
   getApi,
   getApproval,
+  importApis,
   listApis,
   listApprovals,
   reviewChange,
@@ -35,6 +36,15 @@ export function useSaveApi() {
       /** Needed for an edit. */
       reason?: string;
     }): Promise<ApiSaveResult> => (id ? updateApi(id, { ...payload, reason: reason ?? "" }) : createApi({ ...payload, requestId })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
+  });
+}
+
+/** Adds every API read from an import file. */
+export function useImportApis() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: importApis,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiCatalog() }),
   });
 }
