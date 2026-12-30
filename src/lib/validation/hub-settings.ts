@@ -54,12 +54,31 @@ export const matchingSchema = z.object({
   timeToleranceMinutes: whole(1, 1440, "the time tolerance"),
 });
 
+/** One configurable dropdown: its choices in order, each unique. Same rules as the server. */
+const choices = (label: string) =>
+  z
+    .array(z.string().trim().min(1, `A ${label} choice can't be empty.`).max(120, `Keep each ${label} choice under 120 characters.`))
+    .min(1, `Keep at least one ${label} choice.`)
+    .max(100, `Keep at most 100 ${label} choices.`)
+    .refine((list) => new Set(list.map((c) => c.toLowerCase())).size === list.length, `Each ${label} choice must be different.`);
+
+/** The choices on the API form's security register. */
+export const registrySchema = z.object({
+  businessOwners: choices("Business Owner"),
+  hostingEnvironments: choices("hosting environment"),
+  accessClassifications: choices("access classification"),
+  dataClassifications: choices("data classification"),
+  connectedSystems: choices("connected system"),
+  operationalStatuses: choices("operational status"),
+});
+
 export const SECTION_SCHEMAS = {
   branding: brandingSchema,
   sla: slaSchema,
   thresholds: thresholdsSchema,
   weights: weightsSchema,
   matching: matchingSchema,
+  registry: registrySchema,
 } as const;
 
 export type SettingsSection = keyof typeof SECTION_SCHEMAS;

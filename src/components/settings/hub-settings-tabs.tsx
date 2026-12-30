@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 
 import { QueryErrorAlert } from "@/components/shared/query-error-alert";
+import { RegistrySection } from "@/components/settings/registry-tab";
+import { DEFAULT_REGISTRY } from "@/config/api-registry";
 import { SettingsSectionForm, type FieldSpec, type SwitchSpec } from "@/components/settings/settings-section-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHubSettings } from "@/hooks";
@@ -111,6 +113,17 @@ export function MatchingTab() {
           ]}
         />
       )}
+    </WithSettings>
+  );
+}
+
+export function RegistryTab() {
+  return (
+    <WithSettings>
+      {(s, readOnly) => {
+        const saved = s.registry ?? DEFAULT_REGISTRY;
+        return <RegistrySection key={JSON.stringify(saved)} saved={saved} readOnly={readOnly} />;
+      }}
     </WithSettings>
   );
 }
