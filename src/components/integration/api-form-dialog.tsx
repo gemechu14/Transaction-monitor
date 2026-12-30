@@ -22,13 +22,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { hasRegister, RegisterFields, registerValues } from "@/components/integration/api-register";
+import { SecurityFields, securityValues } from "@/components/integration/api-security";
 import { ReasonField } from "@/components/integration/reason-field";
 import { API_ENVIRONMENTS, API_SECURITY_LABELS, API_SECURITY_STAGES, API_STAGES, isLiveApi } from "@/config/api-stages";
 import { REPORTED_SOURCES } from "@/config/wso2-sources";
 import { useSaveApi } from "@/hooks";
 import { explainSaveError } from "@/lib/api/error-message";
 import { sourceLabel } from "@/lib/source-label";
-import { validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
+import { securityProblem, validateApiForm, type ApiFormValues } from "@/lib/validation/api-catalog";
 import { checkReason } from "@/lib/validation/reason";
 import type { CatalogApi, TeamMember } from "@/types/integration";
 
@@ -53,6 +54,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         consumers: api.consumers,
         docUrl: api.docUrl ?? "",
         ...registerValues(api),
+        ...securityValues(api),
       }
     : {
         name: "",
@@ -68,6 +70,7 @@ function initialValues(api: CatalogApi | null): ApiFormValues {
         consumers: [],
         docUrl: "",
         ...registerValues(null),
+        ...securityValues(null),
       };
 }
 
@@ -114,6 +117,12 @@ export function ApiFormDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    // A new API needs its purpose and the security register; edits to older APIs don't.
+    const missing = api ? null : securityProblem(values);
+    if (missing) {
+      setError(missing);
+      return;
+    }
     const check = validateApiForm(values);
     if (!check.success) {
       setError({ field: check.field, message: check.message });
@@ -146,7 +155,7 @@ export function ApiFormDialog({
 
   const field = (key: keyof ApiFormValues, label: string, control: ReactNode, className?: string) => (
     <div className={className ?? "space-y-1.5"}>
-      <Label htmlFor={`api-${key}`} className={FIELD_LABEL} required={REQUIRED.has(key)}>
+      <Label htmlFor={`api-${key}`} className={FIELD_LABEL} required={REQUIRED.has(key) || (!api && key === "description")}>
         {label}
       </Label>
       {control}
@@ -354,10 +363,11 @@ export function ApiFormDialog({
           )}
           {field(
             "description",
-            "Description",
+            "Description and purpose",
             <Textarea
               id="api-description"
               className="min-h-20"
+              placeholder="What it is for: the business need it serves and what it does"
               aria-invalid={invalid("description")}
               value={values.description}
               onChange={(e) => set("description", e.target.value)}
@@ -381,6 +391,14 @@ export function ApiFormDialog({
             />,
             "space-y-1.5 sm:col-span-2",
           )}
+
+          <div className="sm:col-span-2 border-t border-line-soft pt-4">
+            <h3 className="text-sm font-semibold text-foreground">Security register</h3>
+            <p className="text-xs text-muted-foreground">
+              {api ? "Fill in what's missing; older APIs may not have it yet." : "Needed by the security team for every new API."}
+            </p>
+          </div>
+          <SecurityFields values={values} onChange={(f, v) => set(f, v as ApiFormValues[typeof f])} invalid={(f) => invalid(f)} required={!api} />
 
           <div className="sm:col-span-2">
             <Button

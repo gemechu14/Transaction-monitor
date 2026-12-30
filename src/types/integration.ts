@@ -81,10 +81,19 @@ export interface CatalogApi {
   contractExpiry: string | null;
   /** When it is next due for its yearly review, as an ISO time at midnight UTC. */
   nextReview: string | null;
+  /** The security register (choices from Settings › API registry); empty on APIs added before it. */
+  businessOwner: string | null;
+  hostingEnvironment: string | null;
+  accessClassification: string | null;
+  dataClassification: string | null;
+  connectedSystems: string[];
+  operationalStatus: string | null;
   endpoints: ApiEndpoint[];
   /** Left out where only the API itself was saved. */
   requests?: ApiRequestRef[];
   createdAt: string;
+  /** Who added it; null when that wasn't kept (APIs added before it was). */
+  createdBy: TeamMember | null;
   updatedAt: string;
   updatedBy: string | null;
 }
@@ -225,6 +234,12 @@ export interface ApiPayload {
   /** "2027-06-30", or null to clear it. */
   contractExpiry: string | null;
   nextReview: string | null;
+  businessOwner: string | null;
+  hostingEnvironment: string | null;
+  accessClassification: string | null;
+  dataClassification: string | null;
+  connectedSystems: string[];
+  operationalStatus: string | null;
 }
 
 export type RequestType = "NEW_API" | "CHANGE_API" | "ACCESS" | "SUPPORT";

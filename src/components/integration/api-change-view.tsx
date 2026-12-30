@@ -41,6 +41,12 @@ const FIELD_LABELS: Record<string, string> = {
   vpnDetails: "VPN details",
   contractExpiry: "Contract expiry",
   nextReview: "Next review",
+  businessOwner: "Business Owner",
+  hostingEnvironment: "Hosting environment",
+  accessClassification: "Access classification",
+  dataClassification: "Data classification",
+  connectedSystems: "Connected systems",
+  operationalStatus: "Operational status",
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -50,6 +56,7 @@ function show(field: string, value: unknown, people: Record<string, string>): st
   if (value === null || value === undefined || value === "") return field === "company" ? "Internal" : "Not set";
   if (field === "securityStage") return API_SECURITY_LABELS[value as ApiSecurityStage] ?? String(value);
   if (field === "consumers" && Array.isArray(value)) return value.length ? value.map((v) => sourceLabel(String(v))).join(", ") : "None";
+  if (field === "connectedSystems" && Array.isArray(value)) return value.length ? value.join(", ") : "None";
   if (field === "ownerId") return people[String(value)] ?? "Another member";
   if (field === "contractExpiry" || field === "nextReview") return formatFullDate(String(value));
   return String(value);

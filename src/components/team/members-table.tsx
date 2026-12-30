@@ -7,6 +7,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import type { DataTableColumn } from "@/components/data-table/data-table-utils";
 import { AwayBadge, ExperienceBadge, LoadBar, ManagerBadge, MemberAvatar } from "@/components/team/team-badges";
 import { Badge } from "@/components/ui/badge";
+import { ROLE_LABELS } from "@/config/roles";
 import { EXPERIENCE_LEVELS } from "@/config/team";
 import type { TeamMember } from "@/types/team";
 
@@ -30,19 +31,41 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
-/** What stands out about someone right now: overdue work or away. */
-function Now({ m }: { m: TeamMember }) {
-  const items: ReactNode[] = [];
-  if (m.workload?.overdue) {
-    items.push(
-      <Badge key="overdue" variant="destructive" className="border border-status-failed/30">
-        {m.workload.overdue} overdue
-      </Badge>,
+/** Where someone stands: overdue work and leave when there is any, otherwise active; inactive once off the team. */
+function Status({ m }: { m: TeamMember }) {
+  if (!m.active) {
+    return (
+      <Badge variant="secondary" className="gap-1.5">
+        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        Inactive
+      </Badge>
     );
   }
-  if (m.role === "ADMIN") items.push(<ManagerBadge key="manager" />);
-  if (m.away) items.push(<AwayBadge key="away" leave={m.away} />);
-  return items.length ? <span className="flex flex-wrap gap-1">{items}</span> : <span className="text-muted-foreground">–</span>;
+  if (!m.workload?.overdue && !m.away) {
+    return (
+      <Badge variant="secondary" className="gap-1.5 bg-status-success/12 text-emerald-700 dark:text-status-success">
+        <span aria-hidden className="size-1.5 rounded-full bg-current" />
+        Active
+      </Badge>
+    );
+  }
+  return (
+    <span className="flex flex-wrap gap-1">
+      {!!m.workload?.overdue && (
+        <Badge variant="destructive" className="border border-status-failed/30">
+          {m.workload.overdue} overdue
+        </Badge>
+      )}
+      {m.away && <AwayBadge leave={m.away} />}
+    </span>
+  );
+}
+
+/** Sorts people who need attention first and inactive ones last. */
+function statusRank(m: TeamMember) {
+  if (!m.active) return 3;
+  if (m.workload?.overdue) return 0;
+  return m.away ? 1 : 2;
 }
 
 const COLUMNS: DataTableColumn<TeamMember>[] = [
@@ -61,7 +84,12 @@ const COLUMNS: DataTableColumn<TeamMember>[] = [
       </span>
     ),
   },
-  { key: "now", header: "Now", cell: (m) => <Now m={m} /> },
+  {
+    key: "role",
+    header: "Role",
+    value: (m) => ROLE_LABELS[m.role],
+    cell: (m) => (m.role === "ADMIN" ? <ManagerBadge /> : <Badge variant="secondary">{ROLE_LABELS[m.role]}</Badge>),
+  },
   {
     key: "experience",
     header: "Experience",
@@ -90,23 +118,7 @@ const COLUMNS: DataTableColumn<TeamMember>[] = [
   },
   { key: "skills", header: "Skills", cell: (m) => <Tags tags={m.skills} /> },
   { key: "domains", header: "Business areas", hidden: true, cell: (m) => <Tags tags={m.domains} /> },
-  {
-    key: "state",
-    header: "State",
-    value: (m) => (m.active ? 0 : 1),
-    cell: (m) =>
-      m.active ? (
-        <Badge variant="secondary" className="gap-1.5 bg-status-success/12 text-emerald-700 dark:text-status-success">
-          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-          Active
-        </Badge>
-      ) : (
-        <Badge variant="secondary" className="gap-1.5">
-          <span aria-hidden className="size-1.5 rounded-full bg-current" />
-          Inactive
-        </Badge>
-      ),
-  },
+  { key: "status", header: "Status", value: statusRank, cell: (m) => <Status m={m} /> },
 ];
 
 export function MembersTable({

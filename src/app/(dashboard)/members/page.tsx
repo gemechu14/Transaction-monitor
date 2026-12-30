@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserPlus, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import { DataTableClear, DataTableFilter, DataTableSearch } from "@/components/data-table/data-table";
 import { FilterCards, type FilterCardItem } from "@/components/shared/filter-cards";
@@ -151,7 +152,10 @@ function MembersBody() {
         <MemberFormDialog
           notOnTeam={data?.notOnTeam}
           onClose={() => update({ new: null })}
-          onSaved={(id) => update({ new: null, open: id })}
+          onSaved={() => {
+            update({ new: null });
+            toast.success("Member added");
+          }}
         />
       )}
       {canManage && editing && (
