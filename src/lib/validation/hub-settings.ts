@@ -26,7 +26,7 @@ export const brandingSchema = z.object({
   idleMinutes: whole(2, 120, "the idle minutes"),
   exportRetentionDays: whole(1, 90, "the days to keep exports"),
   backgroundExportRows: whole(500, 100_000, "the background export rows"),
-  modules: z.object({ value: z.boolean(), integration: z.boolean(), team: z.boolean() }),
+  modules: z.object({ integration: z.boolean(), team: z.boolean() }),
 });
 
 export const slaSchema = z.object({
